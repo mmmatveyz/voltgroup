@@ -926,7 +926,7 @@
                 name: sanitizeInput(rawData.name),
                 phone: sanitizeInput(phoneVal),
                 service: sanitizeInput(rawData.service || (serviceInput ? serviceInput.value : 'Монтаж проводки')),
-                source: 'install_page'
+                source: (typeof window !== 'undefined' && window.VG_GET_LEAD_SOURCE) ? window.VG_GET_LEAD_SOURCE('install_page') : 'install_page'
             };
 
             btn.disabled = true;

@@ -1552,7 +1552,7 @@
                     name: sanitizeInput(rawData.name),
                     phone: sanitizeInput(phoneVal),
                     service: sanitizeInput(rawData.service || (serviceInput ? serviceInput.value : '')),
-                    source: 'main_site'
+                    source: (typeof window !== 'undefined' && window.VG_GET_LEAD_SOURCE) ? window.VG_GET_LEAD_SOURCE('main_site') : 'main_site'
                 };
 
                 btn.disabled = true;

@@ -54,11 +54,66 @@
         setTimeout(pingBackend, 3000);
     }
 
+    /**
+     * Сквозной сбор и сохранение UTM-меток (yandex, vk, telegram, reels) для заявок.
+     * Сохраняет метки первого входа в sessionStorage, чтобы при переходе со страницы на
+     * страницу (например, с главной в калькулятор) источник перехода не терялся.
+     */
+    function captureUtmParams() {
+        if (typeof window === 'undefined' || !window.location || !window.sessionStorage) return;
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const source = params.get('utm_source');
+            if (source) {
+                const utmData = {
+                    source: source.slice(0, 50),
+                    campaign: (params.get('utm_campaign') || '').slice(0, 50),
+                    medium: (params.get('utm_medium') || '').slice(0, 50),
+                    content: (params.get('utm_content') || '').slice(0, 50)
+                };
+                window.sessionStorage.setItem('vg_utm', JSON.stringify(utmData));
+            }
+        } catch (e) {}
+    }
+
+    function getLeadSource(defaultSource) {
+        if (typeof window === 'undefined') return defaultSource;
+        try {
+            let utm = null;
+            if (window.sessionStorage) {
+                const stored = window.sessionStorage.getItem('vg_utm');
+                if (stored) utm = JSON.parse(stored);
+            }
+            if (!utm && window.location && window.location.search) {
+                const params = new URLSearchParams(window.location.search);
+                const src = params.get('utm_source');
+                if (src) {
+                    utm = {
+                        source: src.slice(0, 50),
+                        campaign: (params.get('utm_campaign') || '').slice(0, 50)
+                    };
+                }
+            }
+            if (utm && utm.source) {
+                const camp = utm.campaign ? ` / ${utm.campaign}` : '';
+                return `${defaultSource} [${utm.source}${camp}]`;
+            }
+        } catch (e) {}
+        return defaultSource;
+    }
+
+    root.VG_GET_LEAD_SOURCE = getLeadSource;
+
+    if (typeof window !== 'undefined') {
+        captureUtmParams();
+    }
+
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
             VG_API: root.VG_API,
             VG_COMPANY: root.VG_COMPANY,
-            VG_PING_BACKEND: root.VG_PING_BACKEND
+            VG_PING_BACKEND: root.VG_PING_BACKEND,
+            VG_GET_LEAD_SOURCE: root.VG_GET_LEAD_SOURCE
         };
     }
 })();

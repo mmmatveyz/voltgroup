@@ -1242,7 +1242,7 @@
             name: clientName || 'Заказчик (из калькулятора)',
             phone: phoneVal,
             service: summary.text,
-            source: 'Калькулятор сметы'
+            source: (typeof window !== 'undefined' && window.VG_GET_LEAD_SOURCE) ? window.VG_GET_LEAD_SOURCE('Калькулятор сметы') : 'Калькулятор сметы'
         };
 
         try {

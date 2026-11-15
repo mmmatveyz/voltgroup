@@ -766,7 +766,7 @@
                 name: sanitizeInput(rawData.name),
                 phone: sanitizeInput(phoneVal),
                 service: sanitizeInput(finalService),
-                source: 'engineering_page'
+                source: (typeof window !== 'undefined' && window.VG_GET_LEAD_SOURCE) ? window.VG_GET_LEAD_SOURCE('engineering_page') : 'engineering_page'
             };
 
             btn.disabled = true;
