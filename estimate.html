@@ -63,7 +63,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="./static/css/style.css?v=4.5">
+    <link rel="stylesheet" href="./static/css/style.css?v=4.6">
 
     <!-- Управление cookies и отложенная инициализация Яндекс.Метрики (152-ФЗ) -->
     <script src="./static/js/cookies.js" defer></script>
@@ -377,13 +377,13 @@
             </div>
             <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;" id="preset-buttons-bar">
                 <button type="button" class="btn btn-outline" onclick="applyCurrentApartmentPreset('base')" style="font-size: 0.82rem; padding: 8px 14px; border-radius: 8px;">
-                    Тариф «База» (<span class="preset-btn-sqm">42</span> м²)
+                    <span>Тариф «База» (<span class="preset-btn-sqm">42</span>&nbsp;м²)</span>
                 </button>
                 <button type="button" class="btn btn-primary" onclick="applyCurrentApartmentPreset('standard')" style="font-size: 0.82rem; padding: 8px 14px; border-radius: 8px;">
-                    Стандарт (<span class="preset-btn-sqm">42</span> м²)
+                    <span>Тариф «Стандарт» (<span class="preset-btn-sqm">42</span>&nbsp;м²)</span>
                 </button>
                 <button type="button" class="btn btn-volt" onclick="applyCurrentApartmentPreset('premium')" style="font-size: 0.82rem; padding: 8px 14px; border-radius: 8px;">
-                    Тариф «Премиум» (<span class="preset-btn-sqm">42</span> м²)
+                    <span>Тариф «Премиум» (<span class="preset-btn-sqm">42</span>&nbsp;м²)</span>
                 </button>
                 <button type="button" class="btn btn-outline" onclick="clearForm()" style="font-size: 0.82rem; padding: 8px 14px; border-radius: 8px; margin-left: auto; color: var(--text-muted); border-color: var(--border-light);">
                     Очистить всё
@@ -454,7 +454,7 @@
             <div class="summary-row" id="materials-summary-row"><span>Стоимость материалов:</span><strong id="materials-total-display" style="color: var(--text-main);">0 ₽</strong></div>
             <div class="summary-total"><span>К ОПЛАТЕ:</span><span id="grand-total">0 ₽</span></div>
             <div style="margin-top: 18px; text-align: center; font-size: 0.9rem; color: var(--text-muted);">
-                Это предварительная оценка. Точная стоимость фиксируется в договоре после осмотра объектов.<br>
+                Это предварительная оценка. Точная стоимость фиксируется в договоре после осмотра объекта.<br>
                 <a href="./contacts/" style="color: var(--primary-install); text-decoration: underline; font-weight: 600;">Выезд на замер (бесплатно при заключении договора) →</a>
             </div>
         </div>

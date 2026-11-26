@@ -118,6 +118,9 @@
      */
     function hideBanner() {
         const banner = document.getElementById('vg-cookie-banner');
+        if (document.body && document.body.classList) {
+            document.body.classList.remove('cookie-banner-open');
+        }
         if (!banner) return;
         banner.classList.remove('visible');
         setTimeout(() => {
@@ -134,6 +137,9 @@
         if (document.getElementById('vg-cookie-banner')) {
             const existing = document.getElementById('vg-cookie-banner');
             existing.classList.add('visible');
+            if (document.body && document.body.classList) {
+                document.body.classList.add('cookie-banner-open');
+            }
             const acceptBtn = document.getElementById('vg-cookie-accept-all');
             if (acceptBtn) acceptBtn.focus();
             return;
@@ -159,11 +165,17 @@
         `;
 
         document.body.appendChild(banner);
+        if (document.body && document.body.classList) {
+            document.body.classList.add('cookie-banner-open');
+        }
 
         // Плавное появление
         requestAnimationFrame(() => {
             requestAnimationFrame(() => {
                 banner.classList.add('visible');
+                if (document.body && document.body.classList) {
+                    document.body.classList.add('cookie-banner-open');
+                }
             });
         });
 

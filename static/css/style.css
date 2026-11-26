@@ -1701,6 +1701,15 @@ textarea.form-input {
     box-shadow: var(--shadow-card-hover);
     border: 1px solid var(--border-light);
     backdrop-filter: blur(10px);
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+/* Скрываем плавающий виджет Яндекса при открытом баннере cookies, чтобы не перекрывать кнопки */
+body.cookie-banner-open .ya-rating-floating,
+body:has(.cookie-banner.visible) .ya-rating-floating {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
 }
 
 
@@ -1876,7 +1885,7 @@ main>.container:first-child,
         cursor: pointer;
         padding: 0;
         transition: var(--transition);
-        z-index: 1002;
+        z-index: 1005;
     }
 
     .mobile-toggle:hover,
@@ -2538,6 +2547,11 @@ main>.container:first-child,
     color: var(--text-muted);
     line-height: 1.5;
     margin-bottom: 16px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 .showcase-tags {
