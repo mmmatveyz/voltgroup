@@ -325,13 +325,13 @@ DEFAULT_ALLOWED_ORIGINS = ["https://voltgroup-spb.ru", "https://www.voltgroup-sp
 
 **Что делать:** заменить ручные версии на хеш файла при сборке либо проставить единый актуальный параметр везде. Проверить, что во вложенных папках путь к CSS резолвится корректно.
 
-### 21. 58 `!important` в CSS и инлайновые стили
+### 21. 156 `!important` в CSS и инлайновые стили
 
-**Где:** [static/css/style.css](static/css/style.css) — 58 вхождений `!important` (из них 10 в первом блоке `prefers-reduced-motion: reduce` для доступности), 16 блоков `@media`; плюс инлайновые `style="..."` в разметке (`index.html` — 138, суммарно по проекту 676).
+**Где:** [static/css/style.css](static/css/style.css) — 156 вхождений `!important` (из них 117 в секции универсальных отступов и мобильных медиазапросов, 10 в первом блоке `prefers-reduced-motion: reduce` для доступности), 17 блоков `@media`; плюс инлайновые `style="..."` в разметке (`index.html` — 138, `install/` — 172, `engineering/` — 95, суммарно по 15 HTML-файлам 908).
 
 **Проблема:** большое число `!important` — индикатор конфликтующих правил и растущей специфичности. В сочетании с инлайновыми стилями это блокирует любой рефакторинг и делает тёмную тему/адаптив хрупкими.
 
-**Что делать:** не переписывать всё, но при следующих правках разбирать `!important` точечно, выносить повторяющиеся наборы в классы. Ревизия слоёв: `reset → base → layout → components → utilities`. Декомпозировано на карточки [050](tasks/050-design-system.md), [052](tasks/052-inline-styles.md), [053](tasks/053-design-system-finish.md), [054](tasks/054-fixed-heights.md).
+**Что делать:** не переписывать всё, но при следующих правках разбирать `!important` точечно, выносить повторяющиеся наборы в классы. Ревизия слоёв: `reset → base → layout → components → utilities`. Карточки: [050](tasks/050-design-system.md), [052](tasks/052-inline-styles.md), [054](tasks/054-fixed-heights.md) ([053](tasks/053-design-system-finish.md) отклонена 27.10.2026 по решению заказчика).
 
 ### 22. [✅ ИСПРАВЛЕНО] Отсутствие автоматических тестов и CI
 
@@ -606,7 +606,7 @@ DEFAULT_ALLOWED_ORIGINS = ["https://voltgroup-spb.ru", "https://www.voltgroup-sp
 | 18 | ✅ Парсинг суммы превращает ошибку в 0 | 🟡 | `server.py:536-541` | 0.5 ч |
 | 19 | ✅ ID без валидации, частичный поиск | 🟡 | `server.py:551, 208` | 1 ч |
 | 20 | ✅ Рассинхрон версий CSS | 🟡 | 5 страниц | 0.5 ч |
-| 21 | 58 `!important`, инлайн-стили | 🟡 | `static/css/style.css` | постепенно ([050](tasks/050-design-system.md), [052](tasks/052-inline-styles.md), [053](tasks/053-design-system-finish.md)) |
+| 21 | 156 `!important`, 908 инлайн-стилей | 🟡 | `static/css/style.css`, HTML | постепенно ([050](tasks/050-design-system.md), [052](tasks/052-inline-styles.md), [054](tasks/054-fixed-heights.md); [053](tasks/053-design-system-finish.md) отклонена) |
 | 22 | ✅ Нет тестов и CI | 🟡 | — | 6 ч |
 | 23 | ✅ Обрезка/рассинхрон адреса в кнопках | 🟡 | `server.py:194, 480` | 1 ч |
 | 24 | ✅ `logs/` зависит от рабочей директории | 🟡 | `server.py:24` | 0.5 ч |
@@ -623,7 +623,7 @@ DEFAULT_ALLOWED_ORIGINS = ["https://voltgroup-spb.ru", "https://www.voltgroup-sp
 
 **Статус на 07.10.2026:** закрыто **32 из 34** пунктов — этап 1 (8 из 8), этап 2 (6 из 6), этап 3 (5 из 5), этап 4 (13 из 15). Открыто 2, оба в этапе 4 и оба осознанно:
 - **пункт 17** (Service Worker) — ⏸ отложен по решению заказчика до стабилизации вёрстки и стилей; `sw.js` остаётся заглушкой, регистрации нет ни на одной странице ([tasks/031](tasks/031-service-worker.md));
-- **пункт 21** (`!important` в CSS) — фоновая задача без финального критерия: 62 вхождения, из них 4 внутри блока `prefers-reduced-motion`; разбирается постепенно ([tasks/023](tasks/023-css-cleanup.md)).
+- **пункт 21** (`!important` в CSS и инлайн-стили) — фоновая задача без жёсткого критерия: по замеру на 26.11.2026 — 156 вхождений `!important` (из них 117 в отступах под шапку и 10 в `prefers-reduced-motion`) и 908 инлайн-стилей; разбирается постепенно ([tasks/023](tasks/023-css-cleanup.md), [tasks/052](tasks/052-inline-styles.md), [tasks/054](tasks/054-fixed-heights.md)); карточка [053](tasks/053-design-system-finish.md) отклонена 27.10.2026.
 
 Плюс SEO-блок — отдельный этап 5 в [tasks/](tasks/README.md), он вне этих 34 пунктов.
 
