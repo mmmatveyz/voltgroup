@@ -1707,9 +1707,7 @@ textarea.form-input {
 /* Скрываем плавающий виджет Яндекса при открытом баннере cookies, чтобы не перекрывать кнопки */
 body.cookie-banner-open .ya-rating-floating,
 body:has(.cookie-banner.visible) .ya-rating-floating {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
+    display: none;
 }
 
 
