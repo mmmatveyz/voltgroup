@@ -11,11 +11,11 @@
 ## 1. Текущий фокус
 
 **Дата:** 2026-12-08
-**Задача:** Перевод лидогенерации сайта с форм `/send-message` на прямой диалог с мастером через 3-шаговый мини-опросник и калькулятор (Telegram / VK / телефон).
+**Задача:** Раздельные цели Яндекс.Метрики (`108492681`) для новой воронки лидогенерации (опросник, калькулятор, прямые переходы в Telegram/VK и клики по телефону).
 **Статус:** ✅ завершено и опубликовано (2026-12-08)
-**Точка остановки:** изменения проверены в браузере и отправлены в `origin/main` (GitHub Pages).
-**Следующий шаг:** при появлении новых задач по контенту/маркетингу — плановые действия Недели 1 (пост VK, посев по чатам ЖК, вертикальные видео) или задачи этапа 5 в `tasks/README.md`.
-> ℹ️ **Справка по метрикам (замер 08.12.2026):** `static/css/style.css` — `4159` строк (`156` `!important`, `18` `@media`), `832` инлайн-стиля по 15 HTML-файлам, `static/js/config.js` — `589` строк, `static/js/estimate.js` — `1537` строк, `index.html` — `1613` строк, `estimate.html` — `597` строк, актуальная версия CSS — `?v=4.8`.
+**Точка остановки:** изменения протестированы (`test_cookies.js` — 60/60, `check.py` — 66/66) и отправлены в `origin/main`.
+**Следующий шаг:** завести идентификаторы целей (`quiz_step_1`, `quiz_step_2`, `quiz_tg`, `quiz_vk`, `quiz_copy`, `estimate_tg`, `estimate_vk`, `estimate_copy`, `direct_chat_click`, `direct_tg_click`, `direct_vk_click`, `phone_click`) как JavaScript-события в интерфейсе Яндекс.Метрики (счётчик `108492681`).
+> ℹ️ **Справка по метрикам (замер 08.12.2026):** `static/css/style.css` — `4159` строк (`156` `!important`, `18` `@media`), `832` инлайн-стиля по 15 HTML-файлам, `static/js/config.js` — `670` строк, `static/js/estimate.js` — `1546` строк, `index.html` — `1613` строк, `estimate.html` — `597` строк, актуальная версия CSS — `?v=4.8`.
 
 > 🔴 **Статус обхода:** Google Search Console обработал `sitemap.xml` на 100%: **все 11 страниц сайта успешно проиндексированы** (очередь «Обнаружена, не проиндексирована» упала до 0). Единственный неканонический URL `index.html` корректно исключён Google в пользу корневого домена. Яндекс: задержка переобхода связана с инфраструктурными сбоями/атаками на сервисы Яндекса (задача 044 ожидает стабилизации на стороне Яндекса).
 
@@ -162,6 +162,31 @@
 ---
 
 ## 6. Журнал сессий
+
+### 2026-12-08 — Раздельные цели Яндекс.Метрики для новой воронки
+
+**Сделано:**
+- В [static/js/config.js](static/js/config.js) добавлены `YM_COUNTER_ID = 108492681`, безопасная функция `VG_REACH_GOAL(goalName, params)` (работает строго при наличии `window.ym` после согласия на cookies) и делегированный трекинг прямых ссылок `VG_INIT_GOAL_TRACKING()` (`phone_click`, `direct_chat_click`, `direct_tg_click`, `direct_vk_click` с различением расположения `header`/`footer`/`quiz_skip`/`page`).
+- В `openMessengerDialog(..., options)` и `initChatQuizzes()` сохранена общая цель `lead_success` и добавлены раздельные цели опросника: `quiz_step_1`, `quiz_step_2`, `quiz_tg`, `quiz_vk`, `quiz_copy`; на запасную ссылку внутри статуса отправки выставлен `data-vg-track="skip"` во избежание двойного срабатывания `direct_chat_click`.
+- В [static/js/estimate.js](static/js/estimate.js) добавлены раздельные цели калькулятора: `estimate_tg`, `estimate_vk` (в `sendEstimateToMaster`) и `estimate_copy` (в `copyEstimateToClipboard`).
+- В [tools/test_cookies.js](tools/test_cookies.js) добавлены модульные тесты экспорта `VG_REACH_GOAL`/`VG_INIT_GOAL_TRACKING`, безопасности без согласия на cookies, двойной отправки `lead_success` + конкретной цели и наличия всех 12 идентификаторов целей в JS.
+
+**Изменённые файлы:**
+- `static/js/config.js:131-230, 308-670` — `reachGoal`, параметры в `openMessengerDialog`, цели шагов/отправки квиза, `initGoalTracking`.
+- `static/js/estimate.js:1022-1025, 1185-1208` — передача `estimate_copy`, `estimate_tg`, `estimate_vk`.
+- `tools/test_cookies.js:83-169` — раздел 5 проверок целей Яндекс.Метрики.
+- `AGENTS.md:145`, `AGENT_STATE.md`.
+
+**Проверено:**
+- `node tools/test_cookies.js` → `Итог тестов cookies: Пройдено: 60, Ошибок: 0, Всего: 60`.
+- `python tools/check.py` → `ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ УСПЕШНО! (Пройдено: 66, Ошибок: 0)`.
+
+**Замеры:** Python-скрипт подсчёта строк (2026-12-08) → `static/js/config.js 670 lines`, `static/js/estimate.js 1546 lines`, `tools/test_cookies.js 169 lines`.
+
+**Где остановился:** Все автотесты и `check.py` пройдены, изменения опубликованы в `origin/main`.
+
+**Что осталось:**
+1. Завести JavaScript-цели (`quiz_step_1`, `quiz_step_2`, `quiz_tg`, `quiz_vk`, `quiz_copy`, `estimate_tg`, `estimate_vk`, `estimate_copy`, `direct_chat_click`, `direct_tg_click`, `direct_vk_click`, `phone_click`) в личном кабинете Яндекс.Метрики (`108492681`).
 
 ### 2026-12-08 — Замена форм заявок на мини-опросник с прямым переходом в Telegram и VK (v=4.8)
 

@@ -1020,6 +1020,9 @@
         lines.push(`Сайт: ${compSite}`);
 
         const textToCopy = lines.join('\n');
+        if (typeof window !== 'undefined' && typeof window.VG_REACH_GOAL === 'function') {
+            window.VG_REACH_GOAL('estimate_copy', { total: totals.grandTotal });
+        }
 
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(textToCopy).then(() => {
@@ -1181,9 +1184,11 @@
             ? window.VG_GET_LEAD_SOURCE('Калькулятор сметы')
             : 'Калькулятор сметы';
         const fullText = `${summary.text}\n\nИсточник: ${leadSource}`;
+        const goalName = channel === 'vk' ? 'estimate_vk' : 'estimate_tg';
+        const goalParams = { total: summary.grandTotal, items: summary.totalWorksCount };
 
         if (typeof window !== 'undefined' && typeof window.VG_OPEN_MESSENGER === 'function') {
-            await window.VG_OPEN_MESSENGER(channel, fullText, statusEl);
+            await window.VG_OPEN_MESSENGER(channel, fullText, statusEl, { goalName, goalParams });
             if (statusEl) {
                 statusEl.style.background = 'rgba(16, 185, 129, 0.12)';
                 statusEl.style.borderColor = '#10B981';
@@ -1195,6 +1200,10 @@
             return;
         }
 
+        if (typeof window !== 'undefined' && typeof window.VG_REACH_GOAL === 'function') {
+            window.VG_REACH_GOAL('lead_success', { channel: channel === 'vk' ? 'vk' : 'tg', goal: goalName });
+            window.VG_REACH_GOAL(goalName, goalParams);
+        }
         const comp = (typeof window !== 'undefined' && window.VG_COMPANY) ? window.VG_COMPANY : {};
         const fallbackUrl = channel === 'vk'
             ? (comp.vkChat || 'https://vk.me/voltgroup_spb')

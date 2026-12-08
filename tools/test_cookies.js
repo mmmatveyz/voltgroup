@@ -5,6 +5,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -79,6 +80,88 @@ const styleCssContent = fs.readFileSync(styleCssPath, 'utf-8');
 assert(styleCssContent.includes('.cookie-banner'), 'style.css содержит класс .cookie-banner');
 assert(styleCssContent.includes('.cookie-banner.visible'), 'style.css содержит класс анимации .cookie-banner.visible');
 assert(styleCssContent.includes('.cookie-banner-actions'), 'style.css содержит стили кнопок .cookie-banner-actions');
+
+// 5. Проверка раздельных целей Яндекс.Метрики в config.js и estimate.js
+const require = createRequire(import.meta.url);
+const configMod = require(path.join(rootDir, 'static', 'js', 'config.js'));
+assert(typeof configMod.VG_REACH_GOAL === 'function', 'config.js экспортирует VG_REACH_GOAL');
+assert(typeof configMod.VG_INIT_GOAL_TRACKING === 'function', 'config.js экспортирует VG_INIT_GOAL_TRACKING');
+
+// Без согласия на cookies (window.ym отсутствует) вызов не должен падать
+let noConsentError = null;
+try {
+    configMod.VG_REACH_GOAL('quiz_tg', { context: 'general' });
+} catch (err) {
+    noConsentError = err;
+}
+assert(noConsentError === null, 'VG_REACH_GOAL безопасен без window.ym (отказ от cookies)');
+
+// Подмена window.ym и window.open для проверки раздельных целей
+const ymCalls = [];
+const prevWindow = globalThis.window;
+globalThis.window = {
+    ym: (...args) => ymCalls.push(args),
+    open: () => ({})
+};
+try {
+    configMod.VG_REACH_GOAL('phone_click', { location: 'header' });
+    assert(
+        ymCalls.length === 1 &&
+        ymCalls[0][0] === 108492681 &&
+        ymCalls[0][1] === 'reachGoal' &&
+        ymCalls[0][2] === 'phone_click' &&
+        ymCalls[0][3].location === 'header',
+        'VG_REACH_GOAL передаёт (108492681, reachGoal, goalName, params)'
+    );
+
+    ymCalls.length = 0;
+    await configMod.VG_OPEN_MESSENGER('tg', 'Тест квиза', null, {
+        goalName: 'quiz_tg',
+        goalParams: { context: 'general' }
+    });
+    assert(
+        ymCalls.some((c) => c[2] === 'lead_success' && c[3] && c[3].channel === 'tg') &&
+        ymCalls.some((c) => c[2] === 'quiz_tg' && c[3] && c[3].context === 'general'),
+        'VG_OPEN_MESSENGER (tg + quiz_tg) отправляет lead_success и quiz_tg'
+    );
+
+    ymCalls.length = 0;
+    await configMod.VG_OPEN_MESSENGER('vk', 'Тест сметы', null, {
+        goalName: 'estimate_vk',
+        goalParams: { total: 50000 }
+    });
+    assert(
+        ymCalls.some((c) => c[2] === 'lead_success' && c[3] && c[3].channel === 'vk') &&
+        ymCalls.some((c) => c[2] === 'estimate_vk' && c[3] && c[3].total === 50000),
+        'VG_OPEN_MESSENGER (vk + estimate_vk) отправляет lead_success и estimate_vk'
+    );
+} finally {
+    if (prevWindow === undefined) {
+        delete globalThis.window;
+    } else {
+        globalThis.window = prevWindow;
+    }
+}
+
+const configJsContent = fs.readFileSync(path.join(rootDir, 'static', 'js', 'config.js'), 'utf-8');
+for (const goalId of [
+    'quiz_step_1',
+    'quiz_step_2',
+    'quiz_tg',
+    'quiz_vk',
+    'quiz_copy',
+    'direct_chat_click',
+    'direct_tg_click',
+    'direct_vk_click',
+    'phone_click'
+]) {
+    assert(configJsContent.includes(`'${goalId}'`), `config.js содержит цель ${goalId}`);
+}
+
+const estimateJsContent = fs.readFileSync(path.join(rootDir, 'static', 'js', 'estimate.js'), 'utf-8');
+for (const goalId of ['estimate_tg', 'estimate_vk', 'estimate_copy']) {
+    assert(estimateJsContent.includes(`'${goalId}'`), `estimate.js содержит цель ${goalId}`);
+}
 
 console.log(`\nИтог тестов cookies: Пройдено: ${passedTests}, Ошибок: ${failedTests}, Всего: ${totalTests}`);
 if (failedTests > 0) {

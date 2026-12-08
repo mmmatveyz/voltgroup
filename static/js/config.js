@@ -128,21 +128,39 @@
     }
     root.VG_COPY_TEXT = copyTextSafe;
 
+    const YM_COUNTER_ID = 108492681;
+
+    /**
+     * Безопасная отправка цели в Яндекс.Метрику (только если пользователь согласился на cookies и window.ym загружен)
+     */
+    function reachGoal(goalName, params) {
+        if (!goalName || typeof window === 'undefined' || typeof window.ym !== 'function') return;
+        try {
+            if (params && typeof params === 'object') {
+                window.ym(YM_COUNTER_ID, 'reachGoal', goalName, params);
+            } else {
+                window.ym(YM_COUNTER_ID, 'reachGoal', goalName);
+            }
+        } catch (e) {}
+    }
+    root.VG_REACH_GOAL = reachGoal;
+
     /**
      * Открытие прямого диалога в Telegram или ВКонтакте с передачей собранного текста
      */
-    async function openMessengerDialog(channel, message, statusEl) {
+    async function openMessengerDialog(channel, message, statusEl, options) {
         const comp = root.VG_COMPANY || {};
         const tgBase = comp.telegram || 'https://t.me/voltgroup_spb';
         const vkChat = comp.vkChat || 'https://vk.me/voltgroup_spb';
         const phone = comp.phone || '+7 (905) 208-42-84';
         const phoneClean = comp.phoneRaw || '+79052084284';
 
-        try {
-            if (typeof window !== 'undefined' && typeof window.ym === 'function') {
-                window.ym(108492681, 'reachGoal', 'lead_success');
-            }
-        } catch (e) {}
+        const normalizedChannel = channel === 'vk' ? 'vk' : 'tg';
+        const goalName = (options && options.goalName) ? options.goalName : '';
+        reachGoal('lead_success', goalName ? { channel: normalizedChannel, goal: goalName } : { channel: normalizedChannel });
+        if (goalName) {
+            reachGoal(goalName, options.goalParams);
+        }
 
         function renderStatus(mainText, linkUrl, linkLabel) {
             if (!statusEl) return;
@@ -161,6 +179,8 @@
             a.href = linkUrl;
             a.target = '_blank';
             a.rel = 'noopener noreferrer';
+            // Не дублируем цель direct_chat_click при клике на запасную ссылку внутри статуса отправки
+            a.dataset.vgTrack = 'skip';
             a.textContent = linkLabel;
             linksRow.appendChild(a);
 
@@ -306,6 +326,8 @@
                 timing: TIMING_OPTIONS[1],
                 details: defaultDistrict
             };
+            let trackedStep1 = false;
+            let trackedStep2 = false;
 
             function buildPreviewText() {
                 const lines = [
@@ -402,6 +424,10 @@
                         btn.className = 'vg-quiz-option' + (state.task === label ? ' is-selected' : '');
                         btn.textContent = label;
                         btn.addEventListener('click', () => {
+                            if (!trackedStep1) {
+                                trackedStep1 = true;
+                                reachGoal('quiz_step_1', { context: ctx, task: label });
+                            }
                             state.task = label;
                             state.step = 2;
                             render();
@@ -423,6 +449,10 @@
                         btn.className = 'vg-quiz-option' + (state.objectType === label ? ' is-selected' : '');
                         btn.textContent = label;
                         btn.addEventListener('click', () => {
+                            if (!trackedStep2) {
+                                trackedStep2 = true;
+                                reachGoal('quiz_step_2', { context: ctx, object: label });
+                            }
                             state.objectType = label;
                             state.step = 3;
                             render();
@@ -497,7 +527,10 @@
                     tgBtn.appendChild(createSvgIcon('tg'));
                     tgBtn.appendChild(document.createTextNode('Написать в Telegram'));
                     tgBtn.addEventListener('click', () => {
-                        openMessengerDialog('tg', buildPreviewText(), statusEl);
+                        openMessengerDialog('tg', buildPreviewText(), statusEl, {
+                            goalName: 'quiz_tg',
+                            goalParams: { context: ctx, source: getLeadSource(sourceName) }
+                        });
                     });
 
                     const vkBtn = document.createElement('button');
@@ -506,7 +539,10 @@
                     vkBtn.appendChild(createSvgIcon('vk'));
                     vkBtn.appendChild(document.createTextNode('Написать в ВКонтакте'));
                     vkBtn.addEventListener('click', () => {
-                        openMessengerDialog('vk', buildPreviewText(), statusEl);
+                        openMessengerDialog('vk', buildPreviewText(), statusEl, {
+                            goalName: 'quiz_vk',
+                            goalParams: { context: ctx, source: getLeadSource(sourceName) }
+                        });
                     });
 
                     actions.appendChild(tgBtn);
@@ -521,6 +557,9 @@
                     copyBtn.textContent = 'Скопировать текст сообщения';
                     copyBtn.addEventListener('click', async () => {
                         const ok = await copyTextSafe(buildPreviewText());
+                        if (ok) {
+                            reachGoal('quiz_copy', { context: ctx, source: getLeadSource(sourceName) });
+                        }
                         copyBtn.textContent = ok ? '✓ Текст скопирован в буфер' : 'Не удалось скопировать';
                         setTimeout(() => {
                             copyBtn.textContent = 'Скопировать текст сообщения';
@@ -567,11 +606,51 @@
     }
     root.VG_INIT_CHAT_QUIZ = initChatQuizzes;
 
+    /**
+     * Делегированный трекинг прямых кликов по телефону и ссылкам в Telegram / ВКонтакте
+     */
+    let _goalTrackingBound = false;
+    function initGoalTracking() {
+        if (typeof document === 'undefined' || _goalTrackingBound) return;
+        _goalTrackingBound = true;
+        document.addEventListener('click', (e) => {
+            const link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+            if (!link || (link.dataset && link.dataset.vgTrack === 'skip')) return;
+            const href = (link.getAttribute('href') || '').trim();
+            if (!href) return;
+
+            const page = (typeof window !== 'undefined' && window.location) ? window.location.pathname : '';
+            const location = link.closest('.vg-quiz-skip')
+                ? 'quiz_skip'
+                : (link.closest('header, nav') ? 'header' : (link.closest('footer') ? 'footer' : 'page'));
+
+            if (/^tel:/i.test(href)) {
+                reachGoal('phone_click', { page, location });
+                return;
+            }
+            if (/^https?:\/\/(t\.me|telegram\.me)\/voltgroup_spb/i.test(href)) {
+                reachGoal('direct_chat_click', { channel: 'tg', page, location });
+                reachGoal('direct_tg_click', { page, location });
+                return;
+            }
+            if (/^https?:\/\/(vk\.me|vk\.com|vk\.ru)\/voltgroup_spb/i.test(href)) {
+                reachGoal('direct_chat_click', { channel: 'vk', page, location });
+                reachGoal('direct_vk_click', { page, location });
+            }
+        });
+    }
+    root.VG_INIT_GOAL_TRACKING = initGoalTracking;
+
+    function bootFrontHelpers() {
+        initChatQuizzes();
+        initGoalTracking();
+    }
+
     if (typeof document !== 'undefined') {
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initChatQuizzes);
+            document.addEventListener('DOMContentLoaded', bootFrontHelpers);
         } else {
-            initChatQuizzes();
+            bootFrontHelpers();
         }
     }
 
@@ -582,8 +661,10 @@
             VG_PING_BACKEND: root.VG_PING_BACKEND,
             VG_GET_LEAD_SOURCE: root.VG_GET_LEAD_SOURCE,
             VG_COPY_TEXT: root.VG_COPY_TEXT,
+            VG_REACH_GOAL: root.VG_REACH_GOAL,
             VG_OPEN_MESSENGER: root.VG_OPEN_MESSENGER,
-            VG_INIT_CHAT_QUIZ: root.VG_INIT_CHAT_QUIZ
+            VG_INIT_CHAT_QUIZ: root.VG_INIT_CHAT_QUIZ,
+            VG_INIT_GOAL_TRACKING: root.VG_INIT_GOAL_TRACKING
         };
     }
 })();
