@@ -96,7 +96,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="../static/css/style.css?v=4.7">
+    <link rel="stylesheet" href="../static/css/style.css?v=4.8">
 
     <style>
         .district-hero-badge {
@@ -709,48 +709,32 @@
                     <span class="badge-status">
                         <span class="dot"></span> Заявка на монтаж в Буграх
                     </span>
-                    <h2 style="text-align: left; margin-bottom: 15px;">Вызовите электрика <span style="color: var(--primary-install);">в Бугры</span></h2>
+                    <h2 style="text-align: left; margin-bottom: 15px;">Начать диалог <span style="color: var(--primary-install);">по Буграм</span></h2>
                     <p style="color: var(--text-muted); line-height: 1.6; margin-bottom: 20px;">
-                        Оставьте контакты для бесплатного расчёта сметы и консультации. Мастер свяжется с вами в течение 15 минут для уточнения деталей и выезда на объект.
+                        Ответьте на 3 коротких вопроса — подготовим вводные по вашему объекту и сразу откроем диалог с мастером в Telegram или ВКонтакте. Ответим в течение 15 минут.
                     </p>
                     <div style="padding: 16px; background: rgba(0, 229, 255, 0.04); border: 1px dashed rgba(0, 229, 255, 0.2); border-radius: 12px; margin-bottom: 15px;">
                         <p style="font-size: 0.88rem; color: var(--text-main); font-weight: 600;">Без скрытых доплат</p>
                         <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">Фиксируем точную стоимость в договоре. Оплата поэтапно по факту приёмки.</p>
                     </div>
-                    <div style="font-size: 0.85rem; color: var(--text-muted);">
-                        Прямая связь: <a href="tel:+79052084284" style="color: var(--primary-install); text-decoration: none; font-weight: 600;">+7 (905) 208-42-84</a>
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--text-muted);">
+                        <span>Прямая связь: <a href="tel:+79052084284" style="color: var(--volt-yellow); text-decoration: none; font-weight: 700;">+7 (905) 208-42-84</a></span>
+                        <div style="display: flex; gap: 8px;">
+                            <a href="https://t.me/voltgroup_spb" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="padding: 6px 14px; font-size: 0.82rem; border-color: rgba(0, 229, 255, 0.4); color: var(--primary-install);">Telegram</a>
+                            <a href="https://vk.me/voltgroup_spb" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="padding: 6px 14px; font-size: 0.82rem; border-color: rgba(123, 97, 255, 0.4); color: var(--primary-eng);">VK</a>
+                        </div>
                     </div>
                 </div>
 
-                <form id="leadForm" style="display: grid; gap: 16px;">
-                    <div class="form-group" style="margin: 0;">
-                        <label class="form-label">Ваше имя</label>
-                        <input type="text" name="name" class="form-input" placeholder="Иван" required maxlength="100">
-                    </div>
-                    <div class="form-group" style="margin: 0;">
-                        <label class="form-label">Телефон</label>
-                        <input type="tel" name="phone" class="form-input" placeholder="+7 (___) ___-__-__" required autocomplete="tel" pattern="(\+7|8)[\s\-]?[0-9\(\)\s\-]{10,18}" title="Формат: +7 (999) 000-00-00">
-                    </div>
-                    <div class="form-group" style="margin: 0;">
-                        <label class="form-label">Тип объекта / Задача</label>
-                        <input type="hidden" name="service" id="selectedServiceInput" value="Электромонтаж в новостройке Бугры">
-                        <div class="service-chips-grid">
-                            <button type="button" class="service-chip active" data-val="Электромонтаж в новостройке Бугры">Новостройка Бугры</button>
-                            <button type="button" class="service-chip" data-val="ЖК Энфилд (white-box)">ЖК Энфилд (white-box)</button>
-                            <button type="button" class="service-chip" data-val="ЖК Новые Горизонты">ЖК Новые Горизонты</button>
-                            <button type="button" class="service-chip" data-val="Перенос розеток на кухне">Перенос розеток</button>
-                            <button type="button" class="service-chip" data-val="Другое">Другое</button>
+                <div class="vg-chat-quiz" data-context="bugry" data-source="Страница Бугры" data-default-district="Бугры">
+                    <noscript>
+                        <p style="color: var(--text-muted); margin-bottom: 12px;">Напишите инженеру напрямую:</p>
+                        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                            <a href="https://t.me/voltgroup_spb" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Написать в Telegram</a>
+                            <a href="https://vk.me/voltgroup_spb" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Написать в VK</a>
                         </div>
-                    </div>
-                    <div class="form-group" style="display: flex; align-items: flex-start; gap: 10px; margin-top: 5px;">
-                        <input type="checkbox" id="privacy-consent-main" required style="margin-top: 3px; width: 18px; height: 18px; accent-color: var(--primary-install); cursor: pointer; flex-shrink: 0;">
-                        <label for="privacy-consent-main" style="font-size: 0.82rem; color: var(--text-muted); cursor: pointer; line-height: 1.4;">
-                            Даю согласие на обработку <a href="../privacy.html" target="_blank" rel="noopener noreferrer" style="color: var(--primary-install); text-decoration: underline;">персональных данных</a>
-                        </label>
-                    </div>
-                    <button type="submit" class="btn btn-volt" style="width: 100%; justify-content: center; margin-top: 10px;">Вызвать мастера в Бугры</button>
-                    <p id="formStatus" style="margin-top: 10px; text-align: center; display: none; font-weight: 600;"></p>
-                </form>
+                    </noscript>
+                </div>
             </div>
         </div>
     </section>
@@ -903,101 +887,7 @@
         });
     }
 
-    const phoneInput = document.querySelector('input[name="phone"]');
-    initPhoneMask(phoneInput);
-
-    // Выбор задачи через чипы
-    const serviceInput = document.getElementById('selectedServiceInput');
-    const serviceChips = document.querySelectorAll('.service-chip');
-    serviceChips.forEach(chip => {
-        chip.addEventListener('click', function () {
-            serviceChips.forEach(c => c.classList.remove('active'));
-            this.classList.add('active');
-            if (serviceInput) serviceInput.value = this.getAttribute('data-val');
-        });
-    });
-
-    // Отправка формы
-    const leadForm = document.getElementById('leadForm');
-    if (leadForm) {
-        leadForm.addEventListener('submit', async function (e) {
-            e.preventDefault();
-            const btn = this.querySelector('button[type="submit"]');
-            const status = document.getElementById('formStatus');
-            const phoneEl = this.querySelector('input[name="phone"]');
-
-            const rawData = Object.fromEntries(new FormData(this));
-            const phoneVal = (rawData.phone || '').trim();
-            const digits = phoneVal.replace(/\D/g, '');
-
-            if (digits.length !== 11) {
-                if (phoneEl) {
-                    phoneEl.classList.add('is-invalid');
-                    phoneEl.focus();
-                }
-                status.style.display = 'block';
-                status.style.color = '#EF4444';
-                status.textContent = 'Пожалуйста, введите полный номер телефона: +7 (XXX) XXX-XX-XX';
-                return;
-            } else if (phoneEl) {
-                phoneEl.classList.remove('is-invalid');
-            }
-
-            const data = {
-                name: sanitizeInput(rawData.name),
-                phone: sanitizeInput(phoneVal),
-                service: sanitizeInput(rawData.service || (serviceInput ? serviceInput.value : 'Электромонтаж в Буграх')),
-                source: 'bugry_landing'
-            };
-
-            btn.disabled = true;
-            btn.textContent = 'Отправка...';
-            status.style.display = 'block';
-            status.style.color = 'var(--text-muted)';
-            status.textContent = 'Отправка заявки...';
-
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 60000);
-
-            try {
-                const apiUrl = window.VG_API || 'https://voltgroup-bot.onrender.com';
-                const res = await fetch(`${apiUrl}/send-message`, {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify(data),
-                    signal: controller.signal
-                });
-                if (res.ok) {
-                    status.textContent = 'Заявка принята! Мастер свяжется с вами в течение 15 минут.';
-                    status.style.color = '#10B981';
-                    if (typeof window.ym === 'function') {
-                        window.ym(108492681, 'reachGoal', 'lead_success');
-                    }
-                    this.reset();
-                    if (serviceChips.length > 0) {
-                        serviceChips.forEach(c => c.classList.remove('active'));
-                        serviceChips[0].classList.add('active');
-                        if (serviceInput) serviceInput.value = serviceChips[0].getAttribute('data-val');
-                    }
-                    if (phoneEl) phoneEl.classList.remove('is-invalid');
-                } else if (res.status === 429) {
-                    const errData = await res.json().catch(() => ({}));
-                    const limitMsg = errData.msg || 'Слишком много запросов. Пожалуйста, подождите минуту.';
-                    status.innerHTML = `<b>${limitMsg}</b> Или свяжитесь напрямую: <a href="https://t.me/voltgroup_spb" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">Telegram</a> · <a href="tel:+79052084284" style="color:var(--accent);text-decoration:underline;">+7 (905) 208-42-84</a>`;
-                    status.style.color = '#F59E0B';
-                } else {
-                    throw new Error('Ошибка сервера');
-                }
-            } catch (err) {
-                status.innerHTML = '<b>Ошибка отправки.</b> Пожалуйста, напишите напрямую: <a href="https://t.me/voltgroup_spb" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">Telegram</a> или позвоните <a href="tel:+79052084284" style="color:var(--accent);text-decoration:underline;">+7 (905) 208-42-84</a>';
-                status.style.color = '#EF4444';
-            } finally {
-                clearTimeout(timeoutId);
-                btn.disabled = false;
-                btn.textContent = 'Вызвать мастера в Бугры';
-            }
-        });
-    }
+    // Мини-опросник сбора первичных данных инициализируется из static/js/config.js (.vg-chat-quiz)
 
     // Загрузка прайс-листа из prices.json
     fetch('../static/data/prices.json')

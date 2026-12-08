@@ -113,15 +113,6 @@
             });
     }
 
-    let hasPingedEstimate = false;
-    function pingServerOnFocus() {
-        if (!hasPingedEstimate) {
-            hasPingedEstimate = true;
-            const apiUrl = (typeof window !== 'undefined' && window.VG_API) ? window.VG_API : 'https://voltgroup-bot.onrender.com';
-            fetch(`${apiUrl}/ping`, { method: 'GET' }).catch(() => {});
-        }
-    }
-
     /**
      * Маска и валидация номера телефона (+7 (___) ___-__-__)
      */
@@ -168,7 +159,6 @@
         });
 
         input.addEventListener('focus', function () {
-            pingServerOnFocus();
             if (!this.value) {
                 this.value = '+7 (';
             }
@@ -211,10 +201,6 @@
         const phoneInput = document.getElementById('client-phone');
         if (phoneInput) {
             initPhoneMask(phoneInput);
-        }
-        const nameInput = document.getElementById('client-name');
-        if (nameInput) {
-            nameInput.addEventListener('focus', pingServerOnFocus);
         }
 
         updateCategoryOptions();
@@ -1166,150 +1152,55 @@
     }
 
     /**
-     * Отправка сметы мастеру из калькулятора (задача 046)
+     * Отправка сметы в прямой диалог Telegram или ВКонтакте (без формы заявки)
      */
-    async function sendEstimateToMaster() {
+    async function sendEstimateToMaster(channel = 'tg') {
         const statusEl = document.getElementById('estimate-send-status');
-        const sendBtn = document.getElementById('btn-send-estimate');
         const phoneEl = document.getElementById('client-phone');
-        const nameEl = document.getElementById('client-name');
+        if (phoneEl) phoneEl.classList.remove('is-invalid');
 
-        function showStatus(html, type) {
+        function showWarning(text) {
             if (!statusEl) return;
             statusEl.style.display = 'block';
-            if (type === 'success') {
-                statusEl.style.background = 'rgba(16, 185, 129, 0.12)';
-                statusEl.style.borderColor = '#10B981';
-                statusEl.style.color = '#10B981';
-            } else if (type === 'warning') {
-                statusEl.style.background = 'rgba(245, 158, 11, 0.12)';
-                statusEl.style.borderColor = '#F59E0B';
-                statusEl.style.color = '#F59E0B';
-            } else if (type === 'error') {
-                statusEl.style.background = 'rgba(239, 68, 68, 0.12)';
-                statusEl.style.borderColor = '#EF4444';
-                statusEl.style.color = '#EF4444';
-            } else {
-                statusEl.style.background = 'rgba(255, 255, 255, 0.04)';
-                statusEl.style.borderColor = 'var(--border-light)';
-                statusEl.style.color = 'var(--text-main)';
-            }
-            statusEl.innerHTML = html;
+            statusEl.style.background = 'rgba(245, 158, 11, 0.12)';
+            statusEl.style.borderColor = '#F59E0B';
+            statusEl.style.color = '#F59E0B';
+            statusEl.textContent = text;
             try {
                 statusEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             } catch (e) {}
         }
 
-        const comp = (typeof window !== 'undefined' && window.VG_COMPANY) ? window.VG_COMPANY : {};
-        const compPhone = comp.phone || '+7 (905) 208-42-84';
-        const compPhoneClean = compPhone.replace(/[^\d+]/g, '');
-        const compTg = comp.telegram || 'https://t.me/voltgroup_spb';
-        const compVk = comp.vk || 'https://vk.com/voltgroup_spb';
-
         const summary = buildEstimateSummaryForLead({ maxItems: 15 });
         if (summary.totalWorksCount === 0 && summary.materialsCount === 0 && summary.grandTotal === 0) {
-            showStatus('<b>Смета пуста!</b> Добавьте хотя бы одну работу или материал в калькулятор перед отправкой.', 'warning');
+            showWarning('Смета пуста! Добавьте хотя бы одну работу или материал в калькулятор перед отправкой.');
             return;
         }
 
-        const phoneVal = (phoneEl?.value || '').trim();
-        const digits = phoneVal.replace(/\D/g, '');
-        if (digits.length !== 11) {
-            if (phoneEl) {
-                phoneEl.classList.add('is-invalid');
-                phoneEl.focus();
+        const leadSource = (typeof window !== 'undefined' && window.VG_GET_LEAD_SOURCE)
+            ? window.VG_GET_LEAD_SOURCE('Калькулятор сметы')
+            : 'Калькулятор сметы';
+        const fullText = `${summary.text}\n\nИсточник: ${leadSource}`;
+
+        if (typeof window !== 'undefined' && typeof window.VG_OPEN_MESSENGER === 'function') {
+            await window.VG_OPEN_MESSENGER(channel, fullText, statusEl);
+            if (statusEl) {
+                statusEl.style.background = 'rgba(16, 185, 129, 0.12)';
+                statusEl.style.borderColor = '#10B981';
+                statusEl.style.color = '#10B981';
+                try {
+                    statusEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                } catch (e) {}
             }
-            showStatus('<b>Укажите телефон для связи:</b> +7 (XXX) XXX-XX-XX, чтобы мастер мог ответить по смете.', 'warning');
             return;
         }
-        if (phoneEl) phoneEl.classList.remove('is-invalid');
 
-        const clientName = (nameEl?.value || '').trim();
-
-        if (sendBtn) {
-            sendBtn.disabled = true;
-            sendBtn.textContent = 'Отправка сметы...';
-        }
-        showStatus('Передаём смету мастеру VoltGroup...', 'info');
-
-        const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-        let timeoutId = null;
-        if (controller) {
-            timeoutId = setTimeout(() => controller.abort(), 60000);
-        }
-
-        const payload = {
-            name: clientName || 'Заказчик (из калькулятора)',
-            phone: phoneVal,
-            service: summary.text,
-            source: (typeof window !== 'undefined' && window.VG_GET_LEAD_SOURCE) ? window.VG_GET_LEAD_SOURCE('Калькулятор сметы') : 'Калькулятор сметы'
-        };
-
-        try {
-            const apiUrl = (typeof window !== 'undefined' && window.VG_API) ? window.VG_API : 'https://voltgroup-bot.onrender.com';
-            const fetchOptions = {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            };
-            if (controller) {
-                fetchOptions.signal = controller.signal;
-            }
-
-            const res = await fetch(`${apiUrl}/send-message`, fetchOptions);
-            if (timeoutId) clearTimeout(timeoutId);
-
-            if (res.ok) {
-                showStatus(
-                    `<b>Смета успешно передана мастеру!</b><br>` +
-                    `Мы изучим расчёт и свяжемся с вами в ближайшее время по номеру <b>${escapeHtml(phoneVal)}</b>.<br>` +
-                    `При необходимости напишите напрямую мастеру в <a href="${compTg}" target="_blank" rel="noopener noreferrer" style="color:var(--primary-install);text-decoration:underline;font-weight:600;">Telegram</a>, ` +
-                    `<a href="${compVk}" target="_blank" rel="noopener noreferrer" style="color:var(--primary-install);text-decoration:underline;font-weight:600;">ВКонтакте</a> или ` +
-                    `позвоните <a href="tel:${compPhoneClean}" style="color:var(--primary-install);text-decoration:underline;font-weight:600;">${compPhone}</a>.`,
-                    'success'
-                );
-                if (typeof window !== 'undefined' && typeof window.ym === 'function') {
-                    window.ym(108492681, 'reachGoal', 'lead_success');
-                }
-            } else if (res.status === 429) {
-                const errData = await res.json().catch(() => ({}));
-                const limitMsg = errData.msg || 'Слишком много запросов. Пожалуйста, подождите минуту.';
-                showStatus(
-                    `<b>${escapeHtml(limitMsg)}</b><br>` +
-                    `Свяжитесь с мастером напрямую: <a href="${compTg}" target="_blank" rel="noopener noreferrer" style="color:var(--primary-install);text-decoration:underline;font-weight:600;">Telegram</a> · ` +
-                    `<a href="${compVk}" target="_blank" rel="noopener noreferrer" style="color:var(--primary-install);text-decoration:underline;font-weight:600;">ВКонтакте</a> · ` +
-                    `<a href="tel:${compPhoneClean}" style="color:var(--primary-install);text-decoration:underline;font-weight:600;">${compPhone}</a>`,
-                    'warning'
-                );
-            } else {
-                throw new Error(`Код ответа: ${res.status}`);
-            }
-        } catch (err) {
-            if (timeoutId) clearTimeout(timeoutId);
-            if (err && err.name === 'AbortError') {
-                showStatus(
-                    `<b>Сервер активируется</b> (холодный старт Render может занять до минуты).<br>` +
-                    `Вы можете подождать немного и нажать повторно, либо связаться напрямую: ` +
-                    `<a href="${compTg}" target="_blank" rel="noopener noreferrer" style="color:var(--primary-install);text-decoration:underline;font-weight:600;">Telegram</a> · ` +
-                    `<a href="${compVk}" target="_blank" rel="noopener noreferrer" style="color:var(--primary-install);text-decoration:underline;font-weight:600;">ВКонтакте</a> · ` +
-                    `<a href="tel:${compPhoneClean}" style="color:var(--primary-install);text-decoration:underline;font-weight:600;">${compPhone}</a>`,
-                    'warning'
-                );
-            } else {
-                showStatus(
-                    `<b>Не удалось отправить смету автоматически.</b><br>` +
-                    `Пожалуйста, свяжитесь с мастером напрямую: ` +
-                    `<a href="${compTg}" target="_blank" rel="noopener noreferrer" style="color:var(--primary-install);text-decoration:underline;font-weight:600;">Telegram</a> · ` +
-                    `<a href="${compVk}" target="_blank" rel="noopener noreferrer" style="color:var(--primary-install);text-decoration:underline;font-weight:600;">ВКонтакте</a> · ` +
-                    `<a href="tel:${compPhoneClean}" style="color:var(--primary-install);text-decoration:underline;font-weight:600;">${compPhone}</a>`,
-                    'error'
-                );
-            }
-        } finally {
-            if (sendBtn) {
-                sendBtn.disabled = false;
-                sendBtn.textContent = 'Передать смету мастеру';
-            }
+        const comp = (typeof window !== 'undefined' && window.VG_COMPANY) ? window.VG_COMPANY : {};
+        const fallbackUrl = channel === 'vk'
+            ? (comp.vkChat || 'https://vk.me/voltgroup_spb')
+            : `${comp.telegram || 'https://t.me/voltgroup_spb'}?text=${encodeURIComponent(fullText.slice(0, 1550))}`;
+        if (typeof window !== 'undefined' && window.open) {
+            window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
         }
     }
 

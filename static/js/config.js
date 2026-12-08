@@ -22,6 +22,7 @@
         telegram: 'https://t.me/voltgroup_spb',
         telegramUser: 'voltgroup_spb',
         vk: 'https://vk.com/voltgroup_spb',
+        vkChat: 'https://vk.me/voltgroup_spb',
         site: 'voltgroup-spb.ru',
         siteUrl: 'https://voltgroup-spb.ru',
         region: 'Санкт-Петербург и ЛО',
@@ -30,9 +31,8 @@
     };
 
     /**
-     * Ранний фоновый прогрев бэкенда Render при первом взаимодействии с сайтом.
-     * Запускается при первом скролле, касании экрана или через 3 секунды после открытия.
-     * Предотвращает задержки и обрыв заявок из-за холодного старта контейнера на Render.
+     * Ручной фоновый прогрев бэкенда Render (по явному вызову VG_PING_BACKEND).
+     * На публичных страницах автоматически не запускается, т.к. заявки идут напрямую в Telegram и VK.
      */
     let _pingSent = false;
     function pingBackend() {
@@ -45,14 +45,6 @@
         } catch (e) {}
     }
     root.VG_PING_BACKEND = pingBackend;
-
-    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-        const opts = { once: true, passive: true };
-        window.addEventListener('scroll', pingBackend, opts);
-        window.addEventListener('touchstart', pingBackend, opts);
-        window.addEventListener('mousemove', pingBackend, opts);
-        setTimeout(pingBackend, 3000);
-    }
 
     /**
      * Сквозной сбор и сохранение UTM-меток (yandex, vk, telegram, reels) для заявок.
@@ -108,12 +100,490 @@
         captureUtmParams();
     }
 
+    /**
+     * Копирование текста в буфер обмена с резервным способом через textarea
+     */
+    async function copyTextSafe(text) {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch (e) {}
+        }
+        if (typeof document === 'undefined') return false;
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            return !!ok;
+        } catch (e) {
+            return false;
+        }
+    }
+    root.VG_COPY_TEXT = copyTextSafe;
+
+    /**
+     * Открытие прямого диалога в Telegram или ВКонтакте с передачей собранного текста
+     */
+    async function openMessengerDialog(channel, message, statusEl) {
+        const comp = root.VG_COMPANY || {};
+        const tgBase = comp.telegram || 'https://t.me/voltgroup_spb';
+        const vkChat = comp.vkChat || 'https://vk.me/voltgroup_spb';
+        const phone = comp.phone || '+7 (905) 208-42-84';
+        const phoneClean = comp.phoneRaw || '+79052084284';
+
+        try {
+            if (typeof window !== 'undefined' && typeof window.ym === 'function') {
+                window.ym(108492681, 'reachGoal', 'lead_success');
+            }
+        } catch (e) {}
+
+        function renderStatus(mainText, linkUrl, linkLabel) {
+            if (!statusEl) return;
+            statusEl.style.display = 'block';
+            statusEl.className = 'vg-quiz-status is-success';
+            statusEl.textContent = '';
+
+            const p = document.createElement('div');
+            p.textContent = mainText;
+            statusEl.appendChild(p);
+
+            const linksRow = document.createElement('div');
+            linksRow.className = 'vg-quiz-status-links';
+
+            const a = document.createElement('a');
+            a.href = linkUrl;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.textContent = linkLabel;
+            linksRow.appendChild(a);
+
+            const sep = document.createTextNode(' · ');
+            linksRow.appendChild(sep);
+
+            const tel = document.createElement('a');
+            tel.href = `tel:${phoneClean}`;
+            tel.textContent = phone;
+            linksRow.appendChild(tel);
+
+            statusEl.appendChild(linksRow);
+        }
+
+        if (channel === 'vk') {
+            await copyTextSafe(message);
+            if (typeof window !== 'undefined' && window.open) {
+                window.open(vkChat, '_blank', 'noopener,noreferrer');
+            }
+            renderStatus(
+                'Текст с вашими данными скопирован в буфер! В открывшемся диалоге ВКонтакте нажмите «Вставить» (Ctrl+V / удерживайте поле ввода) и отправьте.',
+                vkChat,
+                'Открыть диалог ВКонтакте'
+            );
+            return;
+        }
+
+        // По умолчанию: Telegram с предзаполненным ?text=
+        let tgText = message;
+        if (tgText.length > 1600) {
+            await copyTextSafe(message);
+            tgText = tgText.slice(0, 1550) + '\n… (полный расчёт также скопирован в буфер обмена)';
+        } else {
+            copyTextSafe(message);
+        }
+        const tgUrl = `${tgBase}?text=${encodeURIComponent(tgText)}`;
+        if (typeof window !== 'undefined' && window.open) {
+            window.open(tgUrl, '_blank', 'noopener,noreferrer');
+        }
+        renderStatus(
+            'Открываем диалог в Telegram с готовым текстом — просто нажмите «Отправить»! Также текст скопирован в буфер.',
+            tgUrl,
+            'Если окно не открылось, перейдите сюда'
+        );
+    }
+    root.VG_OPEN_MESSENGER = openMessengerDialog;
+
+    /**
+     * Инициализация мини-опросника сбора первичных данных вместо HTML-форм заявок
+     */
+    function initChatQuizzes() {
+        if (typeof document === 'undefined') return;
+        const containers = document.querySelectorAll('.vg-chat-quiz');
+        if (!containers.length) return;
+
+        const TASK_PRESETS = {
+            general: [
+                'Замена проводки под ключ',
+                'Сборка электрощита',
+                'Умный дом / автоматизация',
+                'Офис / коммерция',
+                'Станки и промавтоматика',
+                'Ремонт / другое'
+            ],
+            install: [
+                'Электромонтаж под ключ',
+                'Сборка электрощита',
+                'Чистовой монтаж',
+                'Мастер-выключатель',
+                'Офис / коммерция',
+                'Другое'
+            ],
+            engineering: [
+                'Диагностика станка / ЧПУ',
+                'Ремонт автоматики',
+                'Модернизация релейной схемы',
+                'Сборка шкафа автоматики',
+                'Другое'
+            ],
+            murino: [
+                'Новостройка в Мурино под ключ',
+                'Перенос розеток (кухня)',
+                'Замена электрощита',
+                'Студия под ключ',
+                'Другое'
+            ],
+            bugry: [
+                'Новостройка в Буграх под ключ',
+                'ЖК Энфилд (white-box)',
+                'ЖК Новые Горизонты',
+                'Перенос розеток',
+                'Другое'
+            ]
+        };
+
+        const OBJECT_PRESETS = {
+            engineering: [
+                'Токарный / фрезерный станок',
+                'Станок с ЧПУ',
+                'Производственная линия / шкаф',
+                'Электропривод / гидравлика',
+                'Другое оборудование'
+            ],
+            standard: [
+                'Студия / 1-комнатная',
+                '2–3 комнатная квартира',
+                'Загородный дом / коттедж',
+                'Офис / коммерческое помещение',
+                'Только щит / локальные работы'
+            ]
+        };
+
+        const TIMING_OPTIONS = [
+            'Срочно (на днях)',
+            'В ближайшие 1–2 недели',
+            'В течение месяца',
+            'Пока прицениваюсь'
+        ];
+
+        const comp = root.VG_COMPANY || {};
+        const tgUrl = comp.telegram || 'https://t.me/voltgroup_spb';
+        const vkChatUrl = comp.vkChat || 'https://vk.me/voltgroup_spb';
+
+        containers.forEach((container) => {
+            if (container.dataset.quizInitialized === '1') return;
+            container.dataset.quizInitialized = '1';
+
+            const ctx = container.getAttribute('data-context') || 'general';
+            const sourceName = container.getAttribute('data-source') || 'Сайт VoltGroup';
+            const theme = container.getAttribute('data-theme') || '';
+            const defaultDistrict = container.getAttribute('data-default-district') || '';
+            if (theme === 'eng') {
+                container.classList.add('theme-eng');
+            }
+
+            const tasks = TASK_PRESETS[ctx] || TASK_PRESETS.general;
+            const objects = (ctx === 'engineering') ? OBJECT_PRESETS.engineering : OBJECT_PRESETS.standard;
+
+            const state = {
+                step: 1,
+                task: tasks[0],
+                objectType: objects[0],
+                timing: TIMING_OPTIONS[1],
+                details: defaultDistrict
+            };
+
+            function buildPreviewText() {
+                const lines = [
+                    'Здравствуйте! Нужна консультация / расчёт:',
+                    `• Задача: ${state.task}`,
+                    `• Объект: ${state.objectType}`,
+                    `• Сроки: ${state.timing}`
+                ];
+                const extra = (state.details || '').trim();
+                if (extra) {
+                    lines.push(`• Детали: ${extra}`);
+                }
+                lines.push(`Источник: ${getLeadSource(sourceName)}`);
+                return lines.join('\n');
+            }
+
+            function createSvgIcon(kind) {
+                const ns = 'http://www.w3.org/2000/svg';
+                const svg = document.createElementNS(ns, 'svg');
+                svg.setAttribute('width', '18');
+                svg.setAttribute('height', '18');
+                svg.setAttribute('viewBox', '0 0 24 24');
+                svg.setAttribute('aria-hidden', 'true');
+                if (kind === 'tg') {
+                    svg.setAttribute('fill', 'none');
+                    svg.setAttribute('stroke', 'currentColor');
+                    svg.setAttribute('stroke-width', '2');
+                    svg.setAttribute('stroke-linecap', 'round');
+                    svg.setAttribute('stroke-linejoin', 'round');
+                    const line = document.createElementNS(ns, 'line');
+                    line.setAttribute('x1', '22'); line.setAttribute('y1', '2');
+                    line.setAttribute('x2', '11'); line.setAttribute('y2', '13');
+                    const poly = document.createElementNS(ns, 'polygon');
+                    poly.setAttribute('points', '22 2 15 22 11 13 2 9 22 2');
+                    svg.appendChild(line);
+                    svg.appendChild(poly);
+                } else {
+                    svg.setAttribute('fill', 'none');
+                    svg.setAttribute('stroke', 'currentColor');
+                    svg.setAttribute('stroke-width', '2');
+                    svg.setAttribute('stroke-linecap', 'round');
+                    svg.setAttribute('stroke-linejoin', 'round');
+                    const path = document.createElementNS(ns, 'path');
+                    path.setAttribute('d', 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z');
+                    svg.appendChild(path);
+                }
+                return svg;
+            }
+
+            function render() {
+                container.textContent = '';
+
+                // Шапка и прогресс
+                const header = document.createElement('div');
+                header.className = 'vg-quiz-header';
+
+                const stepLabel = document.createElement('span');
+                stepLabel.className = 'vg-quiz-step-label';
+                stepLabel.textContent = `Шаг ${state.step} из 3`;
+                header.appendChild(stepLabel);
+
+                if (state.step > 1) {
+                    const backBtn = document.createElement('button');
+                    backBtn.type = 'button';
+                    backBtn.className = 'vg-quiz-back';
+                    backBtn.textContent = '← Назад';
+                    backBtn.addEventListener('click', () => {
+                        state.step = Math.max(1, state.step - 1);
+                        render();
+                    });
+                    header.appendChild(backBtn);
+                }
+                container.appendChild(header);
+
+                const progress = document.createElement('div');
+                progress.className = 'vg-quiz-progress';
+                const bar = document.createElement('div');
+                bar.className = 'vg-quiz-progress-bar';
+                bar.style.width = `${Math.round((state.step / 3) * 100)}%`;
+                progress.appendChild(bar);
+                container.appendChild(progress);
+
+                if (state.step === 1) {
+                    const q = document.createElement('div');
+                    q.className = 'vg-quiz-question';
+                    q.textContent = '1. Что нужно сделать?';
+                    container.appendChild(q);
+
+                    const opts = document.createElement('div');
+                    opts.className = 'vg-quiz-options';
+                    tasks.forEach((label) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'vg-quiz-option' + (state.task === label ? ' is-selected' : '');
+                        btn.textContent = label;
+                        btn.addEventListener('click', () => {
+                            state.task = label;
+                            state.step = 2;
+                            render();
+                        });
+                        opts.appendChild(btn);
+                    });
+                    container.appendChild(opts);
+                } else if (state.step === 2) {
+                    const q = document.createElement('div');
+                    q.className = 'vg-quiz-question';
+                    q.textContent = ctx === 'engineering' ? '2. Какое оборудование / объект?' : '2. Какой у вас объект?';
+                    container.appendChild(q);
+
+                    const opts = document.createElement('div');
+                    opts.className = 'vg-quiz-options';
+                    objects.forEach((label) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'vg-quiz-option' + (state.objectType === label ? ' is-selected' : '');
+                        btn.textContent = label;
+                        btn.addEventListener('click', () => {
+                            state.objectType = label;
+                            state.step = 3;
+                            render();
+                        });
+                        opts.appendChild(btn);
+                    });
+                    container.appendChild(opts);
+                } else {
+                    const q = document.createElement('div');
+                    q.className = 'vg-quiz-question';
+                    q.textContent = '3. Когда планируете работы и куда удобнее написать?';
+                    container.appendChild(q);
+
+                    const timingRow = document.createElement('div');
+                    timingRow.className = 'vg-quiz-timing-row';
+                    TIMING_OPTIONS.forEach((label) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'service-chip' + (state.timing === label ? ' active' : '');
+                        btn.textContent = label;
+                        btn.addEventListener('click', () => {
+                            state.timing = label;
+                            timingRow.querySelectorAll('.service-chip').forEach((c) => c.classList.remove('active'));
+                            btn.classList.add('active');
+                            preview.textContent = buildPreviewText();
+                        });
+                        timingRow.appendChild(btn);
+                    });
+                    container.appendChild(timingRow);
+
+                    const inputGroup = document.createElement('div');
+                    inputGroup.className = 'form-group vg-quiz-input-wrap';
+                    const lbl = document.createElement('label');
+                    lbl.className = 'form-label';
+                    lbl.textContent = 'Район, площадь или комментарий (необязательно)';
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'form-input';
+                    input.maxLength = 200;
+                    input.placeholder = ctx === 'engineering'
+                        ? 'Например: станок 16К20, ЧПУ Fanuc, Промзона Парнас'
+                        : 'Например: Приморский р-н, 54 м², есть проект / фото щита';
+                    input.value = state.details;
+                    input.addEventListener('input', () => {
+                        state.details = input.value;
+                        preview.textContent = buildPreviewText();
+                    });
+                    inputGroup.appendChild(lbl);
+                    inputGroup.appendChild(input);
+                    container.appendChild(inputGroup);
+
+                    const previewLabel = document.createElement('div');
+                    previewLabel.className = 'vg-quiz-preview-label';
+                    previewLabel.textContent = 'Готовое сообщение для отправки:';
+                    container.appendChild(previewLabel);
+
+                    const preview = document.createElement('div');
+                    preview.className = 'vg-quiz-preview';
+                    preview.textContent = buildPreviewText();
+                    container.appendChild(preview);
+
+                    const statusEl = document.createElement('div');
+                    statusEl.className = 'vg-quiz-status';
+                    statusEl.style.display = 'none';
+
+                    const actions = document.createElement('div');
+                    actions.className = 'vg-quiz-actions';
+
+                    const tgBtn = document.createElement('button');
+                    tgBtn.type = 'button';
+                    tgBtn.className = 'btn btn-primary vg-quiz-send-tg';
+                    tgBtn.appendChild(createSvgIcon('tg'));
+                    tgBtn.appendChild(document.createTextNode('Написать в Telegram'));
+                    tgBtn.addEventListener('click', () => {
+                        openMessengerDialog('tg', buildPreviewText(), statusEl);
+                    });
+
+                    const vkBtn = document.createElement('button');
+                    vkBtn.type = 'button';
+                    vkBtn.className = 'btn btn-secondary vg-quiz-send-vk';
+                    vkBtn.appendChild(createSvgIcon('vk'));
+                    vkBtn.appendChild(document.createTextNode('Написать в ВКонтакте'));
+                    vkBtn.addEventListener('click', () => {
+                        openMessengerDialog('vk', buildPreviewText(), statusEl);
+                    });
+
+                    actions.appendChild(tgBtn);
+                    actions.appendChild(vkBtn);
+                    container.appendChild(actions);
+
+                    const copyWrap = document.createElement('div');
+                    copyWrap.className = 'vg-quiz-copy-row';
+                    const copyBtn = document.createElement('button');
+                    copyBtn.type = 'button';
+                    copyBtn.className = 'vg-quiz-copy-btn';
+                    copyBtn.textContent = 'Скопировать текст сообщения';
+                    copyBtn.addEventListener('click', async () => {
+                        const ok = await copyTextSafe(buildPreviewText());
+                        copyBtn.textContent = ok ? '✓ Текст скопирован в буфер' : 'Не удалось скопировать';
+                        setTimeout(() => {
+                            copyBtn.textContent = 'Скопировать текст сообщения';
+                        }, 2500);
+                    });
+                    copyWrap.appendChild(copyBtn);
+                    container.appendChild(copyWrap);
+                    container.appendChild(statusEl);
+                }
+
+                // Быстрый переход без опросника
+                if (state.step < 3) {
+                    const skip = document.createElement('div');
+                    skip.className = 'vg-quiz-skip';
+
+                    const skipText = document.createElement('span');
+                    skipText.textContent = 'Не хотите отвечать на вопросы?';
+                    skip.appendChild(skipText);
+
+                    const skipLinks = document.createElement('div');
+                    skipLinks.className = 'vg-quiz-skip-links';
+
+                    const tgDirect = document.createElement('a');
+                    tgDirect.href = tgUrl;
+                    tgDirect.target = '_blank';
+                    tgDirect.rel = 'noopener noreferrer';
+                    tgDirect.textContent = 'Написать сразу в Telegram';
+
+                    const vkDirect = document.createElement('a');
+                    vkDirect.href = vkChatUrl;
+                    vkDirect.target = '_blank';
+                    vkDirect.rel = 'noopener noreferrer';
+                    vkDirect.textContent = 'Диалог в VK';
+
+                    skipLinks.appendChild(tgDirect);
+                    skipLinks.appendChild(vkDirect);
+                    skip.appendChild(skipLinks);
+                    container.appendChild(skip);
+                }
+            }
+
+            render();
+        });
+    }
+    root.VG_INIT_CHAT_QUIZ = initChatQuizzes;
+
+    if (typeof document !== 'undefined') {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initChatQuizzes);
+        } else {
+            initChatQuizzes();
+        }
+    }
+
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
             VG_API: root.VG_API,
             VG_COMPANY: root.VG_COMPANY,
             VG_PING_BACKEND: root.VG_PING_BACKEND,
-            VG_GET_LEAD_SOURCE: root.VG_GET_LEAD_SOURCE
+            VG_GET_LEAD_SOURCE: root.VG_GET_LEAD_SOURCE,
+            VG_COPY_TEXT: root.VG_COPY_TEXT,
+            VG_OPEN_MESSENGER: root.VG_OPEN_MESSENGER,
+            VG_INIT_CHAT_QUIZ: root.VG_INIT_CHAT_QUIZ
         };
     }
 })();

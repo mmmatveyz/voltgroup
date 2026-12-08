@@ -10,19 +10,12 @@
 
 ## 1. Текущий фокус
 
-**Дата:** 2026-11-15
-**Задача:** Мультиканальная маркетинговая кампания (NEXUS-Sprint):
-1. **Инфраструктура сквозной UTM-атрибуции:**
-   - В `static/js/config.js` реализованы функции `captureUtmParams()` (с сохранением в `sessionStorage`) и `VG_GET_LEAD_SOURCE(defaultSource)`.
-   - В `static/js/estimate.js`, `index.html`, `install/index.html`, `engineering/index.html` источник лида динамически обогащается UTM-метками (`[utm_source / utm_campaign]`), моментально отображаясь в Telegram-боте мастера без изменения схемы бэкенда.
-2. **Развёртывание пакета запуска Недели 1 (NEXUS-Sprint Phase 5):**
-   - Сформирован полный пакет материалов: экспертный пост VK (`vk.ru/voltgroup_spb`), 5 сценариев нативного посева в ЖК СПб (Кудрово, Мурино, Приморский, Парнас, Шушары), 3 сценария вертикальных видео (Shorts/Reels/Клипы) и UTM-матрица.
-3. **Тестирование и проверка:**
-   - `python tools/check.py`: все 66 проверок пройдены успешно (100% PASS).
-**Статус:** 🔄 В работе (запуск Недели 1).
-**Точка остановки:** материалы Недели 1 согласованы и готовы к публикации; UTM-трекинг встроен в сайт и калькулятор.
-**Следующий шаг:** публикация экспертного поста в сообществе VK, старт органического посева по чатам ЖК, запись вертикальных видеороликов по сценариям.
-> ℹ️ **Справка по старым записям от 09.10.2026:** после ревизии от 09.10.2026 карточка [053](tasks/053-design-system-finish.md) была отклонена 27.10.2026, а в ноябре добавлены разделы Hero/DIN-щита, CRM и адаптива; фактические метрики на 26.11.2026 (`3923` строки CSS, `156` `!important`, `908` инлайн-стилей, `?v=4.7`) зафиксированы в записи журнала ниже.
+**Дата:** 2026-12-08
+**Задача:** Перевод лидогенерации сайта с форм `/send-message` на прямой диалог с мастером через 3-шаговый мини-опросник и калькулятор (Telegram / VK / телефон).
+**Статус:** ✅ завершено и опубликовано (2026-12-08)
+**Точка остановки:** изменения проверены в браузере и отправлены в `origin/main` (GitHub Pages).
+**Следующий шаг:** при появлении новых задач по контенту/маркетингу — плановые действия Недели 1 (пост VK, посев по чатам ЖК, вертикальные видео) или задачи этапа 5 в `tasks/README.md`.
+> ℹ️ **Справка по метрикам (замер 08.12.2026):** `static/css/style.css` — `4159` строк (`156` `!important`, `18` `@media`), `832` инлайн-стиля по 15 HTML-файлам, `static/js/config.js` — `589` строк, `static/js/estimate.js` — `1537` строк, `index.html` — `1613` строк, `estimate.html` — `597` строк, актуальная версия CSS — `?v=4.8`.
 
 > 🔴 **Статус обхода:** Google Search Console обработал `sitemap.xml` на 100%: **все 11 страниц сайта успешно проиндексированы** (очередь «Обнаружена, не проиндексирована» упала до 0). Единственный неканонический URL `index.html` корректно исключён Google в пользу корневого домена. Яндекс: задержка переобхода связана с инфраструктурными сбоями/атаками на сервисы Яндекса (задача 044 ожидает стабилизации на стороне Яндекса).
 
@@ -91,7 +84,7 @@
 - [x] **(15)** Сократить число обращений к Google Sheets (снимок `get_all_values()` на запрос, O(1) поиск) ([tasks/024](tasks/024-sheets-queries.md))
 - [~] **(17)** Service Worker и precache для офлайн-работы — ⏸ **отложено 07.10.2026** по решению заказчика ([tasks/031](tasks/031-service-worker.md))
 - [x] **(20)** Синхронизировать `?v=` во всех страницах ([tasks/022](tasks/022-css-version.md))
-- [ ] **(21)** Постепенный разбор `!important` (по замеру 26.11.2026 — 156 вхождений, из них 117 в отступах под шапку) и инлайн-стилей (908 по 15 HTML; [053](tasks/053-design-system-finish.md) отклонена 27.10.2026, [052](tasks/052-inline-styles.md)/[054](tasks/054-fixed-heights.md) в ⏳)
+- [ ] **(21)** Постепенный разбор `!important` (по замеру 08.12.2026 — 156 вхождений) и инлайн-стилей (832 по 15 HTML; [053](tasks/053-design-system-finish.md) отклонена 27.10.2026, [052](tasks/052-inline-styles.md)/[054](tasks/054-fixed-heights.md) в ⏳)
 - [x] **(23)** Различать объекты в списке кнопок, полный адрес в тексте клиенту ([tasks/034](tasks/034-address-truncation.md))
 - [x] **(24)** `logs/` — абсолютный путь, `exist_ok=True`, обработка `PermissionError` ([tasks/003](tasks/003-deploy-config.md))
 - [x] **(25)** Лимиты: учесть NAT, ограничить `/ping`, понятный ответ при 429 ([tasks/025](tasks/025-rate-limiting.md))
@@ -169,6 +162,38 @@
 ---
 
 ## 6. Журнал сессий
+
+### 2026-12-08 — Замена форм заявок на мини-опросник с прямым переходом в Telegram и VK (v=4.8)
+
+**Сделано:**
+- Проверена синхронизация с удалённым репозиторием (`HEAD == origin/main == d57d442`, актуально).
+- В [static/js/config.js](static/js/config.js) добавлена ссылка `vkChat: 'https://vk.me/voltgroup_spb'`, безопасное копирование `VG_COPY_TEXT`, функция открытия мессенджера `VG_OPEN_MESSENGER(channel, message, statusEl)` (Telegram `?text=...` с безопасным ограничением длины и VK с автокопированием текста в буфер + открытием `vk.me/voltgroup_spb` и подсказкой) и инициализатор 3-шагового мини-опросника `VG_INIT_CHAT_QUIZ()` (задача → объект → сроки + опционально район/комментарий + превью текста; ввод пользователя выводится строго через `textContent`).
+- В [static/css/style.css](static/css/style.css) добавлены адаптивные стили Dark Tech для `.vg-chat-quiz`, `.theme-eng` и мобильной перестройки кнопок (`@media (max-width: 540px)`).
+- На 6 страницах ([index.html](index.html), [install/index.html](install/index.html), [engineering/index.html](engineering/index.html), [contacts/index.html](contacts/index.html), [elektromontazh-murino/index.html](elektromontazh-murino/index.html), [elektromontazh-bugry/index.html](elektromontazh-bugry/index.html)) HTML-формы `#leadForm` и `fetch(.../send-message)` заменены на `<div class="vg-chat-quiz" ...>`, прямые кнопки Telegram / VK (включая «Написать сразу без опроса») и телефон.
+- В калькуляторе ([estimate.html](estimate.html) и [static/js/estimate.js](static/js/estimate.js)) отправка сметы переведена на 2 прямых перехода (`sendEstimateToMaster('tg')` и `sendEstimateToMaster('vk')`) без обязательной блокировки по телефону (`#client-phone` оставлен необязательным для PDF-документов и тестов).
+- Отключён лишний авто-прогрев `/ping` Render на публичных страницах (`static/js/config.js`, `static/js/estimate.js`), дававший CORS-ошибку в локальном браузере и не нужный без форм `/send-message` (`VG_PING_BACKEND` сохранён для ручного вызова).
+- Версия кэш-бэстинга `style.css` синхронизирована до `?v=4.8` на всех 12 публичных HTML-страницах; в [sitemap.xml](sitemap.xml) обновлены даты `<lastmod>` на `2026-12-08` для 7 содержательно изменённых URL; актуализированы [AGENTS.md](AGENTS.md) и `AGENT_STATE.md`.
+
+**Изменённые файлы:**
+- `static/js/config.js:25, 33-589` — `VG_COMPANY.vkChat`, `VG_COPY_TEXT`, `VG_OPEN_MESSENGER`, `VG_INIT_CHAT_QUIZ`, отключение авто-запуска `pingBackend`.
+- `static/css/style.css:3912-4159` — стили `.vg-chat-quiz` и `.theme-eng`.
+- `static/js/estimate.js:1157-1194` — переход `sendEstimateToMaster(channel)` на `VG_OPEN_MESSENGER`, удаление `pingServerOnFocus`.
+- `estimate.html:463-470` — кнопки `#btn-send-estimate` (Telegram) и `#btn-send-estimate-vk` (VK).
+- `index.html:924`, `install/index.html:503`, `engineering/index.html:340`, `contacts/index.html:258`, `elektromontazh-murino/index.html:731`, `elektromontazh-bugry/index.html:729` — блоки `.vg-chat-quiz` и очистка старых обработчиков форм.
+- Все 12 публичных HTML (`?v=4.8`), `sitemap.xml`, `AGENTS.md`, `AGENT_STATE.md`.
+
+**Проверено:**
+- `python tools/check.py` → `ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ УСПЕШНО! (Пройдено: 66, Ошибок: 0)` (включая `?v=4.8` на 12 страницах и все 5 наборов JS-тестов).
+- `node -e "const c = require('./static/js/config.js'); ..."` → `vkChat: https://vk.me/voltgroup_spb fns: function function function`.
+- `xml.dom.minidom.parse('sitemap.xml')` → `sitemap URLs: 11`.
+- Локальный браузер на `http://127.0.0.1:8765` (`1440×900` и `390×844`): проверены главная (3 шага опросника + комментарий + превью, переходы `t.me/voltgroup_spb?text=...` и `vk.me/voltgroup_spb`, 1-колоночный мобильный стек), `/engineering/` (`.vg-chat-quiz.theme-eng`), `/elektromontazh-murino/` (предзаполнение «Мурино»), `/estimate.html` (Тариф «База» 89 910 ₽, отправка в Telegram и VK с пустым `#client-phone`), отсутствие горизонтального скролла (ширина `375px` в `390px`); повторная проверка `/` и `/estimate.html` после отключения авто-пинга → `0` ошибок консоли, `0` failed-запросов, `0` обращений к `/ping`.
+
+**Замеры:** Python-скрипт по файлам репозитория (2026-12-08) → `static/css/style.css: 4159 lines (!important=156, @media=18)`, `static/js/config.js: 589 lines`, `static/js/estimate.js: 1537 lines`, `static/js/documents.js: 939 lines`, `index.html: 1613 lines`, `estimate.html: 597 lines`, `HTML files: 15, inline style= count: 832`.
+
+**Где остановился:** Все проверки пройдены, изменения зафиксированы на `main` и опубликованы в `origin/main`.
+
+**Что осталось:**
+1. При появлении новых задач — продолжить работы из этапов `tasks/README.md` или плановые активности Недели 1.
 
 ### 2026-11-26 — Синхронизация с origin/main, аудит живого сайта, правки UI/UX (`v=4.7`) и актуализация документации
 
