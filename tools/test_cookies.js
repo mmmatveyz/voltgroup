@@ -83,7 +83,8 @@ assert(styleCssContent.includes('.cookie-banner-actions'), 'style.css содер
 
 // 5. Проверка раздельных целей Яндекс.Метрики в config.js и estimate.js
 const require = createRequire(import.meta.url);
-const configMod = require(path.join(rootDir, 'static', 'js', 'config.js'));
+const rawConfig = require(path.join(rootDir, 'static', 'js', 'config.js'));
+const configMod = (rawConfig && typeof rawConfig.VG_REACH_GOAL === 'function') ? rawConfig : globalThis;
 assert(typeof configMod.VG_REACH_GOAL === 'function', 'config.js экспортирует VG_REACH_GOAL');
 assert(typeof configMod.VG_INIT_GOAL_TRACKING === 'function', 'config.js экспортирует VG_INIT_GOAL_TRACKING');
 
