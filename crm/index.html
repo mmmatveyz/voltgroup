@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VoltGroup CRM | Панель мастера</title>
+    <title>VoltGroup CRM | Мини-CRM, Дашборд и Объекты мастера</title>
     <meta name="robots" content="noindex, nofollow">
 
     <!-- Фавиконы -->
@@ -17,463 +17,20 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <!-- Telegram WebApp SDK -->
+    <!-- Стили CRM -->
+    <link rel="stylesheet" href="../static/css/crm-app.css?v=1.0">
+
+    <!-- Telegram WebApp SDK + Конфигурация API + Модуль продаж -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
-    <!-- Конфигурация API -->
     <script src="../static/js/config.js"></script>
-
-    <style>
-        :root {
-            --bg-dark: #050914;
-            --bg-card: rgba(15, 23, 42, 0.95);
-            --bg-card-hover: rgba(30, 41, 59, 0.85);
-            --primary-install: #00E5FF;
-            --primary-eng: #7B61FF;
-            --volt-yellow: #FFD60A;
-            --success: #10B981;
-            --danger: #EF4444;
-            --text-main: #F8FAFC;
-            --text-muted: #94A3B8;
-            --border-light: rgba(255, 255, 255, 0.08);
-            --border-cyan: rgba(0, 229, 255, 0.3);
-            --radius-lg: 16px;
-            --radius-md: 10px;
-            --font-main: 'Inter', system-ui, -apple-system, sans-serif;
-            --font-heading: 'Unbounded', sans-serif;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        body {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            font-family: var(--font-main);
-            min-height: 100vh;
-            padding-bottom: 75px;
-            background-image: 
-                linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
-            background-size: 32px 32px;
-        }
-
-        /* Шапка */
-        .crm-header {
-            background: rgba(10, 16, 30, 0.88);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid var(--border-light);
-            padding: 12px 18px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            position: sticky;
-            top: 0;
-            z-index: 50;
-        }
-
-        .crm-logo {
-            font-family: var(--font-heading);
-            font-weight: 900;
-            font-size: 1.15rem;
-            color: #fff;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .crm-logo span {
-            color: var(--primary-install);
-        }
-
-        .crm-badge-pro {
-            font-size: 0.65rem;
-            background: rgba(0, 229, 255, 0.15);
-            color: var(--primary-install);
-            border: 1px solid var(--border-cyan);
-            padding: 2px 6px;
-            border-radius: 6px;
-            font-weight: 700;
-            letter-spacing: 0.05em;
-        }
-
-        .sync-indicator {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--success);
-            display: inline-block;
-        }
-        .sync-indicator.syncing {
-            background: var(--volt-yellow);
-            opacity: 0.6;
-        }
-
-        /* Контейнер */
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
-            padding: 16px;
-        }
-
-        /* Кнопки */
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            padding: 10px 16px;
-            border-radius: var(--radius-md);
-            font-family: var(--font-main);
-            font-weight: 600;
-            font-size: 0.88rem;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            border: 1px solid transparent;
-            text-decoration: none;
-            color: #fff;
-        }
-
-        .btn:active {
-            transform: scale(0.97);
-        }
-
-        .btn-primary {
-            background: var(--primary-install);
-            color: #050914;
-            font-weight: 700;
-            box-shadow: 0 4px 14px rgba(0, 229, 255, 0.35);
-        }
-
-        .btn-volt {
-            background: var(--volt-yellow);
-            color: #050914;
-            font-weight: 700;
-        }
-
-        .btn-outline {
-            background: transparent;
-            border-color: var(--border-light);
-            color: var(--text-main);
-        }
-
-        .btn-outline:hover {
-            border-color: var(--primary-install);
-            color: var(--primary-install);
-        }
-
-        .btn-danger {
-            background: rgba(239, 68, 68, 0.15);
-            border-color: rgba(239, 68, 68, 0.3);
-            color: #fca5a5;
-        }
-
-        .btn-sm {
-            padding: 6px 10px;
-            font-size: 0.78rem;
-            border-radius: 6px;
-        }
-
-        /* Карточка */
-        .card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-light);
-            border-radius: var(--radius-lg);
-            padding: 18px;
-            margin-bottom: 16px;
-            backdrop-filter: blur(12px);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-        }
-
-        /* Экран PIN-кода (авторизация с ПК) */
-        #auth-overlay {
-            position: fixed;
-            inset: 0;
-            background: var(--bg-dark);
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-
-        .auth-box {
-            background: var(--bg-card);
-            border: 1px solid var(--border-cyan);
-            border-radius: var(--radius-lg);
-            padding: 30px;
-            max-width: 380px;
-            width: 100%;
-            text-align: center;
-            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
-        }
-
-        .pin-input {
-            width: 100%;
-            padding: 14px;
-            font-size: 1.4rem;
-            letter-spacing: 0.3em;
-            text-align: center;
-            background: rgba(0, 0, 0, 0.5);
-            border: 1px solid var(--border-light);
-            border-radius: var(--radius-md);
-            color: #fff;
-            margin: 18px 0;
-            font-family: var(--font-heading);
-            outline: none;
-        }
-
-        .pin-input:focus {
-            border-color: var(--primary-install);
-            box-shadow: 0 0 12px rgba(0, 229, 255, 0.3);
-        }
-
-        /* Сводный баланс объекта */
-        .balance-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-            background: rgba(0, 0, 0, 0.35);
-            padding: 12px;
-            border-radius: var(--radius-md);
-            border: 1px solid var(--border-light);
-            margin: 14px 0;
-            text-align: center;
-        }
-
-        .balance-item .lbl {
-            font-size: 0.72rem;
-            color: var(--text-muted);
-            
-            letter-spacing: 0.05em;
-            margin-bottom: 4px;
-        }
-
-        .balance-item .val {
-            font-family: var(--font-heading);
-            font-weight: 700;
-            font-size: 1.05rem;
-        }
-
-        /* Список задач */
-        .task-row {
-            background: rgba(255, 255, 255, 0.02);
-            border: 1px solid var(--border-light);
-            border-radius: var(--radius-md);
-            padding: 12px;
-            margin-bottom: 8px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            transition: all 0.2s;
-        }
-
-        .task-row.done {
-            border-color: rgba(16, 185, 129, 0.35);
-            background: rgba(16, 185, 129, 0.04);
-        }
-
-        .task-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 10px;
-        }
-
-        .task-title {
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: #fff;
-            line-height: 1.35;
-        }
-
-        .task-price-tag {
-            font-family: var(--font-heading);
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: var(--primary-install);
-            white-space: nowrap;
-        }
-
-        .task-progress-bar {
-            height: 4px;
-            background: rgba(255, 255, 255, 0.08);
-            border-radius: 2px;
-            overflow: hidden;
-            margin: 4px 0;
-        }
-
-        .task-progress-fill {
-            height: 100%;
-            background: var(--primary-install);
-            transition: width 0.3s;
-        }
-
-        .task-controls {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 0.82rem;
-            color: var(--text-muted);
-            padding-top: 6px;
-            border-top: 1px dashed rgba(255, 255, 255, 0.06);
-        }
-
-        .stepper-mini {
-            display: inline-flex;
-            align-items: center;
-            background: rgba(0, 0, 0, 0.4);
-            border: 1px solid var(--border-light);
-            border-radius: 6px;
-            overflow: hidden;
-        }
-
-        .stepper-mini button {
-            background: transparent;
-            border: none;
-            color: var(--text-main);
-            width: 28px;
-            height: 26px;
-            font-size: 0.9rem;
-            cursor: pointer;
-        }
-
-        .stepper-mini button:active {
-            background: rgba(0, 229, 255, 0.2);
-        }
-
-        .stepper-mini span {
-            padding: 0 8px;
-            font-weight: 700;
-            color: #fff;
-            font-size: 0.82rem;
-        }
-
-        /* Поиск позиций */
-        .search-results {
-            max-height: 240px;
-            overflow-y: auto;
-            background: #0d1527;
-            border: 1px solid var(--border-cyan);
-            border-radius: var(--radius-md);
-            margin-top: 6px;
-        }
-
-        .search-item {
-            padding: 10px 12px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-            cursor: pointer;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            font-size: 0.85rem;
-        }
-
-        .search-item:hover, .search-item:active {
-            background: rgba(0, 229, 255, 0.1);
-        }
-
-        /* Модальные окна */
-        .modal {
-            position: fixed;
-            inset: 0;
-            background: rgba(5, 9, 20, 0.85);
-            backdrop-filter: blur(8px);
-            z-index: 100;
-            display: none;
-            align-items: flex-end;
-            justify-content: center;
-            padding: 0;
-        }
-
-        @media (min-width: 640px) {
-            .modal {
-                align-items: center;
-                padding: 20px;
-            }
-        }
-
-        .modal.active {
-            display: flex;
-        }
-
-        .modal-sheet {
-            background: #0e1626;
-            border: 1px solid var(--border-cyan);
-            border-radius: 20px 20px 0 0;
-            width: 100%;
-            max-width: 520px;
-            max-height: 90vh;
-            overflow-y: auto;
-            padding: 22px;
-            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.7);
-        }
-
-        @media (min-width: 640px) {
-            .modal-sheet {
-                border-radius: var(--radius-lg);
-            }
-        }
-
-        .form-input {
-            width: 100%;
-            padding: 11px 14px;
-            background: rgba(0, 0, 0, 0.4);
-            border: 1px solid var(--border-light);
-            border-radius: var(--radius-md);
-            color: #fff;
-            font-size: 0.9rem;
-            outline: none;
-            font-family: var(--font-main);
-        }
-
-        .form-input:focus {
-            border-color: var(--primary-install);
-        }
-
-        /* Нижняя фиксированная плашка "Закрыть смену" */
-        .shift-bottom-bar {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: rgba(10, 16, 30, 0.92);
-            backdrop-filter: blur(14px);
-            border-top: 1px solid var(--border-cyan);
-            padding: 12px 18px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            z-index: 40;
-        }
-
-        .shift-info .lbl {
-            font-size: 0.72rem;
-            color: var(--text-muted);
-            
-        }
-
-        .shift-info .val {
-            font-family: var(--font-heading);
-            font-size: 1.25rem;
-            color: var(--volt-yellow);
-            font-weight: 800;
-        }
-    </style>
+    <script src="../static/js/crm-sales.js?v=1.0"></script>
 </head>
 <body>
 
     <!-- ОКНО АВТОРИЗАЦИИ ДЛЯ ПК (ПО ПИН-КОДУ) -->
     <div id="auth-overlay" style="display: none;">
         <div class="auth-box">
-            
-            <h2 style="font-family: var(--font-heading); font-size: 1.2rem; margin-bottom: 6px;">VoltGroup CRM</h2>
+            <h2 style="font-family: var(--font-heading); font-size: 1.2rem; margin-bottom: 6px; color: var(--text-strong);">VoltGroup CRM</h2>
             <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4;">
                 Вход в панель мастера. Введите мастер-код:
             </p>
@@ -485,209 +42,666 @@
         </div>
     </div>
 
-    <!-- ШАПКА -->
-    <header class="crm-header">
-        <a href="./" class="crm-logo">
-            VOLT<span>CRM</span>
-            <span class="crm-badge-pro">MASTER</span>
-        </a>
-        <div style="display: flex; gap: 8px; align-items: center;">
-            <span id="sync-status" class="sync-indicator" title="Синхронизировано с облаком"></span>
-            <button type="button" class="btn btn-outline btn-sm" onclick="openNewObjectModal()">+ Объект</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="exportBackupData()" title="Резервная копия"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></button>
-        </div>
-    </header>
-
-    <div class="container">
-        
-        <!-- СЕЛЕКТОР ОБЪЕКТА -->
-        <div class="card" style="padding: 14px 16px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-size: 0.75rem;  color: var(--text-muted); font-weight: 700; letter-spacing: 0.05em;">Текущий объект:</span>
-                <span id="obj-stage-badge" class="crm-badge-pro" style="background: rgba(16, 185, 129, 0.15); color: var(--success); border-color: rgba(16, 185, 129, 0.3);">В работе</span>
-            </div>
-            <select id="object-selector" class="form-input" style="font-weight: 700; font-size: 0.95rem; cursor: pointer;" onchange="switchObject(this.value)">
-                <!-- Объекты заполняются скриптом -->
-            </select>
-        </div>
-
-        <!-- ДАШБОРД БАЛАНСА ОБЪЕКТА -->
-        <div class="card" style="border-color: rgba(0, 229, 255, 0.25);">
-            <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                <h3 id="current-obj-title" style="font-family: var(--font-heading); font-size: 1.15rem; color: #fff;">Загрузка объекта...</h3>
-                <span id="current-obj-phone" style="font-size: 0.82rem; color: var(--primary-install);"></span>
-            </div>
-            <div id="current-obj-address" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;"></div>
-
-            <div class="balance-grid">
-                <div class="balance-item">
-                    <div class="lbl">Выполнено</div>
-                    <div class="val" id="stat-done" style="color: #fff;">0 ₽</div>
-                </div>
-                <div class="balance-item">
-                    <div class="lbl">Оплачено</div>
-                    <div class="val" id="stat-paid" style="color: var(--success);">0 ₽</div>
-                </div>
-                <div class="balance-item">
-                    <div class="lbl">К доплате</div>
-                    <div class="val" id="stat-debt" style="color: var(--primary-install);">0 ₽</div>
+    <div class="crm-shell">
+        <!-- ЛЕВЫЙ САЙДБАР -->
+        <aside class="crm-sidebar" aria-label="Навигация CRM">
+            <div class="sidebar-brand">
+                <div class="sidebar-logo-mark">VG</div>
+                <div>
+                    <div class="sidebar-brand-title">VOLT<span>CRM</span></div>
+                    <div class="sidebar-brand-sub">Мини-CRM &amp; Объекты</div>
                 </div>
             </div>
 
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <button type="button" class="btn btn-primary btn-sm" onclick="openAddTaskModal()" style="flex: 1;">+ Добавить задачу</button>
-                <button type="button" class="btn btn-volt btn-sm" onclick="openPaymentModal()" style="flex: 1;">+ Внести оплату</button>
-                <button type="button" class="btn btn-outline btn-sm" onclick="openHistoryModal()">История оплат</button>
+            <div class="sidebar-group-label">Продажи</div>
+            <button type="button" class="nav-item active" data-view="pipeline" onclick="VG_CRM_SALES.switchView('pipeline')">
+                <span class="nav-item-left">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                    <span>Воронка</span>
+                </span>
+            </button>
+            <button type="button" class="nav-item" data-view="deals" onclick="VG_CRM_SALES.switchView('deals')">
+                <span class="nav-item-left">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    <span>Все заявки</span>
+                </span>
+                <span class="nav-count" id="nav-count-deals">0</span>
+            </button>
+            <button type="button" class="nav-item" data-view="contacts" onclick="VG_CRM_SALES.switchView('contacts')">
+                <span class="nav-item-left">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span>Контакты B2B</span>
+                </span>
+                <span class="nav-count" id="nav-count-contacts">0</span>
+            </button>
+            <button type="button" class="nav-item" data-view="dashboard" onclick="VG_CRM_SALES.switchView('dashboard')">
+                <span class="nav-item-left">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                    <span>Дашборд</span>
+                </span>
+            </button>
+
+            <div class="sidebar-group-label" style="margin-top: 10px;">Производство</div>
+            <button type="button" class="nav-item" data-view="objects" onclick="VG_CRM_SALES.switchView('objects')">
+                <span class="nav-item-left">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    <span>Объекты и смены</span>
+                </span>
+                <span class="nav-count" id="nav-count-objects">0</span>
+            </button>
+
+            <div class="sidebar-footer">
+                <button type="button" class="nav-item" data-view="export" onclick="VG_CRM_SALES.switchView('export')">
+                    <span class="nav-item-left">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        <span>Экспорт / Бэкап</span>
+                    </span>
+                </button>
+                <button type="button" class="nav-item" data-view="settings" onclick="VG_CRM_SALES.switchView('settings')">
+                    <span class="nav-item-left">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        <span>Настройки</span>
+                    </span>
+                </button>
             </div>
-        </div>
+        </aside>
 
-        <!-- СПИСОК ЗАДАЧ -->
-        <div style="display: flex; justify-content: space-between; align-items: center; margin: 18px 0 10px;">
-            <h4 style="font-family: var(--font-heading); font-size: 0.95rem;  letter-spacing: 0.05em; color: var(--text-muted);">
-                Задачи по объекту (<span id="tasks-count">0</span>):
-            </h4>
-            <span style="font-size: 0.78rem; color: var(--text-muted);">Отметьте объём за смену</span>
-        </div>
+        <!-- ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ -->
+        <div class="crm-workspace">
+            <header class="crm-header">
+                <div class="header-left">
+                    <span id="sync-status" class="sync-indicator" title="Синхронизировано с облаком"></span>
+                    <div class="header-title-wrap">
+                        <div class="header-title" id="header-view-title">Воронка и ближайшие контакты</div>
+                        <div class="header-subtitle" id="header-view-sub">Канбан сделок и B2B-партнёров</div>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button type="button" id="theme-toggle-btn" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.toggleTheme()">Светлая тема</button>
+                    <button type="button" class="btn btn-emerald btn-sm" onclick="VG_CRM_SALES.openDealModal()">+ Новая заявка</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openNewObjectModal()">+ Объект</button>
+                </div>
+            </header>
 
-        <div id="tasks-list">
-            <!-- Задачи генерируются динамически -->
-        </div>
+            <!-- МОБИЛЬНАЯ НАВИГАЦИЯ (< 960px / Telegram WebApp) -->
+            <nav class="mobile-nav" aria-label="Разделы CRM">
+                <button type="button" class="mobile-nav-btn active" data-view="pipeline" onclick="VG_CRM_SALES.switchView('pipeline')">Воронка</button>
+                <button type="button" class="mobile-nav-btn" data-view="deals" onclick="VG_CRM_SALES.switchView('deals')">Заявки</button>
+                <button type="button" class="mobile-nav-btn" data-view="contacts" onclick="VG_CRM_SALES.switchView('contacts')">Контакты</button>
+                <button type="button" class="mobile-nav-btn" data-view="dashboard" onclick="VG_CRM_SALES.switchView('dashboard')">Дашборд</button>
+                <button type="button" class="mobile-nav-btn" data-view="objects" onclick="VG_CRM_SALES.switchView('objects')">Объекты</button>
+                <button type="button" class="mobile-nav-btn" data-view="export" onclick="VG_CRM_SALES.switchView('export')">Экспорт</button>
+                <button type="button" class="mobile-nav-btn" data-view="settings" onclick="VG_CRM_SALES.switchView('settings')">Настройки</button>
+            </nav>
 
-        <div id="empty-tasks-placeholder" style="text-align: center; padding: 40px 20px; color: var(--text-muted); display: none;">
-            
-            <p style="font-size: 0.95rem;">У этого объекта пока нет задач.</p>
-            <p style="font-size: 0.82rem; margin-top: 4px;">Нажмите кнопку «+ Добавить задачу», чтобы выбрать позиции из прайс-листа.</p>
-        </div>
+            <main class="crm-content">
 
+                <!-- 1. МИНИ-CRM: ВОРОНКА -->
+                <section id="view-pipeline" class="crm-view active">
+                    <div class="kpi-grid-3">
+                        <div class="kpi-card">
+                            <div>
+                                <div class="kpi-label">Всего заявок</div>
+                                <div class="kpi-value" id="kpi-total-deals">0</div>
+                                <div class="kpi-hint">Все этапы на одной доске</div>
+                            </div>
+                            <div class="kpi-icon-box">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div>
+                                <div class="kpi-label">На сегодня</div>
+                                <div class="kpi-value" id="kpi-today-deals" style="color: var(--warning);">0</div>
+                                <div class="kpi-hint">Запланировано касаний</div>
+                            </div>
+                            <div class="kpi-icon-box" style="color: var(--warning);">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div>
+                                <div class="kpi-label">Просрочено</div>
+                                <div class="kpi-value" id="kpi-overdue-deals" style="color: var(--danger);">0</div>
+                                <div class="kpi-hint">Нужен следующий контакт</div>
+                            </div>
+                            <div class="kpi-icon-box" style="color: var(--danger);">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="kanban-board" class="kanban-board"></div>
+
+                    <div class="pipeline-bottom-grid">
+                        <div class="card" style="margin-bottom: 0;">
+                            <div class="chart-header" style="margin-bottom: 10px;">
+                                <div class="chart-title">Ближайшие контакты</div>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">Отметьте выполненное</span>
+                            </div>
+                            <div id="upcoming-contacts-list"></div>
+                        </div>
+
+                        <div class="card" style="margin-bottom: 0;" id="selected-deal-card"></div>
+                    </div>
+                </section>
+
+                <!-- 2. ВСЕ ЗАЯВКИ -->
+                <section id="view-deals" class="crm-view">
+                    <div class="card">
+                        <div class="filter-bar">
+                            <input type="text" id="filter-deals-search" class="form-input" placeholder="Поиск по названию, имени, Telegram, заметкам..." oninput="VG_CRM_SALES.renderAllSalesViews()">
+                            <select id="filter-deals-stage" class="form-select" onchange="VG_CRM_SALES.renderAllSalesViews()">
+                                <option value="all">Все этапы</option>
+                                <option value="new">Новая</option>
+                                <option value="work">В работе</option>
+                                <option value="proposal">Предложение</option>
+                                <option value="closed">Закрыта</option>
+                            </select>
+                            <select id="filter-deals-channel" class="form-select" onchange="VG_CRM_SALES.renderAllSalesViews()">
+                                <option value="all">Все каналы</option>
+                                <option value="Кухни">Кухни</option>
+                                <option value="Дизайнеры">Дизайнеры</option>
+                                <option value="Потолки/Прорабы">Потолки/Прорабы</option>
+                                <option value="Авито">Авито</option>
+                                <option value="Чаты ЖК">Чаты ЖК</option>
+                                <option value="Сайт">Сайт</option>
+                            </select>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.exportDealsCsv()">↓ CSV</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="crm-table">
+                                <thead>
+                                    <tr>
+                                        <th>Объект / Партнёр</th>
+                                        <th>Канал</th>
+                                        <th>Этап</th>
+                                        <th>Бюджет</th>
+                                        <th>Следующий шаг</th>
+                                        <th>Модель</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="deals-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. КОНТАКТЫ B2B -->
+                <section id="view-contacts" class="crm-view">
+                    <div class="card">
+                        <div class="section-toolbar">
+                            <div>
+                                <div class="chart-title">B2B-партнёры (Кухни, Дизайнеры, Потолки, Прорабы)</div>
+                                <div class="section-sub">Цель: 2–4 активных Green-партнёра под лимит 3 комплексных объекта/мес</div>
+                            </div>
+                            <button type="button" class="btn btn-emerald btn-sm" onclick="VG_CRM_SALES.openDealModal()">+ Добавить партнёра</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="crm-table">
+                                <thead>
+                                    <tr>
+                                        <th>Партнёр и контакт</th>
+                                        <th>Сегмент</th>
+                                        <th>Условия</th>
+                                        <th>MEDDPICC</th>
+                                        <th>Здоровье</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="contacts-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. ДАШБОРД ПОКАЗАТЕЛЕЙ -->
+                <section id="view-dashboard" class="crm-view">
+                    <div class="section-toolbar">
+                        <div>
+                            <div class="section-heading">Сводка по каналам</div>
+                            <div class="section-sub">Касания, заявки и конверсия в реальном времени</div>
+                        </div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                            <select id="dash-period-select" class="form-select" style="width: auto; padding: 7px 12px; font-size: 0.82rem;">
+                                <option value="7">7 дней</option>
+                                <option value="14" selected>14 дней</option>
+                                <option value="30">30 дней</option>
+                                <option value="all">Всё время</option>
+                            </select>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.openDailyMetricModal()">+ Записать день</button>
+                            <button type="button" class="btn btn-blue btn-sm" onclick="VG_CRM_SALES.exportDashboardCsv()">↓ CSV</button>
+                        </div>
+                    </div>
+
+                    <div class="kpi-grid-3">
+                        <div class="kpi-card">
+                            <div>
+                                <div class="kpi-label">Касания / Визиты</div>
+                                <div class="kpi-value" id="dash-total-touches">0</div>
+                                <div class="kpi-hint">Сумма по всем каналам за период</div>
+                            </div>
+                            <div class="kpi-icon-box" style="color: var(--accent-blue);">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div>
+                                <div class="kpi-label">Заявки</div>
+                                <div class="kpi-value" id="dash-total-leads">0</div>
+                                <div class="kpi-hint">Карточек в воронке за период</div>
+                            </div>
+                            <div class="kpi-icon-box">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div>
+                                <div class="kpi-label">Конверсия</div>
+                                <div class="kpi-value" id="dash-conversion" style="color: var(--accent-emerald);">0 %</div>
+                                <div class="kpi-hint">Заявки / касания по каналам</div>
+                            </div>
+                            <div class="kpi-icon-box" style="color: var(--accent-blue);">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-charts-grid">
+                        <div class="card" style="margin-bottom: 0;">
+                            <div class="chart-header">
+                                <div class="chart-title">Динамика по дням</div>
+                                <div class="pill-toggle">
+                                    <button type="button" class="active" data-chart-metric="touches" onclick="VG_CRM_SALES.setChartMetric('touches')">Касания</button>
+                                    <button type="button" data-chart-metric="leads" onclick="VG_CRM_SALES.setChartMetric('leads')">Заявки</button>
+                                </div>
+                            </div>
+                            <div id="dash-bar-chart"></div>
+                        </div>
+
+                        <div class="card" style="margin-bottom: 0;">
+                            <div class="chart-header">
+                                <div class="chart-title">Откуда приходят</div>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">Доли каналов</span>
+                            </div>
+                            <div id="dash-donut-chart"></div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-top: 16px;">
+                        <div class="chart-header">
+                            <div class="chart-title">Сравнение каналов</div>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.exportDashboardCsv()">Выгрузить выборку →</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="crm-table">
+                                <thead>
+                                    <tr>
+                                        <th>Источник</th>
+                                        <th>Касания / Визиты</th>
+                                        <th>Заявки</th>
+                                        <th>Закрыто (₽)</th>
+                                        <th>Конверсия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dash-channels-body"></tbody>
+                            </table>
+                        </div>
+                        <div class="status-banner-ok">
+                            ✓ Данные касаний и заявок сопоставлены по дате и каналу. Автосохранение в облаке Render (/api/crm/data).
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. ПРОИЗВОДСТВО: ОБЪЕКТЫ И СМЕНЫ -->
+                <section id="view-objects" class="crm-view">
+                    <div class="card" style="padding: 14px 16px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; letter-spacing: 0.05em;">Текущий объект:</span>
+                            <span id="obj-stage-badge" class="badge badge-done">В работе</span>
+                        </div>
+                        <select id="object-selector" class="form-select" style="font-weight: 700; font-size: 0.95rem; cursor: pointer;" onchange="switchObject(this.value)">
+                        </select>
+                    </div>
+
+                    <div class="card" style="border-color: var(--border-cyan);">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;">
+                            <h3 id="current-obj-title" style="font-family: var(--font-heading); font-size: 1.12rem; color: var(--text-strong);">Загрузка объекта...</h3>
+                            <span id="current-obj-phone" style="font-size: 0.82rem; color: var(--primary-install);"></span>
+                        </div>
+                        <div id="current-obj-address" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;"></div>
+
+                        <div class="balance-grid">
+                            <div class="balance-item">
+                                <div class="lbl">Выполнено</div>
+                                <div class="val" id="stat-done" style="color: var(--text-strong);">0 ₽</div>
+                            </div>
+                            <div class="balance-item">
+                                <div class="lbl">Оплачено</div>
+                                <div class="val" id="stat-paid" style="color: var(--accent-emerald);">0 ₽</div>
+                            </div>
+                            <div class="balance-item">
+                                <div class="lbl">К доплате</div>
+                                <div class="val" id="stat-debt" style="color: var(--primary-install);">0 ₽</div>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="openAddTaskModal()" style="flex: 1;">+ Добавить задачу</button>
+                            <button type="button" class="btn btn-volt btn-sm" onclick="openPaymentModal()" style="flex: 1;">+ Внести оплату</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="openHistoryModal()">История оплат</button>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin: 18px 0 10px;">
+                        <h4 style="font-family: var(--font-heading); font-size: 0.92rem; letter-spacing: 0.04em; color: var(--text-muted);">
+                            Задачи по объекту (<span id="tasks-count">0</span>):
+                        </h4>
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">Отметьте объём за смену</span>
+                    </div>
+
+                    <div id="tasks-list"></div>
+
+                    <div id="empty-tasks-placeholder" style="text-align: center; padding: 36px 20px; color: var(--text-muted); display: none;">
+                        <p style="font-size: 0.95rem;">У этого объекта пока нет задач.</p>
+                        <p style="font-size: 0.82rem; margin-top: 4px;">Нажмите кнопку «+ Добавить задачу», чтобы выбрать позиции из прайс-листа.</p>
+                    </div>
+                </section>
+
+                <!-- 6. ЭКСПОРТ И РЕЗЕРВНЫЕ КОПИИ -->
+                <section id="view-export" class="crm-view">
+                    <div class="card">
+                        <div class="chart-title" style="margin-bottom: 6px;">Выгрузка таблиц для Excel и резервный бэкап</div>
+                        <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 16px;">
+                            CSV-файлы выгружаются с кодировкой UTF-8 BOM и разделителем «;», чтобы корректно открываться в Excel на Windows.
+                        </p>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-emerald" onclick="VG_CRM_SALES.exportDealsCsv()">Скачать заявки (CSV)</button>
+                            <button type="button" class="btn btn-blue" onclick="VG_CRM_SALES.exportDashboardCsv()">Скачать каналы (CSV)</button>
+                            <button type="button" class="btn btn-outline" onclick="exportBackupData()">Полный JSON-бэкап базы</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. НАСТРОЙКИ -->
+                <section id="view-settings" class="crm-view">
+                    <div class="card">
+                        <div class="chart-title" style="margin-bottom: 12px;">Оформление и управление данными</div>
+                        <div class="form-grid-2" style="margin-bottom: 16px;">
+                            <div>
+                                <label class="form-label" for="settings-theme-select">Тема интерфейса по умолчанию:</label>
+                                <select id="settings-theme-select" class="form-select" onchange="VG_CRM_SALES.applyTheme(this.value)">
+                                    <option value="dark">Фирменная тёмная VoltGroup</option>
+                                    <option value="light">Светлая SaaS (как на макетах)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Реквизиты и UTM-трекер:</label>
+                                <div class="detail-info-cell" style="margin: 0;">
+                                    <span>Самозанятый (НПД 4% / 6%)</span>
+                                    Зрячих М.О. · ИНН 591110297727
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="padding-top: 14px; border-top: 1px solid var(--border-light); display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-danger btn-sm" onclick="VG_CRM_SALES.clearDemoData()">Очистить демо-данные</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.loadDemoData()">Загрузить демо-пример</button>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
     </div>
 
-    <!-- НИЖНЯЯ ПАНЕЛЬ СМЕНЫ: "СДЕЛАНО ЗА СЕГОДНЯ" -->
+    <!-- НИЖНЯЯ ПАНЕЛЬ СМЕНЫ (видна только на вкладке «Объекты и смены») -->
     <div class="shift-bottom-bar" id="shift-bar">
         <div class="shift-info">
             <div class="lbl">Выполнено за сегодня:</div>
             <div class="val"><span id="shift-total-amount">0</span> ₽</div>
         </div>
         <div style="display: flex; gap: 8px;">
-            <button type="button" class="btn btn-outline btn-sm" onclick="copyDailyReport()" title="Скопировать готовое сообщение для клиента">
-                Отчёт
-            </button>
-            <button type="button" class="btn btn-primary btn-sm" onclick="commitDailyShift()">
-                Закрыть смену
-            </button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="copyDailyReport()" title="Скопировать готовое сообщение для клиента">Отчёт</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="commitDailyShift()">Закрыть смену</button>
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО: ДОБАВИТЬ ЗАДАЧУ (ПОИСК ПО ПРАЙСУ) -->
+    <!-- МОДАЛЬНОЕ ОКНО: НОВАЯ / РЕДАКТИРОВАНИЕ ЗАЯВКИ -->
+    <div class="modal" id="modal-deal">
+        <div class="modal-sheet">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <h3 id="deal-modal-title" style="font-family: var(--font-heading); font-size: 1.05rem; color: var(--text-strong);">+ Новая заявка / партнёр</h3>
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-deal')">✕</button>
+            </div>
+            <input type="hidden" id="deal-id-input">
+
+            <div style="margin-bottom: 10px;">
+                <label class="form-label">Название объекта / компании партнёра:</label>
+                <input type="text" id="deal-title-input" class="form-input" placeholder="Салон «НордКухни» или ЖК Авиатор, кв. 42">
+            </div>
+
+            <div class="form-grid-2" style="margin-bottom: 10px;">
+                <div>
+                    <label class="form-label">Имя контакта:</label>
+                    <input type="text" id="deal-contact-input" class="form-input" placeholder="Анна">
+                </div>
+                <div>
+                    <label class="form-label">Telegram / Телефон:</label>
+                    <input type="text" id="deal-tg-input" class="form-input" placeholder="@username">
+                </div>
+            </div>
+
+            <div class="form-grid-2" style="margin-bottom: 10px;">
+                <div>
+                    <label class="form-label">Телефон (дополнительно):</label>
+                    <input type="tel" id="deal-phone-input" class="form-input" placeholder="+7 921 ...">
+                </div>
+                <div>
+                    <label class="form-label">Тип / Канал:</label>
+                    <div style="display: flex; gap: 6px;">
+                        <select id="deal-type-input" class="form-select" style="width: 42%;">
+                            <option value="B2B">B2B</option>
+                            <option value="B2C">B2C</option>
+                        </select>
+                        <select id="deal-channel-input" class="form-select" style="width: 58%;">
+                            <option value="Кухни">Кухни</option>
+                            <option value="Дизайнеры">Дизайнеры</option>
+                            <option value="Потолки/Прорабы">Потолки/Прорабы</option>
+                            <option value="Авито">Авито</option>
+                            <option value="Чаты ЖК">Чаты ЖК</option>
+                            <option value="Сайт">Сайт</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-grid-2" style="margin-bottom: 10px;">
+                <div>
+                    <label class="form-label">Этап воронки:</label>
+                    <select id="deal-stage-input" class="form-select">
+                        <option value="new">Новая</option>
+                        <option value="work">В работе</option>
+                        <option value="proposal">Предложение</option>
+                        <option value="closed">Закрыта</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Бюджет / смета (₽):</label>
+                    <input type="number" id="deal-amount-input" class="form-input" value="42000">
+                </div>
+            </div>
+
+            <div class="form-grid-2" style="margin-bottom: 10px;">
+                <div>
+                    <label class="form-label">Модель партнёрства:</label>
+                    <select id="deal-model-input" class="form-select">
+                        <option value="10% комиссия">10% комиссия</option>
+                        <option value="Обмен 1-к-1">Обмен 1-к-1</option>
+                        <option value="Бонус -3000">Бонус -3000</option>
+                        <option value="Прямой клиент">Прямой клиент</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">MEDDPICC (0–40) / Здоровье:</label>
+                    <div style="display: flex; gap: 6px;">
+                        <input type="number" id="deal-meddpicc-input" class="form-input" min="0" max="40" value="28" style="width: 45%;">
+                        <select id="deal-health-input" class="form-select" style="width: 55%;">
+                            <option value="green">Green</option>
+                            <option value="yellow">Yellow</option>
+                            <option value="red">Red</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-grid-2" style="margin-bottom: 10px;">
+                <div>
+                    <label class="form-label">Следующий шаг:</label>
+                    <input type="text" id="deal-next-action-input" class="form-input" placeholder="Созвониться в 14:00">
+                </div>
+                <div>
+                    <label class="form-label">Дата следующего контакта:</label>
+                    <input type="date" id="deal-next-date-input" class="form-input">
+                </div>
+            </div>
+
+            <div style="margin-bottom: 10px;">
+                <label class="form-label">UTM Slug (utm_source для партнёра):</label>
+                <input type="text" id="deal-utm-input" class="form-input" placeholder="p_kuhni_01">
+            </div>
+
+            <div style="margin-bottom: 14px;">
+                <label class="form-label">Заметки по проекту / боли партнёра:</label>
+                <textarea id="deal-notes-input" class="form-textarea" placeholder="Детали объекта, требования по срокам, договорённости..."></textarea>
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+                <button type="button" id="deal-delete-btn" class="btn btn-danger" onclick="VG_CRM_SALES.deleteCurrentDeal()" style="display: none;">Удалить</button>
+                <button type="button" class="btn btn-emerald" style="flex: 1; padding: 11px;" onclick="VG_CRM_SALES.saveDealForm()">Сохранить заявку</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ЗАПИСАТЬ СТАТИСТИКУ ЗА ДЕНЬ -->
+    <div class="modal" id="modal-daily-metric">
+        <div class="modal-sheet">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <h3 style="font-family: var(--font-heading); font-size: 1.05rem; color: var(--text-strong);">Записать касания / визиты за день</h3>
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-daily-metric')">✕</button>
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label class="form-label">Дата:</label>
+                <input type="date" id="metric-date-input" class="form-input">
+            </div>
+
+            <div class="form-grid-2" style="margin-bottom: 14px;">
+                <div><label class="form-label">Кухни (касания):</label><input type="number" id="m-kuhni" class="form-input" min="0" value="0"></div>
+                <div><label class="form-label">Дизайнеры (касания):</label><input type="number" id="m-design" class="form-input" min="0" value="0"></div>
+                <div><label class="form-label">Потолки/Прорабы:</label><input type="number" id="m-ceiling" class="form-input" min="0" value="0"></div>
+                <div><label class="form-label">Авито (переходы/звонки):</label><input type="number" id="m-avito" class="form-input" min="0" value="0"></div>
+                <div><label class="form-label">Чаты ЖК / TG:</label><input type="number" id="m-chats" class="form-input" min="0" value="0"></div>
+                <div><label class="form-label">Сайт (визиты):</label><input type="number" id="m-site" class="form-input" min="0" value="0"></div>
+            </div>
+
+            <button type="button" class="btn btn-blue" style="width: 100%; padding: 11px;" onclick="VG_CRM_SALES.saveDailyMetric()">Сохранить за день</button>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЫЕ ОКНА РАЗДЕЛА «ОБЪЕКТЫ И СМЕНЫ» -->
     <div class="modal" id="modal-add-task">
         <div class="modal-sheet">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h3 style="font-family: var(--font-heading); font-size: 1.1rem; color: #fff;">+ Задача из прайса</h3>
+                <h3 style="font-family: var(--font-heading); font-size: 1.05rem; color: var(--text-strong);">+ Задача из прайса</h3>
                 <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-add-task')">✕</button>
             </div>
-
             <div style="margin-bottom: 14px;">
-                <label style="font-size: 0.78rem; color: var(--text-muted); ">Поиск по прайс-листу:</label>
+                <label class="form-label">Поиск по прайс-листу:</label>
                 <input type="text" id="task-search-input" class="form-input" placeholder="Например: штроба, кабель, подрозетник..." oninput="searchPriceItem(this.value)">
                 <div class="search-results" id="search-results-box" style="display: none;"></div>
             </div>
-
             <div style="margin-bottom: 14px;">
-                <label style="font-size: 0.78rem; color: var(--text-muted); ">Наименование:</label>
+                <label class="form-label">Наименование:</label>
                 <input type="text" id="task-name-input" class="form-input" placeholder="Название работы">
             </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+            <div class="form-grid-2" style="margin-bottom: 14px;">
                 <div>
-                    <label style="font-size: 0.78rem; color: var(--text-muted); ">Цена (₽):</label>
+                    <label class="form-label">Цена (₽):</label>
                     <input type="number" id="task-price-input" class="form-input" placeholder="450">
                 </div>
                 <div>
-                    <label style="font-size: 0.78rem; color: var(--text-muted); ">Ед. изм.:</label>
+                    <label class="form-label">Ед. изм.:</label>
                     <input type="text" id="task-unit-input" class="form-input" value="м.п.">
                 </div>
             </div>
-
             <div style="margin-bottom: 18px;">
-                <label style="font-size: 0.78rem; color: var(--text-muted); ">Общий объём по плану:</label>
+                <label class="form-label">Общий объём по плану:</label>
                 <input type="number" id="task-plan-input" class="form-input" placeholder="Например: 15" value="1">
             </div>
-
-            <button type="button" class="btn btn-primary" style="width: 100%; padding: 12px;" onclick="saveNewTask()">
-                Сохранить задачу в объект
-            </button>
+            <button type="button" class="btn btn-primary" style="width: 100%; padding: 12px;" onclick="saveNewTask()">Сохранить задачу в объект</button>
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО: ВНЕСТИ ОПЛАТУ -->
     <div class="modal" id="modal-payment">
         <div class="modal-sheet">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h3 style="font-family: var(--font-heading); font-size: 1.1rem; color: #fff;">Внести оплату за работу</h3>
+                <h3 style="font-family: var(--font-heading); font-size: 1.05rem; color: var(--text-strong);">Внести оплату за работу</h3>
                 <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-payment')">✕</button>
             </div>
-
             <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 14px; line-height: 1.4;">
                 Фиксируйте только оплату за выполненный объём работ (без авансов на материалы).
             </p>
-
             <div style="margin-bottom: 14px;">
-                <label style="font-size: 0.78rem; color: var(--text-muted); ">Сумма оплаты за работу (₽):</label>
-                <input type="number" id="payment-sum-input" class="form-input" style="font-size: 1.4rem; font-weight: 800; font-family: var(--font-heading); color: var(--success);" placeholder="25000">
+                <label class="form-label">Сумма оплаты за работу (₽):</label>
+                <input type="number" id="payment-sum-input" class="form-input" style="font-size: 1.4rem; font-weight: 800; font-family: var(--font-heading); color: var(--accent-emerald);" placeholder="25000">
             </div>
-
             <div style="margin-bottom: 18px;">
-                <label style="font-size: 0.78rem; color: var(--text-muted); ">Комментарий / Способ:</label>
-                <input type="text" id="payment-note-input" class="form-input" placeholder="Например: расчет за смену / перевод Т-Банк">
+                <label class="form-label">Комментарий / Способ:</label>
+                <input type="text" id="payment-note-input" class="form-input" placeholder="Например: расчёт за смену / перевод Т-Банк">
             </div>
-
-            <button type="button" class="btn btn-volt" style="width: 100%; padding: 12px;" onclick="savePayment()">
-                Зафиксировать оплату
-            </button>
+            <button type="button" class="btn btn-volt" style="width: 100%; padding: 12px;" onclick="savePayment()">Зафиксировать оплату</button>
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО: НОВЫЙ ОБЪЕКТ -->
     <div class="modal" id="modal-new-object">
         <div class="modal-sheet">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h3 style="font-family: var(--font-heading); font-size: 1.1rem; color: #fff;">+ Новый объект</h3>
+                <h3 style="font-family: var(--font-heading); font-size: 1.05rem; color: var(--text-strong);">+ Новый объект</h3>
                 <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-new-object')">✕</button>
             </div>
-
             <div style="margin-bottom: 14px;">
-                <label style="font-size: 0.78rem; color: var(--text-muted); ">Адрес / ЖК / Название:</label>
+                <label class="form-label">Адрес / ЖК / Название:</label>
                 <input type="text" id="new-obj-name" class="form-input" placeholder="Мурино, ЖК Авиатор, кв. 42">
             </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+            <div class="form-grid-2" style="margin-bottom: 14px;">
                 <div>
-                    <label style="font-size: 0.78rem; color: var(--text-muted); ">Имя клиента:</label>
+                    <label class="form-label">Имя клиента:</label>
                     <input type="text" id="new-obj-client" class="form-input" placeholder="Иван">
                 </div>
                 <div>
-                    <label style="font-size: 0.78rem; color: var(--text-muted); ">Телефон:</label>
+                    <label class="form-label">Телефон:</label>
                     <input type="tel" id="new-obj-phone" class="form-input" placeholder="+7 999 000-00-00">
                 </div>
             </div>
-
-            <button type="button" class="btn btn-primary" style="width: 100%; padding: 12px;" onclick="createNewObject()">
-                Создать объект
-            </button>
+            <button type="button" class="btn btn-primary" style="width: 100%; padding: 12px;" onclick="createNewObject()">Создать объект</button>
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО: ИСТОРИЯ ОПЛАТ -->
     <div class="modal" id="modal-history">
         <div class="modal-sheet">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h3 style="font-family: var(--font-heading); font-size: 1.1rem; color: #fff;">История оплат за работу</h3>
+                <h3 style="font-family: var(--font-heading); font-size: 1.05rem; color: var(--text-strong);">История оплат за работу</h3>
                 <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-history')">✕</button>
             </div>
             <div id="payment-history-list"></div>
         </div>
     </div>
 
-    <!-- ЛОГИКА CRM СИСТЕМЫ И СЕРВЕРНОЙ СИНХРОНИЗАЦИИ -->
+    <div id="crm-toast" class="toast-banner">Готово</div>
+
+    <!-- ЛОГИКА ОБЪЕКТОВ, СИНХРОНИЗАЦИИ И ИНИЦИАЛИЗАЦИИ -->
     <script>
         const STORAGE_KEY = 'VG_CRM_DATA_V1';
         const AUTH_STORAGE_KEY = 'VG_CRM_AUTH_TOKEN';
@@ -698,22 +712,25 @@
         let todayCompletedWork = {};
         let inFlightSync = false;
 
-        // 1. Инициализация и синхронизация
         window.addEventListener('DOMContentLoaded', async () => {
+            if (window.VG_CRM_SALES) {
+                window.VG_CRM_SALES.initDomBindings();
+            }
             await loadCatalog();
             checkAuth();
             await syncWithServer();
             initApp();
+            if (window.VG_CRM_SALES) {
+                window.VG_CRM_SALES.switchView('pipeline');
+            }
         });
 
-        // Проверка входа
         function checkAuth() {
             if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
                 document.getElementById('auth-overlay').style.display = 'none';
                 localStorage.setItem(AUTH_STORAGE_KEY, 'AUTHORIZED_MASTER');
                 return;
             }
-
             const savedToken = localStorage.getItem(AUTH_STORAGE_KEY);
             if (savedToken === 'AUTHORIZED_MASTER') {
                 document.getElementById('auth-overlay').style.display = 'none';
@@ -728,14 +745,16 @@
                 localStorage.setItem(AUTH_STORAGE_KEY, 'AUTHORIZED_MASTER');
                 document.getElementById('auth-overlay').style.display = 'none';
                 document.getElementById('auth-err').style.display = 'none';
-                syncWithServer().then(() => initApp());
+                syncWithServer().then(() => {
+                    initApp();
+                    if (window.VG_CRM_SALES) window.VG_CRM_SALES.renderAllSalesViews();
+                });
             } else {
                 document.getElementById('auth-err').style.display = 'block';
                 document.getElementById('pin-field').value = '';
             }
         }
 
-        // Загрузка прайса
         async function loadCatalog() {
             try {
                 const res = await fetch('../static/data/prices.json?v=' + Date.now());
@@ -758,7 +777,6 @@
             }
         }
 
-        // Облачная синхронизация с сервером Render
         function getApiUrl() {
             return (window.VG_API || 'https://voltgroup-bot.onrender.com') + '/api/crm/data';
         }
@@ -775,13 +793,14 @@
 
                 if (res.ok) {
                     const json = await res.json();
-                    if (json.status === 'success' && json.data && json.data.objects && json.data.objects.length > 0) {
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(json.data));
-                    } else {
-                        const localDb = getDb();
-                        if (localDb.objects && localDb.objects.length > 0) {
-                            await pushToServer(localDb);
-                        }
+                    const localDb = getDb();
+                    if (json.status === 'success' && json.data && json.data.objects) {
+                        const merged = window.VG_CRM_SALES
+                            ? window.VG_CRM_SALES.mergeServerDb(localDb, json.data)
+                            : json.data;
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+                    } else if (localDb.objects && localDb.objects.length > 0) {
+                        await pushToServer(localDb);
                     }
                 }
             } catch (e) {
@@ -814,16 +833,15 @@
             }
         }
 
-        // База данных
         function getDb() {
             const raw = localStorage.getItem(STORAGE_KEY);
             let db = null;
             if (raw) {
-                try { db = JSON.parse(raw); } catch(e) {}
+                try { db = JSON.parse(raw); } catch (e) {}
             }
 
             if (!db || !db.objects) {
-                const initial = {
+                db = {
                     objects: [
                         {
                             id: 'obj_1',
@@ -841,11 +859,8 @@
                         }
                     ]
                 };
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
-                return initial;
             }
 
-            // Автоочистка старых авансов на закупку (убираем смешивание материала и работы)
             let modified = false;
             db.objects.forEach(obj => {
                 if (obj.payments && obj.payments.length > 0) {
@@ -854,10 +869,16 @@
                     if (obj.payments.length !== before) modified = true;
                 }
             });
-            if (modified) {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+
+            if (window.VG_CRM_SALES) {
+                const hadDeals = Array.isArray(db.deals);
+                db = window.VG_CRM_SALES.ensureSalesData(db);
+                if (!hadDeals) modified = true;
             }
 
+            if (modified || !raw) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+            }
             return db;
         }
 
@@ -866,7 +887,6 @@
             pushToServer(db);
         }
 
-        // Отрисовка
         function initApp() {
             const db = getDb();
             const selector = document.getElementById('object-selector');
@@ -876,22 +896,24 @@
                 selector.innerHTML = '<option value="">Нет объектов</option>';
                 currentObjId = null;
                 renderCurrentObject();
-                return;
+            } else {
+                db.objects.forEach(obj => {
+                    const opt = document.createElement('option');
+                    opt.value = obj.id;
+                    opt.textContent = `${obj.name} (${obj.client})`;
+                    selector.appendChild(opt);
+                });
+                if (!currentObjId || !db.objects.find(o => o.id === currentObjId)) {
+                    currentObjId = db.objects[0].id;
+                }
+                selector.value = currentObjId;
+                todayCompletedWork = {};
+                renderCurrentObject();
             }
 
-            db.objects.forEach(obj => {
-                const opt = document.createElement('option');
-                opt.value = obj.id;
-                opt.textContent = `${obj.name} (${obj.client})`;
-                selector.appendChild(opt);
-            });
-
-            if (!currentObjId || !db.objects.find(o => o.id === currentObjId)) {
-                currentObjId = db.objects[0].id;
+            if (window.VG_CRM_SALES) {
+                window.VG_CRM_SALES.renderAllSalesViews();
             }
-            selector.value = currentObjId;
-            todayCompletedWork = {};
-            renderCurrentObject();
         }
 
         function switchObject(objId) {
@@ -935,7 +957,7 @@
             document.getElementById('stat-done').textContent = totalDoneSum.toLocaleString('ru-RU') + ' ₽';
             document.getElementById('stat-paid').textContent = totalPaid.toLocaleString('ru-RU') + ' ₽';
             document.getElementById('stat-debt').textContent = debt.toLocaleString('ru-RU') + ' ₽';
-            document.getElementById('stat-debt').style.color = debt > 0 ? 'var(--volt-yellow)' : 'var(--success)';
+            document.getElementById('stat-debt').style.color = debt > 0 ? 'var(--volt-yellow)' : 'var(--accent-emerald)';
 
             document.getElementById('tasks-count').textContent = obj.tasks.length;
 
@@ -955,8 +977,8 @@
                         <div class="task-header">
                             <div class="task-title">${escapeHtml(t.name)}</div>
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <div class="task-price-tag">${t.price} ₽ / ${t.unit}</div>
-                                <button type="button" onclick="deleteTask('${t.id}')" title="Удалить задачу" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.9rem; padding: 2px 4px; line-height: 1;">✕</button>
+                                <div class="task-price-tag">${t.price} ₽ / ${escapeHtml(t.unit)}</div>
+                                <button type="button" onclick="deleteTask('${escapeHtml(t.id)}')" title="Удалить задачу" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.9rem; padding: 2px 4px; line-height: 1;">✕</button>
                             </div>
                         </div>
                         <div class="task-progress-bar">
@@ -964,15 +986,15 @@
                         </div>
                         <div class="task-controls">
                             <div>
-                                План: <b>${t.done || 0}</b> из <b>${t.plan}</b> ${t.unit}
-                                ${isFullyDone ? ' <span style="color:var(--success)">Выполнено</span>' : ''}
+                                План: <b>${t.done || 0}</b> из <b>${t.plan}</b> ${escapeHtml(t.unit)}
+                                ${isFullyDone ? ' <span style="color:var(--accent-emerald)">Выполнено</span>' : ''}
                             </div>
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <span style="font-size:0.75rem; color:var(--text-muted)">Сегодня:</span>
                                 <div class="stepper-mini">
-                                    <button type="button" onclick="adjustTodayWork('${t.id}', -1)">−</button>
-                                    <span id="today-val-${t.id}">${todayDelta}</span>
-                                    <button type="button" onclick="adjustTodayWork('${t.id}', 1)">+</button>
+                                    <button type="button" onclick="adjustTodayWork('${escapeHtml(t.id)}', -1)">−</button>
+                                    <span id="today-val-${escapeHtml(t.id)}">${todayDelta}</span>
+                                    <button type="button" onclick="adjustTodayWork('${escapeHtml(t.id)}', 1)">+</button>
                                 </div>
                             </div>
                         </div>
@@ -988,10 +1010,8 @@
             const current = todayCompletedWork[taskId] || 0;
             const updated = Math.max(0, current + delta);
             todayCompletedWork[taskId] = updated;
-
             const label = document.getElementById(`today-val-${taskId}`);
             if (label) label.textContent = updated;
-
             recalcShiftTotal();
         }
 
@@ -999,13 +1019,10 @@
             const db = getDb();
             const obj = db.objects.find(o => o.id === currentObjId);
             if (!obj) return;
-
             let shiftSum = 0;
             obj.tasks.forEach(t => {
-                const countToday = todayCompletedWork[t.id] || 0;
-                shiftSum += countToday * t.price;
+                shiftSum += (todayCompletedWork[t.id] || 0) * t.price;
             });
-
             document.getElementById('shift-total-amount').textContent = shiftSum.toLocaleString('ru-RU');
         }
 
@@ -1056,8 +1073,7 @@
                 return;
             }
 
-            const now = new Date();
-            const dateStr = now.toLocaleDateString('ru-RU');
+            const dateStr = new Date().toLocaleDateString('ru-RU');
             const report = `Добрый вечер! Отчёт по работам на ${dateStr} (${obj.name}):\n\n`
                 + lines.join('\n')
                 + `\n\nИтого выполнено за сегодня: ${total.toLocaleString('ru-RU')} ₽`;
@@ -1086,9 +1102,9 @@
             }
 
             box.innerHTML = matches.map(it => `
-                <div class="search-item" onclick="selectPriceItem('${escapeHtml(it.title)}', ${it.price}, '${it.unit}')">
+                <div class="search-item" onclick="selectPriceItem('${escapeHtml(it.title)}', ${it.price}, '${escapeHtml(it.unit)}')">
                     <span>${escapeHtml(it.title)}</span>
-                    <b style="color:var(--primary-install)">${it.price} ₽/${it.unit}</b>
+                    <b style="color:var(--primary-install)">${it.price} ₽/${escapeHtml(it.unit)}</b>
                 </div>
             `).join('');
             box.style.display = 'block';
@@ -1117,15 +1133,7 @@
             const obj = db.objects.find(o => o.id === currentObjId);
             if (!obj) return;
 
-            obj.tasks.push({
-                id: 't_' + Date.now(),
-                name,
-                price,
-                unit,
-                plan,
-                done: 0
-            });
-
+            obj.tasks.push({ id: 't_' + Date.now(), name, price, unit, plan, done: 0 });
             saveDb(db);
             closeModal('modal-add-task');
             renderCurrentObject();
@@ -1188,6 +1196,7 @@
             closeModal('modal-new-object');
             currentObjId = newObj.id;
             initApp();
+            if (window.VG_CRM_SALES) window.VG_CRM_SALES.switchView('objects');
         }
 
         function openAddTaskModal() { document.getElementById('modal-add-task').classList.add('active'); }
@@ -1231,10 +1240,10 @@
             }
 
             const headerSummary = document.createElement('div');
-            headerSummary.style.cssText = 'padding:10px 14px; background:rgba(16, 185, 129, 0.1); border:1px solid rgba(16, 185, 129, 0.25); border-radius:8px; margin-bottom:14px; font-size:0.88rem; color:#fff; display:flex; justify-content:space-between; align-items:center;';
+            headerSummary.style.cssText = 'padding:10px 14px; background:rgba(16, 185, 129, 0.1); border:1px solid rgba(16, 185, 129, 0.25); border-radius:8px; margin-bottom:14px; font-size:0.88rem; color:var(--text-strong); display:flex; justify-content:space-between; align-items:center;';
             headerSummary.innerHTML = `
                 <span>Всего получено за работу:</span>
-                <b style="color:var(--success); font-family:var(--font-heading); font-size:1.05rem;">${totalPaid.toLocaleString('ru-RU')} ₽</b>
+                <b style="color:var(--accent-emerald); font-family:var(--font-heading); font-size:1.05rem;">${totalPaid.toLocaleString('ru-RU')} ₽</b>
             `;
             list.appendChild(headerSummary);
 
@@ -1246,15 +1255,15 @@
             } else {
                 obj.payments.slice().reverse().forEach(p => {
                     const row = document.createElement('div');
-                    row.style.cssText = 'padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center;';
+                    row.style.cssText = 'padding:10px 0; border-bottom:1px solid var(--border-light); display:flex; justify-content:space-between; align-items:center;';
                     row.innerHTML = `
                         <div>
-                            <div style="font-weight:700; color:#fff; font-size:0.95rem;">${p.sum.toLocaleString('ru-RU')} ₽</div>
+                            <div style="font-weight:700; color:var(--text-strong); font-size:0.95rem;">${p.sum.toLocaleString('ru-RU')} ₽</div>
                             <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(p.note)}</div>
                         </div>
                         <div style="display:flex; align-items:center; gap:12px;">
-                            <span style="font-size:0.75rem; color:var(--primary-install);">${p.date}</span>
-                            <button type="button" onclick="deletePayment('${p.id}')" title="Удалить запись" style="background:none; border:none; color:#f87171; cursor:pointer; font-size:0.9rem; padding:2px 6px;">✕</button>
+                            <span style="font-size:0.75rem; color:var(--primary-install);">${escapeHtml(p.date)}</span>
+                            <button type="button" onclick="deletePayment('${escapeHtml(p.id)}')" title="Удалить запись" style="background:none; border:none; color:#f87171; cursor:pointer; font-size:0.9rem; padding:2px 6px;">✕</button>
                         </div>
                     `;
                     list.appendChild(row);
@@ -1267,7 +1276,7 @@
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(localStorage.getItem(STORAGE_KEY) || '{}');
             const dlAnchor = document.createElement('a');
             dlAnchor.setAttribute("href", dataStr);
-            dlAnchor.setAttribute("download", `voltgroup_crm_backup_${new Date().toISOString().slice(0,10)}.json`);
+            dlAnchor.setAttribute("download", `voltgroup_crm_backup_${new Date().toISOString().slice(0, 10)}.json`);
             dlAnchor.click();
         }
 
