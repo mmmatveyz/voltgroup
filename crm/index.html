@@ -23,26 +23,42 @@
     <!-- Telegram WebApp SDK + Конфигурация API + Модуль продаж -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="../static/js/config.js"></script>
-    <script src="../static/js/crm-sales.js?v=1.1"></script>
+    <script src="../static/js/crm-sales.js?v=1.2"></script>
 </head>
 <body>
 
-    <!-- ОКНО АВТОРИЗАЦИИ ДЛЯ ПК (ПО ПИН-КОДУ) -->
+    <!-- ОКНО АВТОРИЗАЦИИ ЧЕРЕЗ TELEGRAM -->
     <div id="auth-overlay" style="display: none;">
         <div class="auth-box">
             <h2 style="font-family: var(--font-heading); font-size: 1.2rem; margin-bottom: 6px; color: var(--text-strong);">VoltGroup CRM</h2>
-            <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4;">
-                Вход в панель мастера. Введите мастер-код:
+            <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.45; margin-bottom: 14px;">
+                Защищённый вход через Telegram. При открытии из бота вход выполняется автоматически, для ПК используйте одноразовый код.
             </p>
-            <input type="password" id="pin-field" class="pin-input" maxlength="6" placeholder="••••" autofocus onkeyup="if(event.key==='Enter') verifyPin()">
-            <button type="button" class="btn btn-primary" style="width: 100%; padding: 12px;" onclick="verifyPin()">
-                Войти в CRM
-            </button>
-            <div id="auth-err" style="color: var(--danger); font-size: 0.82rem; margin-top: 10px; display: none;">Неверный код доступа</div>
+
+            <div id="auth-step-request">
+                <button type="button" id="btn-request-otp" class="btn btn-primary" style="width: 100%; padding: 12px;" onclick="requestTelegramCode()">
+                    Получить код в Telegram
+                </button>
+            </div>
+
+            <div id="auth-step-verify" style="display: none;">
+                <div style="font-size: 0.82rem; color: var(--accent-emerald); margin-bottom: 10px;">
+                    Код отправлен вам в Telegram-бота. <span id="otp-timer" style="color: var(--text-muted);">Осталось: 03:00</span>
+                </div>
+                <input type="text" id="otp-field" class="pin-input" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" onkeyup="if(event.key==='Enter') verifyTelegramCode()">
+                <button type="button" id="btn-verify-otp" class="btn btn-primary" style="width: 100%; padding: 12px;" onclick="verifyTelegramCode()">
+                    Подтвердить вход
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" style="width: 100%; margin-top: 8px;" onclick="resetOtpStep()">
+                    Отправить код повторно
+                </button>
+            </div>
+
+            <div id="auth-err" style="color: var(--danger); font-size: 0.82rem; margin-top: 10px; display: none;"></div>
         </div>
     </div>
 
-    <div class="crm-shell">
+    <div class="crm-shell" id="crm-shell" style="display: none;">
         <!-- ЛЕВЫЙ САЙДБАР -->
         <aside class="crm-sidebar" aria-label="Навигация CRM">
             <div class="sidebar-brand">
@@ -391,6 +407,7 @@
                             <button type="button" class="btn btn-primary btn-sm" onclick="openAddTaskModal()" style="flex: 1;">+ Добавить задачу</button>
                             <button type="button" class="btn btn-volt btn-sm" onclick="openPaymentModal()" style="flex: 1;">+ Внести оплату</button>
                             <button type="button" class="btn btn-outline btn-sm" onclick="openHistoryModal()">История оплат</button>
+                            <button type="button" id="btn-copy-client-link" class="btn btn-outline btn-sm" onclick="copyClientCabinetLink()">🔗 Ссылка заказчику</button>
                             <button type="button" id="btn-delete-object" class="btn btn-danger btn-sm" onclick="deleteCurrentObject()">Удалить объект</button>
                         </div>
                     </div>
@@ -449,6 +466,14 @@
                         <div style="padding-top: 14px; border-top: 1px solid var(--border-light); display: flex; gap: 10px; flex-wrap: wrap;">
                             <button type="button" class="btn btn-danger btn-sm" onclick="VG_CRM_SALES.clearDemoData()">Очистить демо-данные</button>
                             <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.loadDemoData()">Загрузить демо-пример</button>
+                        </div>
+
+                        <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-light);">
+                            <div style="font-size: 0.84rem; font-weight: 700; color: var(--text-strong); margin-bottom: 8px;">Безопасность и сессии Telegram</div>
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                <button type="button" class="btn btn-outline btn-sm" onclick="logoutCrm(false)">Выйти на этом устройстве</button>
+                                <button type="button" class="btn btn-danger btn-sm" onclick="logoutCrm(true)">Завершить все сессии</button>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -705,55 +730,244 @@
     <!-- ЛОГИКА ОБЪЕКТОВ, СИНХРОНИЗАЦИИ И ИНИЦИАЛИЗАЦИИ -->
     <script>
         const STORAGE_KEY = 'VG_CRM_DATA_V1';
-        const AUTH_STORAGE_KEY = 'VG_CRM_AUTH_TOKEN';
-        const MASTER_PIN = '7744';
+        const AUTH_TOKEN_KEY = 'VG_CRM_SESSION_TOKEN';
 
         let priceCatalog = [];
         let currentObjId = null;
         let todayCompletedWork = {};
         let inFlightSync = false;
+        let otpCountdownTimer = null;
+
+        function getApiBase() {
+            return window.VG_API || 'https://api.voltgroup-spb.ru';
+        }
+
+        function getAuthHeaders(extra) {
+            const headers = Object.assign({}, extra || {});
+            const token = localStorage.getItem(AUTH_TOKEN_KEY);
+            if (token) headers['Authorization'] = 'Bearer ' + token;
+            if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
+                headers['X-Telegram-Init-Data'] = window.Telegram.WebApp.initData;
+            }
+            return headers;
+        }
+
+        function showAuthError(msg) {
+            const el = document.getElementById('auth-err');
+            if (!el) return;
+            if (msg) {
+                el.textContent = msg;
+                el.style.display = 'block';
+            } else {
+                el.style.display = 'none';
+            }
+        }
+
+        function lockCrmShell() {
+            const shell = document.getElementById('crm-shell');
+            if (shell) shell.style.display = 'none';
+            const overlay = document.getElementById('auth-overlay');
+            if (overlay) overlay.style.display = 'flex';
+        }
+
+        function unlockCrmShell() {
+            const overlay = document.getElementById('auth-overlay');
+            if (overlay) overlay.style.display = 'none';
+            const shell = document.getElementById('crm-shell');
+            if (shell) shell.style.display = 'flex';
+            showAuthError('');
+        }
+
+        function handleUnauthorized(reason) {
+            localStorage.removeItem(AUTH_TOKEN_KEY);
+            lockCrmShell();
+            resetOtpStep();
+            if (reason) showAuthError(reason);
+        }
 
         window.addEventListener('DOMContentLoaded', async () => {
             if (window.VG_CRM_SALES) {
                 window.VG_CRM_SALES.initDomBindings();
             }
+            const authed = await initAuthFlow();
+            if (authed) {
+                await completeLogin();
+            }
+        });
+
+        async function completeLogin() {
+            unlockCrmShell();
             await loadCatalog();
-            checkAuth();
             await syncWithServer();
             initApp();
             if (window.VG_CRM_SALES) {
                 window.VG_CRM_SALES.switchView('pipeline');
             }
-        });
+        }
 
-        function checkAuth() {
+        async function initAuthFlow() {
+            // 1. Автоматический крипто-вход при открытии из Telegram Mini App
             if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
-                document.getElementById('auth-overlay').style.display = 'none';
-                localStorage.setItem(AUTH_STORAGE_KEY, 'AUTHORIZED_MASTER');
-                return;
+                try {
+                    const res = await fetch(getApiBase() + '/api/crm/auth/webapp', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ initData: window.Telegram.WebApp.initData })
+                    });
+                    if (res.ok) {
+                        const json = await res.json();
+                        if (json.token) localStorage.setItem(AUTH_TOKEN_KEY, json.token);
+                        return true;
+                    }
+                    const errJson = await res.json().catch(() => ({}));
+                    lockCrmShell();
+                    showAuthError(errJson.msg || 'Доступ через Telegram отклонён');
+                    return false;
+                } catch (e) {
+                    lockCrmShell();
+                    showAuthError('Сервер авторизации временно недоступен');
+                    return false;
+                }
             }
-            const savedToken = localStorage.getItem(AUTH_STORAGE_KEY);
-            if (savedToken === 'AUTHORIZED_MASTER') {
-                document.getElementById('auth-overlay').style.display = 'none';
-            } else {
-                document.getElementById('auth-overlay').style.display = 'flex';
+
+            // 2. Проверка сохранённой сессии браузера ПК
+            const savedToken = localStorage.getItem(AUTH_TOKEN_KEY);
+            if (savedToken) {
+                try {
+                    const res = await fetch(getApiBase() + '/api/crm/auth/me', {
+                        method: 'GET',
+                        headers: getAuthHeaders()
+                    });
+                    if (res.ok) return true;
+                    if (res.status === 401) {
+                        localStorage.removeItem(AUTH_TOKEN_KEY);
+                    }
+                } catch (e) {
+                    // При сетевом сбое пускаем в локальный кэш только если уже есть валидный токен? Нет — безопаснее просить связь или проверить повторно
+                    lockCrmShell();
+                    showAuthError('Нет связи с сервером авторизации');
+                    return false;
+                }
+            }
+
+            lockCrmShell();
+            return false;
+        }
+
+        function startOtpCountdown(seconds) {
+            if (otpCountdownTimer) clearInterval(otpCountdownTimer);
+            let left = Math.max(1, Number(seconds) || 180);
+            const timerEl = document.getElementById('otp-timer');
+            const renderTick = () => {
+                const m = String(Math.floor(left / 60)).padStart(2, '0');
+                const s = String(left % 60).padStart(2, '0');
+                if (timerEl) timerEl.textContent = `Осталось: ${m}:${s}`;
+            };
+            renderTick();
+            otpCountdownTimer = setInterval(() => {
+                left--;
+                if (left <= 0) {
+                    clearInterval(otpCountdownTimer);
+                    otpCountdownTimer = null;
+                    if (timerEl) timerEl.textContent = 'Код истёк';
+                } else {
+                    renderTick();
+                }
+            }, 1000);
+        }
+
+        function resetOtpStep() {
+            if (otpCountdownTimer) {
+                clearInterval(otpCountdownTimer);
+                otpCountdownTimer = null;
+            }
+            const s1 = document.getElementById('auth-step-request');
+            const s2 = document.getElementById('auth-step-verify');
+            const inp = document.getElementById('otp-field');
+            if (s1) s1.style.display = 'block';
+            if (s2) s2.style.display = 'none';
+            if (inp) inp.value = '';
+            showAuthError('');
+        }
+
+        async function requestTelegramCode() {
+            const btn = document.getElementById('btn-request-otp');
+            showAuthError('');
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch(getApiBase() + '/api/crm/auth/request-code', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    showAuthError(json.msg || 'Не удалось отправить код в Telegram');
+                    return;
+                }
+                document.getElementById('auth-step-request').style.display = 'none';
+                document.getElementById('auth-step-verify').style.display = 'block';
+                const inp = document.getElementById('otp-field');
+                if (inp) {
+                    inp.value = '';
+                    inp.focus();
+                }
+                startOtpCountdown(json.ttl || 180);
+            } catch (e) {
+                showAuthError('Ошибка соединения с сервером');
+            } finally {
+                if (btn) btn.disabled = false;
             }
         }
 
-        function verifyPin() {
-            const entered = document.getElementById('pin-field').value.trim();
-            if (entered === MASTER_PIN) {
-                localStorage.setItem(AUTH_STORAGE_KEY, 'AUTHORIZED_MASTER');
-                document.getElementById('auth-overlay').style.display = 'none';
-                document.getElementById('auth-err').style.display = 'none';
-                syncWithServer().then(() => {
-                    initApp();
-                    if (window.VG_CRM_SALES) window.VG_CRM_SALES.renderAllSalesViews();
-                });
-            } else {
-                document.getElementById('auth-err').style.display = 'block';
-                document.getElementById('pin-field').value = '';
+        async function verifyTelegramCode() {
+            const inp = document.getElementById('otp-field');
+            const code = inp ? inp.value.trim().replace(/\s+/g, '') : '';
+            if (!/^\d{6}$/.test(code)) {
+                showAuthError('Введите 6-значный код из Telegram');
+                return;
             }
+
+            const btn = document.getElementById('btn-verify-otp');
+            showAuthError('');
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch(getApiBase() + '/api/crm/auth/verify-code', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok || !json.token) {
+                    showAuthError(json.msg || 'Неверный или просроченный код');
+                    if (inp) inp.value = '';
+                    return;
+                }
+                if (otpCountdownTimer) {
+                    clearInterval(otpCountdownTimer);
+                    otpCountdownTimer = null;
+                }
+                localStorage.setItem(AUTH_TOKEN_KEY, json.token);
+                await completeLogin();
+            } catch (e) {
+                showAuthError('Ошибка соединения с сервером');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function logoutCrm(revokeAll) {
+            const msg = revokeAll
+                ? 'Завершить ВСЕ активные сессии на всех устройствах и браузерах?'
+                : 'Выйти из CRM на этом устройстве?';
+            if (!confirm(msg)) return;
+            try {
+                await fetch(getApiBase() + '/api/crm/auth/logout', {
+                    method: 'POST',
+                    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify({ all: Boolean(revokeAll) })
+                });
+            } catch (e) {}
+            handleUnauthorized('');
         }
 
         async function loadCatalog() {
@@ -779,7 +993,7 @@
         }
 
         function getApiUrl() {
-            return (window.VG_API || 'https://voltgroup-bot.onrender.com') + '/api/crm/data';
+            return getApiBase() + '/api/crm/data';
         }
 
         async function syncWithServer() {
@@ -789,8 +1003,13 @@
             try {
                 const res = await fetch(getApiUrl(), {
                     method: 'GET',
-                    headers: { 'X-CRM-Key': MASTER_PIN }
+                    headers: getAuthHeaders()
                 });
+
+                if (res.status === 401) {
+                    handleUnauthorized('Сессия истекла, подтвердите вход через Telegram');
+                    return;
+                }
 
                 if (res.ok) {
                     const json = await res.json();
@@ -818,14 +1037,24 @@
             if (ind) ind.className = 'sync-indicator syncing';
 
             try {
-                await fetch(getApiUrl(), {
+                const res = await fetch(getApiUrl(), {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CRM-Key': MASTER_PIN
-                    },
+                    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                     body: JSON.stringify(db)
                 });
+                if (res.status === 401) {
+                    handleUnauthorized('Сессия истекла, подтвердите вход через Telegram');
+                    return;
+                }
+                if (res.ok) {
+                    const json = await res.json().catch(() => ({}));
+                    if (json.status === 'success' && json.data && Array.isArray(json.data.objects)) {
+                        const merged = window.VG_CRM_SALES
+                            ? window.VG_CRM_SALES.mergeServerDb(db, json.data)
+                            : json.data;
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+                    }
+                }
             } catch (e) {
                 console.warn('Ошибка отправки данных на сервер:', e);
             } finally {
@@ -833,6 +1062,22 @@
                 if (ind) ind.className = 'sync-indicator';
             }
         }
+
+        async function deleteServerObject(objId) {
+            if (!objId) return;
+            try {
+                const res = await fetch(getApiBase() + '/api/crm/objects/' + encodeURIComponent(objId), {
+                    method: 'DELETE',
+                    headers: getAuthHeaders()
+                });
+                if (res.status === 401) {
+                    handleUnauthorized('Сессия истекла, подтвердите вход через Telegram');
+                }
+            } catch (e) {
+                console.warn('Не удалось удалить объект на сервере:', e);
+            }
+        }
+        window.deleteServerObject = deleteServerObject;
 
         function getDb() {
             const raw = localStorage.getItem(STORAGE_KEY);
@@ -931,6 +1176,7 @@
             const placeholder = document.getElementById('empty-tasks-placeholder');
 
             const deleteBtn = document.getElementById('btn-delete-object');
+            const linkBtn = document.getElementById('btn-copy-client-link');
             if (!obj) {
                 document.getElementById('current-obj-title').textContent = 'Нет выбранного объекта';
                 document.getElementById('current-obj-address').textContent = 'Создайте новый объект кнопкой выше или перенесите сделку из Воронки';
@@ -943,25 +1189,32 @@
                 document.getElementById('tasks-count').textContent = '0';
                 document.getElementById('shift-total-amount').textContent = '0';
                 if (deleteBtn) deleteBtn.style.display = 'none';
+                if (linkBtn) linkBtn.style.display = 'none';
                 tasksList.innerHTML = '';
                 placeholder.style.display = 'block';
                 return;
             }
             if (deleteBtn) deleteBtn.style.display = 'inline-flex';
+            if (linkBtn) linkBtn.style.display = 'inline-flex';
 
             document.getElementById('current-obj-title').textContent = obj.name;
             document.getElementById('current-obj-address').textContent = obj.client ? `Заказчик: ${obj.client}` : '';
             document.getElementById('current-obj-phone').textContent = obj.phone || '';
             document.getElementById('obj-stage-badge').textContent = obj.stage || 'В работе';
 
-            let totalDoneSum = 0;
-            obj.tasks.forEach(t => {
-                totalDoneSum += (t.done || 0) * t.price;
+            let tasksDoneSum = 0;
+            (obj.tasks || []).forEach(t => {
+                tasksDoneSum += (t.done || 0) * t.price;
             });
+            const totalDoneSum = (obj.tasks && obj.tasks.length > 0)
+                ? tasksDoneSum
+                : (Number(obj.totalSum) || 0);
 
             let totalPaid = 0;
-            if (obj.payments) {
+            if (obj.payments && obj.payments.length > 0) {
                 obj.payments.forEach(p => totalPaid += Number(p.sum) || 0);
+            } else if (obj.paidSum) {
+                totalPaid = Number(obj.paidSum) || 0;
             }
 
             const debt = totalDoneSum - totalPaid;
@@ -1217,6 +1470,7 @@
             const idx = db.objects.findIndex(o => o.id === currentObjId);
             if (idx === -1) return;
 
+            const deletedId = db.objects[idx].id;
             const objName = db.objects[idx].name || 'текущий объект';
             if (!confirm(`Удалить объект «${objName}» вместе с его задачами и историей оплат?`)) {
                 return;
@@ -1226,10 +1480,33 @@
             db.crmMeta = Object.assign({}, db.crmMeta, { objectsCleared: db.objects.length === 0 });
             todayCompletedWork = {};
             saveDb(db);
+            deleteServerObject(deletedId);
             currentObjId = db.objects.length > 0 ? db.objects[0].id : null;
             initApp();
             if (window.VG_CRM_SALES && typeof window.VG_CRM_SALES.showToast === 'function') {
                 window.VG_CRM_SALES.showToast('Объект удалён');
+            }
+        }
+
+        function copyClientCabinetLink() {
+            const db = getDb();
+            const obj = db.objects.find(o => o.id === currentObjId);
+            if (!obj) return;
+            if (!obj.cabinetToken) {
+                if (window.VG_CRM_SALES && typeof window.VG_CRM_SALES.showToast === 'function') {
+                    window.VG_CRM_SALES.showToast('Токен ещё синхронизируется с сервером — повторите через секунду');
+                }
+                return;
+            }
+            const url = `https://voltgroup-spb.ru/client/index.html?id=${encodeURIComponent(obj.id)}&t=${encodeURIComponent(obj.cabinetToken)}`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(() => {
+                    if (window.VG_CRM_SALES && typeof window.VG_CRM_SALES.showToast === 'function') {
+                        window.VG_CRM_SALES.showToast('Ссылка для заказчика скопирована');
+                    }
+                }).catch(() => prompt('Скопируйте ссылку для заказчика:', url));
+            } else {
+                prompt('Скопируйте ссылку для заказчика:', url);
             }
         }
 

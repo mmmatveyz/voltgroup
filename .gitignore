@@ -35,6 +35,11 @@ new-layout-dark.html
 
 # Logs and runtime artifacts
 logs/
+data/
+*.db
+*.db-wal
+*.db-shm
+crm_data.json
 *.log
 debug.log
 .taste-skill/

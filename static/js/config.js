@@ -10,7 +10,7 @@
 (function () {
     const root = typeof window !== 'undefined' ? window : (typeof global !== 'undefined' ? global : this);
 
-    root.VG_API = 'https://voltgroup-bot.onrender.com';
+    root.VG_API = 'https://api.voltgroup-spb.ru';
 
     root.VG_COMPANY = {
         name: 'Зрячих Матвей Олегович',

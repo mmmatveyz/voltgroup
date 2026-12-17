@@ -1,0 +1,4 @@
+# Минимальный Caddyfile с автоматическим HTTPS (Let's Encrypt)
+api.voltgroup-spb.ru {
+    reverse_proxy 127.0.0.1:8085
+}

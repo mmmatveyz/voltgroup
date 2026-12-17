@@ -168,6 +168,26 @@
 
 ## 6. Журнал сессий
 
+### 2026-12-18 — Перевод бота, CRM и кабинета на единую SQLite БД, Telegram-авторизацию и Docker-деплой под VPS
+
+**Что сделано:**
+1. **Единая база SQLite ([db.py](db.py)):**
+   - Создан слой хранения в `data/voltgroup.db` (WAL-режим) с таблицами `objects`, `deals`, `daily_metrics`, `crm_meta`, `crm_auth_codes`, `crm_sessions`.
+   - Реализован `SQLiteSheetAdapter` (совместимый с `SheetSnapshot` в `server.py`), чтобы Telegram-бот, веб-CRM и кабинет заказчика работали с одной таблицей `objects`.
+2. **Безопасный вход в CRM ([server.py](server.py), [crm/index.html](crm/index.html), [static/js/crm-sales.js](static/js/crm-sales.js)):**
+   - Полностью удалён зашитый `MASTER_PIN = '7744'` и `crm_data.json`.
+   - Реализована крипто-авторизация при открытии из Telegram Mini App (`POST /api/crm/auth/webapp`, HMAC-SHA256 по `BOT_TOKEN` + сверка `CHAT_ID`) и 2-шаговый вход с ПК по одноразовому 6-значному коду в Telegram (`/api/crm/auth/request-code`, `/api/crm/auth/verify-code`, лимит 5 попыток / 15 мин, TTL 3 минуты) с 30-дневными токен-сессиями и кнопкой выхода/сброса всех сессий.
+   - Добавлены `DELETE /api/crm/objects/<obj_id>` и кнопка `🔗 Ссылка заказчику` в карточке объекта CRM.
+3. **Переключение API на собственный VPS и комплект Docker-деплоя:**
+   - Обновлены `VG_API` ([static/js/config.js](static/js/config.js)) и CSP во всех страницах и [.htaccess](.htaccess) на `https://api.voltgroup-spb.ru`.
+   - Добавлены [tools/migrate_sheets_to_sqlite.py](tools/migrate_sheets_to_sqlite.py), поддержка SQLite и `--send-telegram` в [tools/backup.py](tools/backup.py), а также [Dockerfile](Dockerfile), [.dockerignore](.dockerignore), [docker-compose.yml](docker-compose.yml), [deploy/nginx-api.voltgroup-spb.ru.conf](deploy/nginx-api.voltgroup-spb.ru.conf), [deploy/Caddyfile.example](deploy/Caddyfile.example) и [docs/VPS_DEPLOY.md](docs/VPS_DEPLOY.md).
+
+**Как проверено:**
+- `python tools/check.py` → 74/74 PASS (включая новый блок `[15/15]`: SQLite-адаптер бот↔CRM, HMAC-SHA256 Telegram WebApp, одноразовый OTP-код и отзыв сессий).
+- Node.js (`vm.Script` для встроенного скрипта `crm/index.html`, `node --check static/js/crm-sales.js`, `mergeServerDb`) → `NODE_CRM_SYNTAX_AND_MERGE_OK`.
+- Проверка `perform_sqlite_backup` + `parse_sheet_rows` на временной БД → `SQLITE_MIGRATE_AND_BACKUP_OK`.
+- Локально не установлен `flask`, поэтому Flask-роуты (`server.app.test_client()`) не запускались и изменения оставлены локально (не закоммичены в `main` до поднятия контейнера на VPS).
+
 ### 2026-12-18 — Добавлено удаление объектов в CRM («Объекты и смены»)
 
 **Что сделано:**

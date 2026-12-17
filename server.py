@@ -11,11 +11,11 @@ import hashlib
 import urllib.parse
 import logging
 from logging.handlers import RotatingFileHandler
-import gspread
 from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.middleware.proxy_fix import ProxyFix
+import db as volt_db
 
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
@@ -64,7 +64,11 @@ CORS(app, resources={
     r"/ping": {"origins": ALLOWED_ORIGINS},
     r"/send-message": {"origins": ALLOWED_ORIGINS},
     r"/get-status": {"origins": ALLOWED_ORIGINS},
-    r"/api/crm/*": {"origins": ALLOWED_ORIGINS}
+    r"/api/crm/*": {
+        "origins": ALLOWED_ORIGINS,
+        "methods": ["GET", "POST", "DELETE", "OPTIONS"],
+        "allow_headers": ["Content-Type", "Authorization", "X-Telegram-Init-Data"]
+    }
 })
 
 limiter = Limiter(
@@ -96,12 +100,18 @@ def set_security_headers(response):
     return response
 
 # ----------------------------------------------------
-# 4. ПЕРЕМЕННЫЕ ОКРУЖЕНИЯ И Google Таблицы
+# 4. ПЕРЕМЕННЫЕ ОКРУЖЕНИЯ И БАЗА ДАННЫХ (SQLite / Google Таблицы)
 # ----------------------------------------------------
 BOT_TOKEN = os.environ.get('BOT_TOKEN')
 CHAT_ID = os.environ.get('CHAT_ID')
 SHEET_URL = os.environ.get('SHEET_URL')
 TELEGRAM_SECRET_TOKEN = os.environ.get('TELEGRAM_SECRET_TOKEN')
+DB_BACKEND = os.environ.get('DB_BACKEND', 'sqlite').strip().lower()
+
+try:
+    volt_db.init_db()
+except Exception as db_init_err:
+    app.logger.error(f"Ошибка инициализации SQLite при старте: {db_init_err}")
 
 COLUMNS_MAP = {
     'progress': 2,
@@ -349,6 +359,7 @@ def get_sheet():
         raise ValueError(err_msg)
 
     try:
+        import gspread
         creds_dict = json.loads(creds_json)
         gc = gspread.service_account_from_dict(creds_dict)
         sh = gc.open_by_url(SHEET_URL)
@@ -452,8 +463,10 @@ class SheetSnapshot:
             self.index[str_row[0].strip()] = new_row_num
 
 def get_sheet_snapshot():
-    """Возвращает свежий снимок Google Таблицы для обслуживания одного запроса"""
-    return SheetSnapshot(get_sheet())
+    """Возвращает свежий снимок единой базы (SQLite по умолчанию или Google Таблицы при DB_BACKEND=sheets)"""
+    if DB_BACKEND == 'sheets':
+        return SheetSnapshot(get_sheet())
+    return SheetSnapshot(volt_db.SQLiteSheetAdapter())
 
 def find_object_cell(ws, obj_id):
     """
@@ -819,6 +832,15 @@ _last_sheets_check_status = True
 def ping():
     check_sheets = request.args.get('check_sheets')
     if check_sheets:
+        if DB_BACKEND != 'sheets':
+            try:
+                volt_db.init_db()
+                return jsonify({"status": "awake", "db": "sqlite", "sheets": "ok"}), 200
+            except Exception as e:
+                app.logger.error(f"Ошибка проверки SQLite в /ping: {e}")
+                notify_admin("sqlite_health_ping", op_type="Проверка доступности SQLite (/ping)", exc=e)
+                return jsonify({"status": "degraded", "db": "sqlite", "sheets": "unreachable"}), 503
+
         now = time.time()
         global _last_sheets_check_time, _last_sheets_check_status
         if now - _last_sheets_check_time > 60:
@@ -879,7 +901,7 @@ def get_status():
         obj_id = request.args.get('id')
         token = request.args.get('t') or request.args.get('token')
 
-    if not obj_id or not re.match(r"^\d{1,6}$", str(obj_id).strip()):
+    if not obj_id or not re.match(r"^[A-Za-z0-9_-]{1,32}$", str(obj_id).strip()):
         return jsonify({"status": "error", "msg": "Некорректный ID объекта"}), 400
 
     if not token or not str(token).strip():
@@ -927,16 +949,102 @@ def get_status():
 
 
 # ----------------------------------------------------
-# 5.1. МАРШРУТЫ CRM МАСТЕРА (/api/crm)
+# 5.1. МАРШРУТЫ АВТОРИЗАЦИИ И CRM МАСТЕРА (/api/crm)
 # ----------------------------------------------------
-CRM_DATA_FILE = os.environ.get('CRM_DATA_FILE', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crm_data.json'))
-CRM_MASTER_PIN = os.environ.get('CRM_MASTER_PIN', '7744')
+def _extract_bearer_token(req):
+    auth_header = req.headers.get('Authorization', '')
+    if auth_header.lower().startswith('bearer '):
+        return auth_header[7:].strip()
+    return ''
+
+def get_crm_session_context(req):
+    """
+    Проверяет авторизацию CRM:
+    1) Bearer-токен активной сессии из SQLite;
+    2) Криптографически подписанный X-Telegram-Init-Data (HMAC-SHA256 по BOT_TOKEN).
+    """
+    token = _extract_bearer_token(req)
+    if token:
+        session_info = volt_db.validate_session(token)
+        if session_info:
+            return session_info
+
+    init_data = req.headers.get('X-Telegram-Init-Data', '').strip()
+    if init_data and BOT_TOKEN and CHAT_ID:
+        verified = volt_db.verify_telegram_webapp_init_data(init_data, BOT_TOKEN, CHAT_ID)
+        if verified:
+            return {'source': 'telegram_webapp', 'user': verified.get('user')}
+
+    return None
 
 def verify_crm_auth(req):
-    auth_header = req.headers.get('X-CRM-Key') or req.args.get('key')
-    if not auth_header:
-        return False
-    return secrets.compare_digest(str(auth_header).strip(), str(CRM_MASTER_PIN).strip())
+    return get_crm_session_context(req) is not None
+
+@app.route('/api/crm/auth/webapp', methods=['POST'])
+@limiter.limit('30 per minute')
+def crm_auth_webapp():
+    if not BOT_TOKEN or not CHAT_ID:
+        return jsonify({'status': 'error', 'msg': 'Telegram-авторизация не настроена на сервере'}), 503
+    payload = request.get_json(silent=True) or {}
+    init_data = payload.get('initData') or request.headers.get('X-Telegram-Init-Data', '')
+    verified = volt_db.verify_telegram_webapp_init_data(init_data, BOT_TOKEN, CHAT_ID)
+    if not verified:
+        return jsonify({'status': 'error', 'msg': 'Неверная подпись Telegram WebApp'}), 401
+
+    ua = request.headers.get('User-Agent', '')
+    session = volt_db.create_session('telegram_webapp', user_agent=ua, ttl_days=30)
+    return jsonify({'status': 'success', 'token': session['token'], 'expiresAt': session['expiresAt'], 'source': 'telegram_webapp'}), 200
+
+@app.route('/api/crm/auth/request-code', methods=['POST'])
+@limiter.limit('3 per minute; 10 per hour')
+def crm_auth_request_code():
+    if not BOT_TOKEN or not CHAT_ID:
+        return jsonify({'status': 'error', 'msg': 'На сервере не настроены BOT_TOKEN или CHAT_ID'}), 503
+
+    client_ip = get_remote_address()
+    code = volt_db.create_auth_code(ip=client_ip, ttl_seconds=180)
+    msg_text = (
+        "🔐 <b>Код для входа в VoltGroup CRM</b>\n\n"
+        f"Код подтверждения: <code>{code}</code>\n"
+        "⏳ Действует <b>3 минуты</b> (одноразовый).\n"
+        f"🌐 IP запроса: <code>{html.escape(str(client_ip))}</code>\n\n"
+        "<i>Если вы не запрашивали вход с ПК, просто проигнорируйте это сообщение.</i>"
+    )
+    if not send_tg_message(CHAT_ID, msg_text, parse_mode="HTML"):
+        return jsonify({'status': 'error', 'msg': 'Не удалось отправить код в Telegram'}), 502
+    return jsonify({'status': 'success', 'ttl': 180}), 200
+
+@app.route('/api/crm/auth/verify-code', methods=['POST'])
+@limiter.limit('5 per 15 minutes')
+def crm_auth_verify_code():
+    payload = request.get_json(silent=True) or {}
+    code = str(payload.get('code') or '').strip()
+    if not volt_db.verify_auth_code(code):
+        return jsonify({'status': 'error', 'msg': 'Неверный или просроченный код'}), 401
+
+    ua = request.headers.get('User-Agent', '')
+    session = volt_db.create_session('telegram_otp', user_agent=ua, ttl_days=30)
+    return jsonify({'status': 'success', 'token': session['token'], 'expiresAt': session['expiresAt'], 'source': 'telegram_otp'}), 200
+
+@app.route('/api/crm/auth/me', methods=['GET'])
+@limiter.limit('60 per minute')
+def crm_auth_me():
+    ctx = get_crm_session_context(request)
+    if not ctx:
+        return jsonify({'status': 'error', 'msg': 'Unauthorized'}), 401
+    return jsonify({'status': 'success', 'session': ctx}), 200
+
+@app.route('/api/crm/auth/logout', methods=['POST'])
+@limiter.limit('20 per minute')
+def crm_auth_logout():
+    ctx = get_crm_session_context(request)
+    if not ctx:
+        return jsonify({'status': 'error', 'msg': 'Unauthorized'}), 401
+    payload = request.get_json(silent=True) or {}
+    revoke_all = bool(payload.get('all'))
+    token = _extract_bearer_token(request)
+    revoked_count = volt_db.revoke_session(token=token, revoke_all=revoke_all)
+    return jsonify({'status': 'success', 'revoked': revoked_count}), 200
 
 @app.route('/api/crm/data', methods=['GET'])
 @limiter.limit('60 per minute')
@@ -944,14 +1052,10 @@ def crm_get_data():
     if not verify_crm_auth(request):
         return jsonify({'status': 'error', 'msg': 'Unauthorized'}), 401
     try:
-        if os.path.exists(CRM_DATA_FILE):
-            with open(CRM_DATA_FILE, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-        else:
-            data = {'objects': []}
+        data = volt_db.get_crm_payload()
         return jsonify({'status': 'success', 'data': data}), 200
     except Exception as e:
-        app.logger.error(f'Ошибка чтения CRM data: {e}')
+        app.logger.error(f'Ошибка чтения CRM data из SQLite: {e}')
         return jsonify({'status': 'error', 'msg': 'Ошибка чтения данных'}), 500
 
 @app.route('/api/crm/data', methods=['POST'])
@@ -963,12 +1067,26 @@ def crm_save_data():
         payload = request.get_json(silent=True)
         if not payload or 'objects' not in payload:
             return jsonify({'status': 'error', 'msg': 'Некорректная структура данных'}), 400
-        with open(CRM_DATA_FILE, 'w', encoding='utf-8') as f:
-            json.dump(payload, f, ensure_ascii=False, indent=2)
-        return jsonify({'status': 'success'}), 200
+        fresh_data = volt_db.save_crm_payload(payload)
+        return jsonify({'status': 'success', 'data': fresh_data}), 200
     except Exception as e:
-        app.logger.error(f'Ошибка записи CRM data: {e}')
+        app.logger.error(f'Ошибка записи CRM data в SQLite: {e}')
         return jsonify({'status': 'error', 'msg': 'Ошибка сохранения данных'}), 500
+
+@app.route('/api/crm/objects/<obj_id>', methods=['DELETE'])
+@limiter.limit('60 per minute')
+def crm_delete_object(obj_id):
+    if not verify_crm_auth(request):
+        return jsonify({'status': 'error', 'msg': 'Unauthorized'}), 401
+    clean_id = str(obj_id or '').strip()
+    if not re.match(r"^[A-Za-z0-9_-]{1,32}$", clean_id):
+        return jsonify({'status': 'error', 'msg': 'Некорректный ID объекта'}), 400
+    try:
+        deleted = volt_db.delete_object(clean_id)
+        return jsonify({'status': 'success', 'deleted': deleted}), 200
+    except Exception as e:
+        app.logger.error(f'Ошибка удаления объекта CRM {clean_id}: {e}')
+        return jsonify({'status': 'error', 'msg': 'Ошибка удаления объекта'}), 500
 
 @app.route('/webhook', methods=['POST'])
 @limiter.limit("120 per minute")
@@ -1376,8 +1494,8 @@ def webhook():
                 send_tg_message(
                     chat_id,
                     "⚠️ <b>Облачное хранилище не настроено.</b>\n\n"
-                    "Для сохранения фотографий необходимо добавить переменную <code>CLOUDINARY_URL</code> в панели управления Render.\n"
-                    "Инструкция доступна в <code>docs/DEPLOY.md</code> и <code>.env.example</code>."
+                    "Для сохранения фотографий необходимо добавить переменную <code>CLOUDINARY_URL</code> в файл <code>.env</code> на сервере.\n"
+                    "Инструкция доступна в <code>docs/VPS_DEPLOY.md</code> и <code>.env.example</code>."
                 )
                 return '', 200
 

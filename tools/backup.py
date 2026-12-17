@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-tools/backup.py — Автономный скрипт резервного копирования Google Таблицы VoltGroup.
-Задача 033 (пункт № 34 AUDIT.md).
+tools/backup.py — Автономный скрипт резервного копирования базы данных VoltGroup.
+Поддерживает SQLite (data/voltgroup.db по умолчанию) и резервный режим Google Таблиц (DB_BACKEND=sheets).
 
 Функционал:
-1. Чтение всех данных sheet1 через сервисный аккаунт (GOOGLE_CREDENTIALS, SHEET_URL).
-2. Сохранение снимка в формате JSON и CSV с временной меткой в имени файла (backups/backup_YYYYMMDD_HHMMSS.{json,csv}).
-3. Ротация локальных архивов: сохранение последних 30 снимков, автоматическое удаление более старых.
-4. Отправка уведомлений в Telegram администратору:
-   - При сбое (неверные credentials, ошибка сети, пустая таблица) — алерт с описанием ошибки.
-   - Опционально при успехе (флаг --notify-success).
-5. Коды возврата: 0 — успех, 1 — сбой.
+1. Консистентный снимок SQLite через sqlite3.backup() в backups/backup_YYYYMMDD_HHMMSS.db + выгрузка таблицы objects в JSON и CSV.
+2. Ротация локальных архивов: сохранение последних 30 снимков, автоматическое удаление более старых.
+3. Отправка файла бэкапа и уведомлений администратору в Telegram (флаги --notify-success и --send-telegram).
+4. Коды возврата: 0 — успех, 1 — сбой.
 """
 
 import os
@@ -20,6 +17,7 @@ import json
 import csv
 import glob
 import time
+import sqlite3
 from datetime import datetime
 from pathlib import Path
 
@@ -92,6 +90,15 @@ def rotate_backups(backup_dir=BACKUP_DIR, max_keep=MAX_BACKUPS_TO_KEEP):
             except OSError:
                 pass
 
+    db_files = sorted(glob.glob(str(Path(backup_dir) / "backup_*.db")), key=os.path.getmtime)
+    if len(db_files) > max_keep:
+        for f in db_files[:-max_keep]:
+            try:
+                os.remove(f)
+                deleted_count += 1
+            except OSError:
+                pass
+
     return deleted_count
 
 def save_snapshot_data(rows, backup_dir=BACKUP_DIR, timestamp_str=None):
@@ -129,10 +136,93 @@ def save_snapshot_data(rows, backup_dir=BACKUP_DIR, timestamp_str=None):
         "timestamp": timestamp_str
     }
 
-def perform_backup(notify_on_success=False):
+def send_backup_document_to_telegram(file_path, caption=""):
+    """Отправляет файл бэкапа (например, .db) администратору в Telegram как документ."""
+    bot_token = os.environ.get("BOT_TOKEN")
+    chat_id = os.environ.get("CHAT_ID")
+    if not bot_token or not chat_id or not os.path.exists(file_path):
+        return False
+    try:
+        import requests
+        url = f"https://api.telegram.org/bot{bot_token}/sendDocument"
+        with open(file_path, "rb") as fh:
+            resp = requests.post(
+                url,
+                data={"chat_id": chat_id, "caption": caption[:1000]},
+                files={"document": (os.path.basename(file_path), fh)},
+                timeout=30
+            )
+        return resp.status_code == 200 and resp.json().get("ok", False)
+    except Exception as e:
+        print(f"[!] Ошибка отправки файла бэкапа в Telegram: {e}", file=sys.stderr)
+        return False
+
+
+def perform_sqlite_backup(db_path=None, backup_dir=BACKUP_DIR, notify_on_success=False, send_telegram=False):
+    """Создаёт консистентную копию SQLite БД и выгружает объекты в JSON/CSV."""
+    target_db = Path(db_path or os.environ.get("SQLITE_DB_PATH") or (BASE_DIR / "data" / "voltgroup.db"))
+    if not target_db.exists():
+        err = f"Файл базы SQLite не найден: {target_db.name}"
+        print(f"[ERROR] {err}", file=sys.stderr)
+        notify_backup_status(is_error=True, message=err)
+        return False
+
+    try:
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        os.makedirs(backup_dir, exist_ok=True)
+        db_copy_path = Path(backup_dir) / f"backup_{ts}.db"
+
+        src_conn = sqlite3.connect(str(target_db), timeout=15.0)
+        dst_conn = sqlite3.connect(str(db_copy_path))
+        with dst_conn:
+            src_conn.backup(dst_conn)
+        dst_conn.close()
+
+        src_conn.row_factory = sqlite3.Row
+        obj_rows = src_conn.execute(
+            "SELECT id, progress, stage, total_sum, paid_sum, name, photo_urls, cabinet_token FROM objects ORDER BY COALESCE(created_at, 0) ASC, id ASC"
+        ).fetchall()
+        src_conn.close()
+
+        matrix = [["id", "progress", "stage", "total", "paid", "address", "photo", "token"]]
+        for r in obj_rows:
+            matrix.append([
+                str(r["id"]),
+                str(r["progress"] or 0),
+                str(r["stage"] or ""),
+                str(r["total_sum"] or 0),
+                str(r["paid_sum"] or 0),
+                str(r["name"] or ""),
+                str(r["photo_urls"] or ""),
+                str(r["cabinet_token"] or "")
+            ])
+
+        saved = save_snapshot_data(matrix, backup_dir=backup_dir, timestamp_str=ts)
+        rotated = rotate_backups(backup_dir=backup_dir)
+        summary = f"SQLite: {saved['rows_count'] - 1} объект(ов), файлы .db/.json/.csv. Удалено старых: {rotated}"
+        print(f"[OK] Резервное копирование SQLite выполнено: {summary}")
+
+        if send_telegram:
+            caption = f"💾 Бэкап VoltGroup SQLite ({datetime.now().strftime('%d.%m.%Y %H:%M')}) — объектов: {saved['rows_count'] - 1}"
+            send_backup_document_to_telegram(str(db_copy_path), caption=caption)
+        elif notify_on_success:
+            notify_backup_status(is_error=False, message=summary)
+        return True
+    except Exception as e:
+        err_type = type(e).__name__
+        print(f"[ERROR] Ошибка бэкапа SQLite: {err_type}: {e}", file=sys.stderr)
+        notify_backup_status(is_error=True, message=f"{err_type}: сбой бэкапа SQLite", details=str(e))
+        return False
+
+
+def perform_backup(notify_on_success=False, send_telegram=False):
     """
-    Выполняет выгрузку из Google Таблицы и сохраняет файлы бэкапа.
+    Выполняет резервное копирование: SQLite по умолчанию или Google Таблицы при DB_BACKEND=sheets.
     """
+    backend = os.environ.get("DB_BACKEND", "sqlite").strip().lower()
+    if backend != "sheets":
+        return perform_sqlite_backup(notify_on_success=notify_on_success, send_telegram=send_telegram)
+
     creds_json = os.environ.get("GOOGLE_CREDENTIALS")
     sheet_url = os.environ.get("SHEET_URL")
 
@@ -177,7 +267,8 @@ def perform_backup(notify_on_success=False):
 
 def main():
     notify_success = "--notify-success" in sys.argv
-    success = perform_backup(notify_on_success=notify_success)
+    send_tg = "--send-telegram" in sys.argv
+    success = perform_backup(notify_on_success=notify_success, send_telegram=send_tg)
     sys.exit(0 if success else 1)
 
 if __name__ == "__main__":

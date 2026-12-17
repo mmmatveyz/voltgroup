@@ -1,0 +1,23 @@
+services:
+  voltgroup-api:
+    build: .
+    container_name: voltgroup-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - DB_BACKEND=sqlite
+      - SQLITE_DB_PATH=/app/data/voltgroup.db
+      - LOG_DIR=/app/logs
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8085}:8000"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./backups:/app/backups
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ping', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s

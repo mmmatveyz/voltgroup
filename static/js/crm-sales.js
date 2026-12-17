@@ -248,9 +248,10 @@
 
         const serverMeta = serverDb.crmMeta && typeof serverDb.crmMeta === 'object' ? serverDb.crmMeta : localNorm.crmMeta;
         const acceptEmptyServerObjects = Boolean(serverMeta && serverMeta.objectsCleared === true && Array.isArray(serverDb.objects));
+        const localHasOnlyDemo = (localNorm.objects || []).every(o => o && (o.isDemo || o.id === 'obj_1'));
 
         const merged = {
-            objects: (Array.isArray(serverDb.objects) && (serverDb.objects.length > 0 || acceptEmptyServerObjects))
+            objects: (Array.isArray(serverDb.objects) && (serverDb.objects.length > 0 || acceptEmptyServerObjects || localHasOnlyDemo))
                 ? serverDb.objects
                 : localNorm.objects,
             deals: Array.isArray(serverDb.deals) ? serverDb.deals : localNorm.deals,
@@ -1035,6 +1036,9 @@
         });
         state.selectedDealId = null;
         persistHostDb(db);
+        if (typeof root.deleteServerObject === 'function') {
+            root.deleteServerObject('obj_1');
+        }
         if (typeof root.initApp === 'function') {
             root.initApp();
         } else {

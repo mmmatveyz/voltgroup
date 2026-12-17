@@ -61,7 +61,9 @@ def check_python_syntax():
     print("\n[1/13] Проверка синтаксиса Python-файлов...")
     py_files = [
         ROOT_DIR / "server.py",
+        ROOT_DIR / "db.py",
         ROOT_DIR / "tools" / "backup.py",
+        ROOT_DIR / "tools" / "migrate_sheets_to_sqlite.py",
         ROOT_DIR / "tools" / "build_reviews.py",
         Path(__file__).resolve(),
     ]
@@ -247,6 +249,24 @@ def check_security_sanity():
         else:
             report_fail("В server.py отсутствует заголовок Content-Security-Policy")
 
+    # Проверка: отсутствие захардкоженного PIN ('7744' / MASTER_PIN) в CRM и server.py
+    crm_html = ROOT_DIR / "crm" / "index.html"
+    if crm_html.exists() and server_py.exists():
+        crm_text = crm_html.read_text(encoding="utf-8")
+        srv_text = server_py.read_text(encoding="utf-8")
+        if "MASTER_PIN" not in crm_text and "7744" not in crm_text and "CRM_MASTER_PIN" not in srv_text and "7744" not in srv_text:
+            report_pass("Зашитый PIN-код CRM полностью удалён из crm/index.html и server.py")
+        else:
+            report_fail("Обнаружен устаревший MASTER_PIN / '7744' в crm/index.html или server.py")
+
+    # Проверка: исключение SQLite БД и data/ в .gitignore
+    gitignore = ROOT_DIR / ".gitignore"
+    if gitignore.exists():
+        gi_text = gitignore.read_text(encoding="utf-8")
+        if "data/" in gi_text and "*.db" in gi_text:
+            report_pass(".gitignore исключает data/ и файлы *.db")
+        else:
+            report_fail(".gitignore не содержит правил для data/ или *.db")
     # Проверка: наличие .htaccess с CSP для веб-сервера
     htaccess = ROOT_DIR / ".htaccess"
     if htaccess.exists():
@@ -1044,6 +1064,88 @@ def check_generated_docs_in_root():
         report_pass("В корне нет сгенерированных документов (смета, договор, акт, КП)")
 
 
+def check_sqlite_and_crm_auth():
+    print("\n[15/15] Проверка единой БД SQLite, синхронизации бот<->CRM и Telegram-авторизации...")
+    db_file = ROOT_DIR / "db.py"
+    if not db_file.exists():
+        report_fail("db.py не найден")
+        return
+
+    import tempfile
+    import shutil
+    import hmac
+    import hashlib
+    import urllib.parse
+    import time
+
+    tmp_dir = Path(tempfile.mkdtemp(prefix="vg_sqlite_test_"))
+    test_db = str(tmp_dir / "test_voltgroup.db")
+    try:
+        if str(ROOT_DIR) not in sys.path:
+            sys.path.insert(0, str(ROOT_DIR))
+        import db as volt_db
+
+        volt_db.init_db(test_db)
+        adapter = volt_db.SQLiteSheetAdapter(test_db)
+        adapter.append_row(["145", "25", "Черновой монтаж", "100000", "25000", "ул. Ленина, 10", "", "tok_145"])
+
+        # Проверяем, что объект из бота виден в CRM
+        crm_data = volt_db.get_crm_payload(test_db)
+        assert len(crm_data["objects"]) == 1, "Объект из бота должен появиться в CRM"
+        obj = crm_data["objects"][0]
+        assert obj["id"] == "145"
+        assert obj["paidSum"] == 25000
+        assert obj["cabinetToken"] == "tok_145"
+        report_pass("Объект, созданный в Telegram-боте, сразу доступен в CRM с тем же токеном")
+
+        # Добавляем оплату из CRM и проверяем обновление через SQLiteSheetAdapter
+        obj["payments"].append({"id": "p2", "date": "18.12.2026", "sum": 15000, "note": "Доплата"})
+        volt_db.save_crm_payload(crm_data, db_path=test_db)
+        rows = adapter.get_all_values()
+        assert len(rows) == 2
+        assert rows[1][4] == "40 000 ₽", f"Ожидалось '40 000 ₽', получено {rows[1][4]}"
+        report_pass("Оплата в CRM синхронно обновляет баланс объекта для бота и кабинета заказчика")
+
+        # Проверка HMAC-SHA256 подписи Telegram WebApp initData
+        bot_token = "123456:TEST_TOKEN"
+        chat_id = "999888777"
+        auth_date = str(int(time.time()))
+        user_json = json.dumps({"id": 999888777, "first_name": "Master"}, separators=(",", ":"))
+        pairs = {"auth_date": auth_date, "query_id": "AAEAA", "user": user_json}
+        check_str = "\n".join(f"{k}={pairs[k]}" for k in sorted(pairs.keys()))
+        secret_key = hmac.new(b"WebAppData", bot_token.encode("utf-8"), hashlib.sha256).digest()
+        sig = hmac.new(secret_key, check_str.encode("utf-8"), hashlib.sha256).hexdigest()
+        init_data = urllib.parse.urlencode({**pairs, "hash": sig})
+
+        assert volt_db.verify_telegram_webapp_init_data(init_data, bot_token, chat_id) is not None
+        assert volt_db.verify_telegram_webapp_init_data(init_data + "x", bot_token, chat_id) is None
+        assert volt_db.verify_telegram_webapp_init_data(init_data, bot_token, "111222333") is None
+        report_pass("Проверка подписи Telegram WebApp initData (HMAC-SHA256) работает корректно")
+
+        # Проверка одноразового OTP-кода, блокировки после 5 попыток и сессионного токена
+        code = volt_db.create_auth_code(ip="127.0.0.1", ttl_seconds=180, db_path=test_db)
+        assert len(code) == 6 and code.isdigit()
+        assert volt_db.verify_auth_code("000000" if code != "000000" else "111111", db_path=test_db) is False
+        assert volt_db.verify_auth_code(code, db_path=test_db) is True
+        assert volt_db.verify_auth_code(code, db_path=test_db) is False, "Повторное использование кода должно быть запрещено"
+
+        code2 = volt_db.create_auth_code(ip="127.0.0.1", ttl_seconds=180, db_path=test_db)
+        wrong = "000000" if code2 != "000000" else "111111"
+        for _ in range(5):
+            assert volt_db.verify_auth_code(wrong, max_attempts=5, db_path=test_db) is False
+        assert volt_db.verify_auth_code(code2, max_attempts=5, db_path=test_db) is False, "Код должен сгореть после 5 неверных попыток"
+
+        sess = volt_db.create_session("telegram_otp", db_path=test_db)
+        assert volt_db.validate_session(sess["token"], db_path=test_db) is not None
+        volt_db.revoke_session(token=sess["token"], db_path=test_db)
+        assert volt_db.validate_session(sess["token"], db_path=test_db) is None
+        report_pass("Одноразовый OTP-код (лимит 5 попыток) и отзыв сессий работают корректно")
+    except Exception as e:
+        report_fail("Сбой проверки SQLite и авторизации CRM", str(e))
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
 def main():
     print("=" * 60)
     print(" VoltGroup Project Health & Test Check (tools/check.py)")
@@ -1063,6 +1165,7 @@ def main():
     check_css_version_consistency()
     check_reviews_sync()
     check_generated_docs_in_root()
+    check_sqlite_and_crm_auth()
 
 
     print("\n" + "=" * 60)
