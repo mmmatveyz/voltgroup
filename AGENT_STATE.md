@@ -11,14 +11,15 @@
 ## 1. Текущий фокус
 
 **Дата:** 2026-12-18
-**Задача:** Расширение панели `voltgroup-spb.ru/crm/` модулями «Мини-CRM (Воронка)» и «Дашборд показателей» + объединение с воронкой `v=4.8`:
+**Задача:** Завершён перевод бэкенда, Telegram-бота, веб-CRM и кабинета заказчика на собственный VPS с единой SQLite БД и Telegram-авторизацией (`https://api.voltgroup-spb.ru:8443`):
 1. **Единая CRM-платформа мастера ([crm/index.html](crm/index.html), [static/css/crm-app.css](static/css/crm-app.css), [static/js/crm-sales.js](static/js/crm-sales.js)):**
-   - Встроен раздел **«Воронка» (Мини-CRM)**: 3 KPI-карточки (`Всего заявок`, `На сегодня`, `Просрочено`), 4-колоночный Канбан (`Новая`, `В работе`, `Предложение`, `Закрыта`) с Drag-and-Drop, список «Ближайшие контакты» с чекбоксами, панель выбранной карточки с UTM-кнопкой и конвертацией `→ В объекты`.
-   - Встроены разделы **«Все заявки»** (поиск + фильтры по этапу и каналу), **«Контакты B2B»** (MEDDPICC `0–40`, здоровье `Green/Yellow/Red`, персональные UTM-ссылки) и **«Дашборд показателей»** (фильтр периода, SVG столбчатая диаграмма по дням, SVG кольцевая диаграмма долей каналов, таблица сравнения каналов, ручной ввод дневной активности `+ Записать день`).
-   - Встроены **«Экспорт / Бэкап»** (CSV с UTF-8 BOM и разделителем `;` + JSON) и **«Настройки»** (фирменная тёмная тема VoltGroup по умолчанию + переключатель на светлую SaaS-тему, очистка демо-данных в 1 клик).
-   - Полностью сохранён существующий функционал **«Объекты и смены»** (включая добавление и удаление объектов с флагом `crmMeta.objectsCleared`, чтобы удалённый/демо объект не возвращался при синхронизации) и обратная совместимость с `/api/crm/data` (`server.py` не менялся).
-**Статус:** ✅ Завершено и отправлено в `main` (2026-12-18).
-**Точка остановки:** CRM интегрирована и объединена с изменениями `origin/main` (`v=4.8`, раздельные цели Яндекс.Метрики `108492681`); добавлена кнопка «Удалить объект» в «Объекты и смены».
+   - Встроен раздел **«Воронка» (Мини-CRM)**, **«Все заявки»**, **«Контакты B2B»**, **«Дашборд показателей»**, **«Экспорт / Бэкап»**, **«Настройки»**, а также **«Объекты и смены»** с удалением объектов и кнопкой `🔗 Ссылка заказчику`.
+   - Зашитый PIN-код полностью удалён: вход с телефона — по `Telegram.WebApp.initData` (HMAC-SHA256), с ПК — по одноразовому 6-значному коду в Telegram-бот.
+2. **Единая база SQLite ([db.py](db.py), [server.py](server.py)) и деплой (`Docker` + `Caddy` на порту `8443`):**
+   - Бэкенд развёрнут в Docker (`voltgroup-api` + `voltgroup-caddy` с авто-SSL Let's Encrypt на `https://api.voltgroup-spb.ru:8443`, порт `443` не задействован).
+   - Объекты из Google Таблицы перенесены в SQLite (`tools/migrate_sheets_to_sqlite.py`), Google-ключи удалены с прода, настроены Telegram Webhook и ежедневный автобэкап SQLite в Telegram (`03:30`).
+**Статус:** ✅ Завершено, развёрнуто на VPS и отправлено в `main` (2026-12-18).
+**Точка остановки:** Сервер работает в проде на `https://api.voltgroup-spb.ru:8443`, `voltgroup-spb.ru` переключён на новый API; старый сервис Render можно отключать.
 **Следующий шаг:** при переходе на боевые данные нажать «Очистить демо-данные» в Настройках CRM, а также завести идентификаторы JS-целей (`quiz_step_1`, `quiz_step_2`, `quiz_tg`, `quiz_vk`, `quiz_copy`, `estimate_tg`, `estimate_vk`, `estimate_copy`, `direct_chat_click`, `direct_tg_click`, `direct_vk_click`, `phone_click`) в Яндекс.Метрике (`108492681`).
 > ℹ️ **Справка по метрикам (замер 08.12.2026):** `static/css/style.css` — `4159` строк (`156` `!important`, `18` `@media`), `832` инлайн-стиля по 15 HTML-файлам, `static/js/config.js` — `670` строк, `static/js/estimate.js` — `1546` строк, `index.html` — `1613` строк, `estimate.html` — `597` строк, актуальная версия CSS — `?v=4.8`.
 
@@ -167,6 +168,26 @@
 ---
 
 ## 6. Журнал сессий
+
+### 2026-12-18 — Развёртывание на собственном VPS (`api.voltgroup-spb.ru:8443`), миграция в SQLite и настройка автобэкапа
+
+**Что сделано:**
+1. **Порт `8443` и HTTPS через Caddy ([deploy/Caddyfile](deploy/Caddyfile), [docker-compose.yml](docker-compose.yml)):**
+   - Во всех 16 файлах фронтенда и [.htaccess](.htaccess) адрес API обновлён на `https://api.voltgroup-spb.ru:8443`, чтобы не конфликтовать с сервисом на порту `443` VPS.
+   - Добавлен контейнер `voltgroup-caddy` (`caddy:2-alpine`) с автоматическим SSL Let's Encrypt (порты `80` и `8443`) перед `voltgroup-api`.
+2. **Деплой, миграция и автобэкап на VPS:**
+   - Собраны и запущены `voltgroup-api` (`127.0.0.1:8085->8000`) и `voltgroup-caddy` (работающие контейнеры других ботов не затронуты).
+   - Выполнен перенос данных из Google Таблицы в SQLite (`/opt/voltgroup/data/voltgroup.db`): перенесён `1` активный объект, после чего `GOOGLE_CREDENTIALS` и `SHEET_URL` удалены из `.env` сервера.
+   - Переключён Telegram Webhook на `https://api.voltgroup-spb.ru:8443/webhook` с `secret_token`.
+   - В `crontab` добавлена ежедневная задача в `03:30` на запуск `tools/backup.py --send-telegram` с отправкой `.db` в Telegram.
+
+**Как проверено:**
+- `https://api.voltgroup-spb.ru:8443/ping?check_sheets=1` с внешнего ПК → HTTP 200 `{"db":"sqlite","sheets":"ok","status":"awake"}`.
+- `https://api.voltgroup-spb.ru:8443/api/crm/data` без токена → HTTP 401; preflight `OPTIONS` → `Access-Control-Allow-Origin: https://voltgroup-spb.ru` и `Access-Control-Allow-Methods: DELETE, GET, OPTIONS, POST`.
+- Telegram `getWebhookInfo` → `url: https://api.voltgroup-spb.ru:8443/webhook`, `pending_update_count: 0`, `last_error_message: None`.
+- Запрос `/get-status` по перенесённому объекту в контейнере → HTTP 200.
+- Тестовый запуск `tools/backup.py --send-telegram` → `[OK] Резервное копирование SQLite выполнено`, созданы файлы `.db`, `.json`, `.csv`.
+- `python tools/check.py` → 74/74 PASS.
 
 ### 2026-12-18 — Перевод бота, CRM и кабинета на единую SQLite БД, Telegram-авторизацию и Docker-деплой под VPS
 
