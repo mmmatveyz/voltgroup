@@ -246,11 +246,16 @@
         const localNorm = ensureSalesData(Object.assign({}, localDb || {}), refIso);
         if (!serverDb || typeof serverDb !== 'object') return localNorm;
 
+        const serverMeta = serverDb.crmMeta && typeof serverDb.crmMeta === 'object' ? serverDb.crmMeta : localNorm.crmMeta;
+        const acceptEmptyServerObjects = Boolean(serverMeta && serverMeta.objectsCleared === true && Array.isArray(serverDb.objects));
+
         const merged = {
-            objects: Array.isArray(serverDb.objects) && serverDb.objects.length > 0 ? serverDb.objects : localNorm.objects,
+            objects: (Array.isArray(serverDb.objects) && (serverDb.objects.length > 0 || acceptEmptyServerObjects))
+                ? serverDb.objects
+                : localNorm.objects,
             deals: Array.isArray(serverDb.deals) ? serverDb.deals : localNorm.deals,
             dailyMetrics: Array.isArray(serverDb.dailyMetrics) ? serverDb.dailyMetrics : localNorm.dailyMetrics,
-            crmMeta: serverDb.crmMeta && typeof serverDb.crmMeta === 'object' ? serverDb.crmMeta : localNorm.crmMeta
+            crmMeta: serverMeta
         };
         return ensureSalesData(merged, refIso);
     }
@@ -979,6 +984,7 @@
             objId = newObj.id;
             deal.stage = 'closed';
             deal.nextDone = true;
+            db.crmMeta = Object.assign({}, db.crmMeta, { objectsCleared: false });
             persistHostDb(db);
         }
 
@@ -1018,14 +1024,22 @@
     }
 
     function clearDemoData() {
-        if (!confirm('Удалить все демо-карточки и тестовую статистику? Ваши реальные объекты и заявки останутся.')) return;
+        if (!confirm('Удалить все демо-карточки, тестовый объект и тестовую статистику? Ваши реальные объекты и заявки останутся.')) return;
         const db = getHostDb();
+        db.objects = (db.objects || []).filter(o => !o.isDemo && o.id !== 'obj_1');
         db.deals = (db.deals || []).filter(d => !d.isDemo);
         db.dailyMetrics = (db.dailyMetrics || []).filter(m => !m.isDemo);
-        db.crmMeta = Object.assign({}, db.crmMeta, { demoCleared: true });
+        db.crmMeta = Object.assign({}, db.crmMeta, {
+            demoCleared: true,
+            objectsCleared: db.objects.length === 0
+        });
         state.selectedDealId = null;
         persistHostDb(db);
-        renderAllSalesViews();
+        if (typeof root.initApp === 'function') {
+            root.initApp();
+        } else {
+            renderAllSalesViews();
+        }
         showToast('Демо-данные очищены');
     }
 
@@ -1111,6 +1125,7 @@
         exportDashboardCsv,
         clearDemoData,
         loadDemoData,
+        showToast,
         initDomBindings
     };
 

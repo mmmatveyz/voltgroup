@@ -23,7 +23,7 @@
     <!-- Telegram WebApp SDK + Конфигурация API + Модуль продаж -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="../static/js/config.js"></script>
-    <script src="../static/js/crm-sales.js?v=1.0"></script>
+    <script src="../static/js/crm-sales.js?v=1.1"></script>
 </head>
 <body>
 
@@ -391,6 +391,7 @@
                             <button type="button" class="btn btn-primary btn-sm" onclick="openAddTaskModal()" style="flex: 1;">+ Добавить задачу</button>
                             <button type="button" class="btn btn-volt btn-sm" onclick="openPaymentModal()" style="flex: 1;">+ Внести оплату</button>
                             <button type="button" class="btn btn-outline btn-sm" onclick="openHistoryModal()">История оплат</button>
+                            <button type="button" id="btn-delete-object" class="btn btn-danger btn-sm" onclick="deleteCurrentObject()">Удалить объект</button>
                         </div>
                     </div>
 
@@ -845,6 +846,7 @@
                     objects: [
                         {
                             id: 'obj_1',
+                            isDemo: true,
                             name: 'Мурино, ЖК Авиатор, кв. 42',
                             client: 'Иван Сергеевич',
                             phone: '+7 (921) 123-45-67',
@@ -928,14 +930,24 @@
             const tasksList = document.getElementById('tasks-list');
             const placeholder = document.getElementById('empty-tasks-placeholder');
 
+            const deleteBtn = document.getElementById('btn-delete-object');
             if (!obj) {
-                document.getElementById('current-obj-title').textContent = 'Выберите объект';
-                document.getElementById('current-obj-address').textContent = '';
+                document.getElementById('current-obj-title').textContent = 'Нет выбранного объекта';
+                document.getElementById('current-obj-address').textContent = 'Создайте новый объект кнопкой выше или перенесите сделку из Воронки';
                 document.getElementById('current-obj-phone').textContent = '';
+                document.getElementById('obj-stage-badge').textContent = 'Нет объекта';
+                document.getElementById('stat-done').textContent = '0 ₽';
+                document.getElementById('stat-paid').textContent = '0 ₽';
+                document.getElementById('stat-debt').textContent = '0 ₽';
+                document.getElementById('stat-debt').style.color = 'var(--primary-install)';
+                document.getElementById('tasks-count').textContent = '0';
+                document.getElementById('shift-total-amount').textContent = '0';
+                if (deleteBtn) deleteBtn.style.display = 'none';
                 tasksList.innerHTML = '';
                 placeholder.style.display = 'block';
                 return;
             }
+            if (deleteBtn) deleteBtn.style.display = 'inline-flex';
 
             document.getElementById('current-obj-title').textContent = obj.name;
             document.getElementById('current-obj-address').textContent = obj.client ? `Заказчик: ${obj.client}` : '';
@@ -1192,11 +1204,33 @@
             };
 
             db.objects.push(newObj);
+            db.crmMeta = Object.assign({}, db.crmMeta, { objectsCleared: false });
             saveDb(db);
             closeModal('modal-new-object');
             currentObjId = newObj.id;
             initApp();
             if (window.VG_CRM_SALES) window.VG_CRM_SALES.switchView('objects');
+        }
+
+        function deleteCurrentObject() {
+            const db = getDb();
+            const idx = db.objects.findIndex(o => o.id === currentObjId);
+            if (idx === -1) return;
+
+            const objName = db.objects[idx].name || 'текущий объект';
+            if (!confirm(`Удалить объект «${objName}» вместе с его задачами и историей оплат?`)) {
+                return;
+            }
+
+            db.objects.splice(idx, 1);
+            db.crmMeta = Object.assign({}, db.crmMeta, { objectsCleared: db.objects.length === 0 });
+            todayCompletedWork = {};
+            saveDb(db);
+            currentObjId = db.objects.length > 0 ? db.objects[0].id : null;
+            initApp();
+            if (window.VG_CRM_SALES && typeof window.VG_CRM_SALES.showToast === 'function') {
+                window.VG_CRM_SALES.showToast('Объект удалён');
+            }
         }
 
         function openAddTaskModal() { document.getElementById('modal-add-task').classList.add('active'); }
