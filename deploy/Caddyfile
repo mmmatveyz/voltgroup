@@ -1,0 +1,7 @@
+{
+    https_port 8443
+}
+
+api.voltgroup-spb.ru:8443 {
+    reverse_proxy voltgroup-api:8000
+}

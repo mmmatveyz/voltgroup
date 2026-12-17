@@ -5,6 +5,8 @@
 data/
 logs/
 backups/
+caddy_data/
+caddy_config/
 gallery/
 assets/
 sales/

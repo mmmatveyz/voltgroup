@@ -36,6 +36,8 @@ new-layout-dark.html
 # Logs and runtime artifacts
 logs/
 data/
+caddy_data/
+caddy_config/
 *.db
 *.db-wal
 *.db-shm

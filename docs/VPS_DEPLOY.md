@@ -53,27 +53,17 @@ docker compose exec voltgroup-api python tools/migrate_sheets_to_sqlite.py
 
 ## 4. Запуск контейнера и настройка HTTPS
 
-Контейнер слушает только локальный адрес `127.0.0.1:8085` и не мешает остальным ботам на сервере.
+Контейнер `voltgroup-api` слушает только `127.0.0.1:8085`, а встроенный контейнер `voltgroup-caddy` ([deploy/Caddyfile](../deploy/Caddyfile)) автоматически выпускает SSL-сертификат Let's Encrypt (через порт `80`) и принимает HTTPS-трафик на порту **`8443`**, не мешая сервисам на порту `443`.
 
 ```bash
 docker compose up -d --build
 curl -s http://127.0.0.1:8085/ping
+curl -fsS https://api.voltgroup-spb.ru:8443/ping?check_sheets=1
 ```
 
-Ожидаемый ответ: `{"status":"awake"}`.
+Ожидаемый ответ: `{"db":"sqlite","sheets":"ok","status":"awake"}`.
 
-### Вариант А: Nginx + Certbot
-```bash
-sudo cp deploy/nginx-api.voltgroup-spb.ru.conf /etc/nginx/sites-available/api.voltgroup-spb.ru.conf
-sudo ln -s /etc/nginx/sites-available/api.voltgroup-spb.ru.conf /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d api.voltgroup-spb.ru
-```
-
-### Вариант Б: Caddy
-Добавьте блок из [deploy/Caddyfile.example](../deploy/Caddyfile.example) в свой `Caddyfile` и перезапустите Caddy — SSL выпустится автоматически.
-
-Если ваш reverse-proxy тоже крутится внутри Docker-сети, проксируйте трафик на `voltgroup-api:8000` (подключив общую docker network) либо на IP шлюза хоста.
+> Если порт `443` на сервере свободен и вы хотите использовать собственный Nginx вместо `voltgroup-caddy`, воспользуйтесь [deploy/nginx-api.voltgroup-spb.ru.conf](../deploy/nginx-api.voltgroup-spb.ru.conf).
 
 ---
 
@@ -83,7 +73,7 @@ sudo certbot --nginx -d api.voltgroup-spb.ru
 
 ```bash
 curl -X POST "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook" \
-  -d "url=https://api.voltgroup-spb.ru/webhook" \
+  -d "url=https://api.voltgroup-spb.ru:8443/webhook" \
   -d "secret_token=<TELEGRAM_SECRET_TOKEN>"
 ```
 
