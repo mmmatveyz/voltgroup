@@ -169,6 +169,16 @@
 
 ## 6. Журнал сессий
 
+### 2026-12-19 — Выбор целевого объекта при импорте сметы (`crm/index.html`)
+
+**Что сделано:**
+- В модальном окне `#modal-import-estimate` ([crm/index.html](crm/index.html)) опция `append` переименована в «Добавить позиции в существующий объект», добавлен скрываемый блок `#import-est-target-wrap` со списком `#import-est-target-obj` (все объекты из `db.objects`, по умолчанию выбран текущий).
+- Обновлены `toggleImportSyncDealVisibility()`, `openImportEstimateModal()` и `confirmImportEstimate()`: добавленные позиции попадают в выбранный объект, при наличии `sourceDealId` автоматически обновляется связанная заявка через `syncDealFromObject()`, переключается `currentObjId`, тост показывает название объекта.
+
+**Как проверено:**
+- `vm.Script` встроенного JS в `crm/index.html` + проверка наличия `#import-est-target-wrap`, `#import-est-target-obj` и текста опции → `IMPORT_TARGET_SELECTOR_TEST_OK`.
+- `python tools/check.py` → **74/74 проверок PASS (Ошибок: 0)**.
+
 ### 2026-12-19 — Импорт сметы и генерация документов из объекта CRM + учёт комиссий партнёрам (`crm-sales.js?v=2.3`, `documents.js?v=2.0`)
 
 **Что сделано:**

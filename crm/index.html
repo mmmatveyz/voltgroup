@@ -919,13 +919,18 @@
                     <label class="form-label" for="import-est-mode">Куда импортировать:</label>
                     <select id="import-est-mode" class="form-select" onchange="toggleImportSyncDealVisibility()">
                         <option value="new">Создать новый объект</option>
-                        <option value="append">Добавить позиции в текущий объект</option>
+                        <option value="append">Добавить позиции в существующий объект</option>
                     </select>
                 </div>
                 <label id="import-est-sync-wrap" style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--text-strong); margin-top: 16px;">
                     <input type="checkbox" id="import-est-sync-deal" checked>
                     <span>Также создать заявку в Воронке</span>
                 </label>
+            </div>
+
+            <div id="import-est-target-wrap" style="display: none; margin-bottom: 12px;">
+                <label class="form-label" for="import-est-target-obj">Выберите объект:</label>
+                <select id="import-est-target-obj" class="form-select"></select>
             </div>
 
             <button type="button" class="btn btn-primary" style="width: 100%; padding: 11px;" onclick="confirmImportEstimate()">Импортировать в CRM</button>
@@ -2103,8 +2108,10 @@
 
         function toggleImportSyncDealVisibility() {
             const mode = document.getElementById('import-est-mode')?.value || 'new';
-            const wrap = document.getElementById('import-est-sync-wrap');
-            if (wrap) wrap.style.display = mode === 'new' ? 'flex' : 'none';
+            const syncWrap = document.getElementById('import-est-sync-wrap');
+            const targetWrap = document.getElementById('import-est-target-wrap');
+            if (syncWrap) syncWrap.style.display = mode === 'new' ? 'flex' : 'none';
+            if (targetWrap) targetWrap.style.display = mode === 'append' ? 'block' : 'none';
         }
 
         function onImportEstimateSourceChange() {
@@ -2156,10 +2163,25 @@
                 }
             }
 
+            const db = getDb();
+            const objs = Array.isArray(db.objects) ? db.objects : [];
+            const targetSel = document.getElementById('import-est-target-obj');
+            if (targetSel) {
+                if (objs.length === 0) {
+                    targetSel.innerHTML = `<option value="">Нет доступных объектов</option>`;
+                } else {
+                    targetSel.innerHTML = objs.map(o => {
+                        const label = o.client ? `${o.name} (${o.client})` : o.name;
+                        return `<option value="${escapeHtml(o.id)}">${escapeHtml(label)}</option>`;
+                    }).join('');
+                    targetSel.value = (currentObjId && objs.some(o => o.id === currentObjId)) ? currentObjId : objs[0].id;
+                }
+            }
+
             const modeSel = document.getElementById('import-est-mode');
             if (modeSel) {
                 const appendOpt = modeSel.querySelector('option[value="append"]');
-                if (appendOpt) appendOpt.disabled = !currentObjId;
+                if (appendOpt) appendOpt.disabled = objs.length === 0;
                 modeSel.value = 'new';
             }
             toggleImportSyncDealVisibility();
@@ -2178,10 +2200,11 @@
             const db = getDb();
             let targetObj = null;
 
-            if (mode === 'append' && currentObjId) {
-                targetObj = db.objects.find(o => o.id === currentObjId);
+            if (mode === 'append') {
+                const targetId = document.getElementById('import-est-target-obj')?.value || currentObjId;
+                targetObj = db.objects.find(o => o.id === targetId);
                 if (!targetObj) {
-                    alert('Текущий объект не найден');
+                    alert('Выберите объект для добавления позиций');
                     return;
                 }
                 if (!Array.isArray(targetObj.tasks)) targetObj.tasks = [];
@@ -2191,6 +2214,9 @@
                 }
                 if (parsed.discountAmount > 0) {
                     targetObj.discountAmount = (Number(targetObj.discountAmount) || 0) + parsed.discountAmount;
+                }
+                if (targetObj.sourceDealId && window.VG_CRM_SALES && typeof window.VG_CRM_SALES.syncDealFromObject === 'function') {
+                    window.VG_CRM_SALES.syncDealFromObject(db, targetObj);
                 }
             } else {
                 targetObj = {
@@ -2227,7 +2253,7 @@
             if (window.VG_CRM_SALES) {
                 window.VG_CRM_SALES.switchView('objects');
                 window.VG_CRM_SALES.showToast(mode === 'append'
-                    ? `Добавлено позиций: ${parsed.tasks.length}`
+                    ? `Добавлено позиций: ${parsed.tasks.length} → «${targetObj.name}»`
                     : `Объект создан из сметы (${parsed.tasks.length} поз.)`);
             }
         }
