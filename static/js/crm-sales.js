@@ -207,6 +207,9 @@
                 commissionModel: 'От партнёра: Прораб Алексей (Кудрово)',
                 referredByPartnerId: 'partner_demo_3',
                 referredByPartnerName: 'Прораб Алексей (Кудрово)',
+                partnerCommission: null,
+                partnerCommissionPaid: false,
+                partnerCommissionPaidDate: '',
                 meddpicc: 0,
                 health: 'green',
                 utmSlug: '',
@@ -477,13 +480,156 @@
         return `"${s}"`;
     }
 
+    function computePartnerCommission(deal, partner) {
+        if (!deal || !deal.referredByPartnerId) return 0;
+        const custom = deal.partnerCommission;
+        if (custom !== undefined && custom !== null && custom !== '' && !Number.isNaN(Number(custom)) && Number(custom) >= 0) {
+            return Math.round(Number(custom));
+        }
+        const model = partner && partner.commissionModel ? partner.commissionModel : '';
+        const amt = Number(deal.amount) || 0;
+        if (model === '10% комиссия') return Math.round(amt * 0.10);
+        if (model === 'Бонус -3000') return amt > 0 ? 3000 : 0;
+        if (model === 'Обмен 1-к-1') return 0;
+        return 0;
+    }
+
+    function computePartnerPayoutSummary(db, partnerId) {
+        const partners = Array.isArray(db && db.partners) ? db.partners : [];
+        const deals = Array.isArray(db && db.deals) ? db.deals : [];
+        const partnerById = {};
+        partners.forEach(p => { if (p && p.id) partnerById[p.id] = p; });
+
+        const targetDeals = deals.filter(d => {
+            if (!d || !d.referredByPartnerId) return false;
+            return partnerId ? d.referredByPartnerId === partnerId : true;
+        });
+
+        let leadsCount = 0;
+        let totalRevenue = 0;
+        let closedCount = 0;
+        let accrued = 0;
+        let paid = 0;
+        let unpaid = 0;
+        let pendingInWork = 0;
+
+        targetDeals.forEach(d => {
+            leadsCount += 1;
+            totalRevenue += Number(d.amount) || 0;
+            const pObj = partnerById[d.referredByPartnerId] || null;
+            const comm = computePartnerCommission(d, pObj);
+            if (d.stage === 'closed') {
+                closedCount += 1;
+                accrued += comm;
+                if (d.partnerCommissionPaid) paid += comm;
+                else unpaid += comm;
+            } else {
+                pendingInWork += comm;
+            }
+        });
+
+        return {
+            leadsCount,
+            totalRevenue,
+            closedCount,
+            accrued,
+            paid,
+            unpaid,
+            pendingInWork
+        };
+    }
+
+    function parseEstimateDraftToObject(rawDraft) {
+        if (!rawDraft || typeof rawDraft !== 'object') return null;
+        const ts = Date.now();
+        const tasks = [];
+
+        if (Array.isArray(rawDraft.works) && rawDraft.works.length > 0) {
+            rawDraft.works.forEach((w, idx) => {
+                const plan = parseFloat(w.qty) || 0;
+                const price = Math.round(parseFloat(w.price) || 0);
+                if (plan > 0 && w.name) {
+                    tasks.push({
+                        id: `t_${ts}_${idx}`,
+                        name: String(w.name).trim(),
+                        price,
+                        unit: String(w.unit || 'шт.').trim(),
+                        plan,
+                        done: 0
+                    });
+                }
+            });
+        } else {
+            if (rawDraft.namedServicesState && typeof rawDraft.namedServicesState === 'object') {
+                Object.entries(rawDraft.namedServicesState).forEach(([srvName, st]) => {
+                    if (!st || !(parseFloat(st.qty) > 0)) return;
+                    const basePrice = parseFloat(st.price) || 0;
+                    const price = Math.round(st.isComplex ? basePrice * 1.2 : basePrice);
+                    tasks.push({
+                        id: `t_${ts}_${tasks.length}`,
+                        name: String(srvName).trim(),
+                        price,
+                        unit: String(st.unit || 'шт.').trim(),
+                        plan: parseFloat(st.qty) || 0,
+                        done: 0
+                    });
+                });
+            }
+            if (Array.isArray(rawDraft.customWorks)) {
+                rawDraft.customWorks.forEach(cw => {
+                    const plan = parseFloat(cw.qty) || 0;
+                    if (plan <= 0) return;
+                    const basePrice = parseFloat(cw.price) || 0;
+                    const price = Math.round(cw.complex ? basePrice * 1.2 : basePrice);
+                    tasks.push({
+                        id: `t_${ts}_${tasks.length}`,
+                        name: String(cw.name || 'Доп. работа').trim(),
+                        price,
+                        unit: String(cw.unit || 'шт.').trim(),
+                        plan,
+                        done: 0
+                    });
+                });
+            }
+        }
+
+        const materials = (Array.isArray(rawDraft.materials) ? rawDraft.materials : []).map(m => ({
+            name: String(m.name || 'Материал').trim(),
+            unit: String(m.unit || 'шт.').trim(),
+            price: Math.round(parseFloat(m.price) || 0),
+            qty: parseFloat(m.qty) || 0
+        })).filter(m => m.qty > 0 || m.price > 0);
+
+        const worksTotal = tasks.reduce((s, t) => s + t.price * t.plan, 0);
+        const discountAmount = Math.max(0, Math.round(
+            parseFloat(rawDraft.discount !== undefined ? rawDraft.discount : (rawDraft.totals && rawDraft.totals.discountAmount)) || 0
+        ));
+        const safeDiscount = Math.min(worksTotal, discountAmount);
+        const totalSum = Math.max(0, worksTotal - safeDiscount);
+
+        const nameCandidate = String(rawDraft.clientAddress || rawDraft.invoiceNum || 'Новый объект по смете').trim();
+        return {
+            name: nameCandidate || 'Новый объект по смете',
+            client: String(rawDraft.clientName || '').trim(),
+            phone: String(rawDraft.clientPhone || '').trim(),
+            invoiceNum: String(rawDraft.invoiceNum || '').trim(),
+            discountAmount: safeDiscount,
+            masterBuys: Boolean(rawDraft.masterBuys),
+            tasks,
+            materials,
+            totalSum
+        };
+    }
+
     function buildDealsCsv(deals) {
-        const header = ['ID', 'Объект / Клиент', 'Контакт', 'Телефон', 'Telegram', 'Канал', 'Партнёр', 'Этап', 'Бюджет (₽)', 'Следующий шаг', 'Дата шага', 'Заметки'];
+        const header = ['ID', 'Объект / Клиент', 'Контакт', 'Телефон', 'Telegram', 'Канал', 'Партнёр', 'Этап', 'Бюджет (₽)', 'Комиссия партнёру (₽)', 'Комиссия выплачена', 'Следующий шаг', 'Дата шага', 'Заметки'];
         const rows = [header.map(csvCell).join(';')];
         (deals || []).forEach(d => {
             rows.push([
                 d.id, d.title, d.contactName, d.phone, d.telegram, d.channel,
                 d.referredByPartnerName || 'Прямой клиент', d.stage, d.amount,
+                d.referredByPartnerId ? (d.partnerCommission !== null && d.partnerCommission !== undefined ? d.partnerCommission : '') : '',
+                d.referredByPartnerId ? (d.partnerCommissionPaid ? 'Да' : 'Нет') : '',
                 d.nextAction, d.nextDate, d.notes
             ].map(csvCell).join(';'));
         });
@@ -781,6 +927,14 @@
                 const stageObj = STAGES.find(s => s.id === sel.stage) || STAGES[0];
                 const linkedObj = (db.objects || []).find(o => o.sourceDealId === sel.id);
                 const objBtnLabel = linkedObj ? 'Открыть объект →' : '→ В объекты';
+                const selPartner = sel.referredByPartnerId ? (db.partners || []).find(p => p.id === sel.referredByPartnerId) : null;
+                const selComm = sel.referredByPartnerId ? computePartnerCommission(sel, selPartner) : 0;
+                const showCommActions = sel.stage === 'closed' && sel.referredByPartnerId && selComm > 0;
+                const commStatusHtml = showCommActions
+                    ? (sel.partnerCommissionPaid
+                        ? `<span style="color:var(--accent-emerald); font-size:0.74rem; font-weight:600; margin-left:6px;">✓ Выплачено ${selComm.toLocaleString('ru-RU')} ₽</span>`
+                        : `<span style="color:var(--warning); font-size:0.74rem; font-weight:600; margin-left:6px;">💸 К выплате ${selComm.toLocaleString('ru-RU')} ₽</span>`)
+                    : '';
                 detailEl.innerHTML = `
                     <div class="detail-panel-head">
                         <div>
@@ -793,7 +947,7 @@
                     <div class="detail-info-grid">
                         <div class="detail-info-cell"><span>Контакт и связь</span><b>${esc(sel.contactName || '—')}</b> · ${esc(sel.telegram || sel.phone || '—')}</div>
                         <div class="detail-info-cell"><span>Бюджет</span><b>${(Number(sel.amount) || 0).toLocaleString('ru-RU')} ₽</b></div>
-                        <div class="detail-info-cell"><span>Источник / Партнёр</span>${sel.referredByPartnerName ? `🤝 <b>${esc(sel.referredByPartnerName)}</b>` : 'Прямой клиент'}</div>
+                        <div class="detail-info-cell"><span>Источник / Партнёр</span>${sel.referredByPartnerName ? `🤝 <b>${esc(sel.referredByPartnerName)}</b>${commStatusHtml}` : 'Прямой клиент'}</div>
                         <div class="detail-info-cell"><span>Канал</span>${esc(sel.channel)}</div>
                     </div>
                     <div class="detail-next-box">
@@ -802,6 +956,7 @@
                             <div style="font-size:0.84rem; font-weight:600; color:var(--text-strong); margin-top:2px;">${esc(sel.nextAction || 'Не задан')} (${esc(formatShortDate(sel.nextDate) || '—')})</div>
                         </div>
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            ${showCommActions && !sel.partnerCommissionPaid ? `<button type="button" class="btn btn-volt btn-sm" onclick="VG_CRM_SALES.markDealCommissionPaid('${esc(sel.id)}')">✓ Выплачено</button>` : ''}
                             <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.openDealModal('${esc(sel.id)}')">Изменить</button>
                             <button type="button" class="btn btn-emerald btn-sm" onclick="VG_CRM_SALES.convertDealToObject('${esc(sel.id)}')">${objBtnLabel}</button>
                         </div>
@@ -914,8 +1069,13 @@
             const refBadge = d.referredByPartnerName
                 ? ` <span class="badge badge-future" title="Пришёл от партнёра">🤝 ${esc(d.referredByPartnerName)}</span>`
                 : '';
+            const partnerObj = d.referredByPartnerId ? (db.partners || []).find(p => p.id === d.referredByPartnerId) : null;
+            const dealComm = (d.referredByPartnerId && d.stage === 'closed') ? computePartnerCommission(d, partnerObj) : 0;
+            const commMini = dealComm > 0
+                ? `<div style="font-size:0.7rem; font-weight:600; color:${d.partnerCommissionPaid ? 'var(--accent-emerald)' : 'var(--warning)'};">${d.partnerCommissionPaid ? '✓ ' : '💸 '}${dealComm.toLocaleString('ru-RU')} ₽</div>`
+                : '';
             const sourceCell = d.referredByPartnerName
-                ? `🤝 ${esc(d.referredByPartnerName)}`
+                ? `🤝 ${esc(d.referredByPartnerName)}${commMini}`
                 : 'Прямой клиент';
             return `
                 <tr>
@@ -944,22 +1104,25 @@
         if (!tbody) return;
 
         const partners = Array.isArray(db.partners) ? db.partners : [];
-        const allDeals = db.deals || [];
         const activeCount = partners.filter(p => (p.status || 'active') === 'active').length;
-        const partnerDeals = allDeals.filter(x => Boolean(x.referredByPartnerId));
-        const partnerRevenue = partnerDeals.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        const totalSummary = computePartnerPayoutSummary(db);
 
         const ePT = document.getElementById('partner-kpi-total');
         const ePA = document.getElementById('partner-kpi-active');
         const ePL = document.getElementById('partner-kpi-leads');
         const ePR = document.getElementById('partner-kpi-revenue');
+        const ePU = document.getElementById('partner-kpi-unpaid');
         if (ePT) ePT.textContent = partners.length;
         if (ePA) ePA.textContent = activeCount;
-        if (ePL) ePL.textContent = partnerDeals.length;
-        if (ePR) ePR.textContent = partnerRevenue.toLocaleString('ru-RU') + ' ₽';
+        if (ePL) ePL.textContent = totalSummary.leadsCount;
+        if (ePR) ePR.textContent = totalSummary.totalRevenue.toLocaleString('ru-RU') + ' ₽';
+        if (ePU) {
+            ePU.textContent = totalSummary.unpaid.toLocaleString('ru-RU') + ' ₽';
+            ePU.style.color = totalSummary.unpaid > 0 ? 'var(--warning)' : 'var(--accent-emerald)';
+        }
 
         if (partners.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:26px; color:var(--text-muted);">Пока нет партнёров. Нажмите «+ Партнёр» — они хранятся только здесь и не попадают в воронку заявок.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:26px; color:var(--text-muted);">Пока нет партнёров. Нажмите «+ Партнёр» — они хранятся только здесь и не попадают в воронку заявок.</td></tr>`;
             return;
         }
 
@@ -971,11 +1134,25 @@
 
         tbody.innerHTML = partners.map(p => {
             const st = STATUS_MAP[p.status] || STATUS_MAP.active;
-            const refDeals = allDeals.filter(x => x.referredByPartnerId === p.id);
-            const refSum = refDeals.reduce((s, x) => s + (Number(x.amount) || 0), 0);
-            const refHtml = refDeals.length > 0
-                ? `<b style="color:var(--text-strong);">${refDeals.length} шт.</b><div style="font-size:0.72rem; color:var(--accent-emerald);">${refSum.toLocaleString('ru-RU')} ₽</div>`
+            const ps = computePartnerPayoutSummary(db, p.id);
+            const refHtml = ps.leadsCount > 0
+                ? `<b style="color:var(--text-strong);">${ps.leadsCount} шт.</b><div style="font-size:0.72rem; color:var(--accent-emerald);">${ps.totalRevenue.toLocaleString('ru-RU')} ₽</div>`
                 : `<span style="color:var(--text-subtle);">0</span>`;
+
+            let payoutHtml = '';
+            if (ps.unpaid > 0) {
+                payoutHtml = `<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <b style="color:var(--warning);">${ps.unpaid.toLocaleString('ru-RU')} ₽</b>
+                    <button type="button" class="btn btn-volt btn-sm" style="padding:2px 7px; font-size:0.68rem;" onclick="VG_CRM_SALES.markPartnerPaid('${esc(p.id)}')">Выплатить</button>
+                </div>` + (ps.paid > 0 ? `<div style="font-size:0.7rem; color:var(--text-subtle);">выплачено ${ps.paid.toLocaleString('ru-RU')} ₽</div>` : '');
+            } else if (ps.paid > 0) {
+                payoutHtml = `<b style="color:var(--accent-emerald);">0 ₽</b><div style="font-size:0.7rem; color:var(--text-subtle);">выплачено ${ps.paid.toLocaleString('ru-RU')} ₽</div>`;
+            } else if (p.commissionModel === 'Обмен 1-к-1') {
+                payoutHtml = `<span style="color:var(--text-subtle); font-size:0.78rem;">Обмен</span>`;
+            } else {
+                payoutHtml = `<span style="color:var(--text-subtle);">0 ₽</span>` + (ps.pendingInWork > 0 ? `<div style="font-size:0.7rem; color:var(--text-subtle);">в работе ~${ps.pendingInWork.toLocaleString('ru-RU')} ₽</div>` : '');
+            }
+
             const contactLine = [p.contactName, p.telegram || p.phone].filter(Boolean).join(' · ') || '—';
             return `
                 <tr>
@@ -986,6 +1163,7 @@
                     <td><span class="badge badge-neutral">${esc(p.segment || 'Кухни')}</span></td>
                     <td style="color:var(--text-muted);">${esc(p.commissionModel || '10% комиссия')}</td>
                     <td>${refHtml}</td>
+                    <td>${payoutHtml}</td>
                     <td><span class="badge ${st.cls}">${st.text}</span></td>
                     <td style="white-space:nowrap; text-align:right;">
                         <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.copyPartnerUtm('${esc(p.id)}')">UTM</button>
@@ -1402,6 +1580,71 @@
         switchView('pipeline');
     }
 
+    function syncDealCommissionBox() {
+        const wrap = document.getElementById('deal-commission-wrap');
+        const partnerSel = document.getElementById('deal-partner-input');
+        const amtInput = document.getElementById('deal-amount-input');
+        const commInput = document.getElementById('deal-commission-input');
+        const hintEl = document.getElementById('deal-commission-hint');
+        if (!wrap || !partnerSel) return;
+
+        const pid = partnerSel.value;
+        if (!pid) {
+            wrap.style.display = 'none';
+            return;
+        }
+        wrap.style.display = 'block';
+        const db = getHostDb();
+        const partner = (db.partners || []).find(p => p.id === pid);
+        const autoAmt = computePartnerCommission({ referredByPartnerId: pid, amount: Number(amtInput?.value) || 0 }, partner);
+        const modelLabel = (partner && partner.commissionModel) ? partner.commissionModel : 'не указана';
+        if (commInput) {
+            commInput.placeholder = `Авто: ${autoAmt.toLocaleString('ru-RU')} ₽ (${modelLabel})`;
+        }
+        if (hintEl) {
+            hintEl.textContent = `Оставьте пустым для авто-расчёта по условиям партнёра: ${autoAmt.toLocaleString('ru-RU')} ₽ (${modelLabel}).`;
+        }
+    }
+
+    function markDealCommissionPaid(dealId) {
+        const db = getHostDb();
+        const deal = (db.deals || []).find(d => d.id === dealId);
+        if (!deal) return;
+        deal.partnerCommissionPaid = true;
+        deal.partnerCommissionPaidDate = todayIso();
+        persistHostDb(db);
+        renderAllSalesViews();
+        showToast('Комиссия отмечена как выплаченная');
+    }
+
+    function markPartnerPaid(partnerId) {
+        const db = getHostDb();
+        const partner = (db.partners || []).find(p => p.id === partnerId);
+        if (!partner) return;
+        const unpaidDeals = (db.deals || []).filter(d =>
+            d.referredByPartnerId === partnerId &&
+            d.stage === 'closed' &&
+            !d.partnerCommissionPaid &&
+            computePartnerCommission(d, partner) > 0
+        );
+        if (unpaidDeals.length === 0) {
+            showToast('Нет комиссий к выплате');
+            return;
+        }
+        const total = unpaidDeals.reduce((s, d) => s + computePartnerCommission(d, partner), 0);
+        if (!confirm(`Отметить выплату ${total.toLocaleString('ru-RU')} ₽ партнёру «${partner.name}»? (${unpaidDeals.length} закр. заявок)`)) {
+            return;
+        }
+        const dt = todayIso();
+        unpaidDeals.forEach(d => {
+            d.partnerCommissionPaid = true;
+            d.partnerCommissionPaidDate = dt;
+        });
+        persistHostDb(db);
+        renderAllSalesViews();
+        showToast(`Выплата ${total.toLocaleString('ru-RU')} ₽ отмечена`);
+    }
+
     function openDealModal(dealId) {
         const db = getHostDb();
         const deal = dealId ? db.deals.find(d => d.id === dealId) : null;
@@ -1426,6 +1669,12 @@
                 partners.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.segment ? ' (' + esc(p.segment) + ')' : ''}</option>`).join('');
             partnerSel.value = deal ? (deal.referredByPartnerId || '') : '';
         }
+
+        const commInp = document.getElementById('deal-commission-input');
+        const commPaidCb = document.getElementById('deal-commission-paid');
+        if (commInp) commInp.value = (deal && deal.partnerCommission !== null && deal.partnerCommission !== undefined) ? deal.partnerCommission : '';
+        if (commPaidCb) commPaidCb.checked = Boolean(deal && deal.partnerCommissionPaid);
+        syncDealCommissionBox();
 
         const linkedObj = deal ? (db.objects || []).find(o => o.sourceDealId === deal.id) : null;
         const syncCb = document.getElementById('deal-sync-object');
@@ -1464,6 +1713,12 @@
         const refPartnerName = partnerObj ? partnerObj.name : '';
         const commissionModel = partnerObj ? (`От партнёра: ${partnerObj.name}`) : 'Прямой клиент';
         const stageVal = document.getElementById('deal-stage-input').value;
+        const rawCommVal = (document.getElementById('deal-commission-input')?.value || '').trim();
+        const partnerCommission = (refPartnerId && rawCommVal !== '' && Number(rawCommVal) >= 0) ? Math.round(Number(rawCommVal)) : null;
+        const partnerCommissionPaid = Boolean(refPartnerId && document.getElementById('deal-commission-paid')?.checked);
+        const partnerCommissionPaidDate = partnerCommissionPaid
+            ? ((existing && existing.partnerCommissionPaidDate) || todayIso())
+            : '';
 
         const payload = {
             id: existing ? existing.id : ('deal_' + Date.now()),
@@ -1481,6 +1736,9 @@
             utmSlug: '',
             referredByPartnerId: refPartnerId,
             referredByPartnerName: refPartnerName,
+            partnerCommission,
+            partnerCommissionPaid,
+            partnerCommissionPaidDate,
             nextAction: document.getElementById('deal-next-action-input').value.trim(),
             nextDate: document.getElementById('deal-next-date-input').value,
             nextDone: existing ? (stageVal === 'closed' ? true : existing.nextDone) : (stageVal === 'closed'),
@@ -1824,17 +2082,20 @@
         };
         document.getElementById('deal-stage-input')?.addEventListener('change', syncAutoHandler);
 
-        // При выборе партнёра в заявке подставляем его сегмент в канал
+        // При выборе партнёра в заявке подставляем его сегмент в канал и обновляем блок комиссии
         document.getElementById('deal-partner-input')?.addEventListener('change', e => {
             const pid = e.target.value;
-            if (!pid) return;
-            const db = getHostDb();
-            const partner = (db.partners || []).find(p => p.id === pid);
-            const chEl = document.getElementById('deal-channel-input');
-            if (partner && chEl && ['Кухни', 'Дизайнеры', 'Потолки/Прорабы'].includes(partner.segment)) {
-                chEl.value = partner.segment;
+            if (pid) {
+                const db = getHostDb();
+                const partner = (db.partners || []).find(p => p.id === pid);
+                const chEl = document.getElementById('deal-channel-input');
+                if (partner && chEl && ['Кухни', 'Дизайнеры', 'Потолки/Прорабы'].includes(partner.segment)) {
+                    chEl.value = partner.segment;
+                }
             }
+            syncDealCommissionBox();
         });
+        document.getElementById('deal-amount-input')?.addEventListener('input', syncDealCommissionBox);
     }
 
     root.VG_CRM_SALES = {
@@ -1844,6 +2105,9 @@
         mergeServerDb,
         computePipelineKpis,
         computeDashboardStats,
+        computePartnerCommission,
+        computePartnerPayoutSummary,
+        parseEstimateDraftToObject,
         buildUtmUrl,
         buildDealsCsv,
         buildChannelsCsv,
@@ -1865,6 +2129,9 @@
         },
         renderAllSalesViews,
         openDealModal,
+        syncDealCommissionBox,
+        markDealCommissionPaid,
+        markPartnerPaid,
         saveDealForm,
         deleteCurrentDeal,
         openPartnerModal,

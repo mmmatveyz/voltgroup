@@ -169,6 +169,25 @@
 
 ## 6. Журнал сессий
 
+### 2026-12-19 — Импорт сметы и генерация документов из объекта CRM + учёт комиссий партнёрам (`crm-sales.js?v=2.3`, `documents.js?v=2.0`)
+
+**Что сделано:**
+1. **`static/js/documents.js`:** добавлен опциональный параметр `override` в `getDocContext`, `generatePDF`, `generateCommercialOffer`, `generateAct`, `generateContract` (при отсутствии `override` поведение на `estimate.html` не меняется).
+2. **`static/js/estimate.js` и `estimate.html`:** добавлены `buildEstimateCrmPayload()`, `sendEstimateToCrm()` (пишет только в локальный `localStorage['VG_CRM_PENDING_ESTIMATE']`, без запросов к серверу) и `syncCrmTransferButton()`. Пункт меню `#btn-send-crm` («Перенести в CRM (Объекты)») скрыт по умолчанию (`display: none`) и показывается только в браузере с активным `VG_CRM_SESSION_TOKEN`. Размер `estimate.html` сохранён в лимите `<= 600` строк.
+3. **`static/js/crm-sales.js` (`v=2.3`):**
+   - Добавлены `computePartnerCommission`, `computePartnerPayoutSummary`, `syncDealCommissionBox`, `markDealCommissionPaid`, `markPartnerPaid`.
+   - Добавлен `parseEstimateDraftToObject` (поддерживает как payload переноса, так и черновики `vg_draft_*` v2 с `isComplex: true`).
+   - Обновлены KPI (5-я ячейка «К выплате») и таблица «Партнёры B2B» (колонка «К выплате» с кнопкой `Выплатить`), карточка выбранной заявки в «Воронке» (кнопка `✓ Выплачено`), колонка «Источник» в «Всех заявках» и экспорт CSV заявок.
+4. **`crm/index.html`:** подключены `money.js` и `documents.js?v=2.0`, повышена версия `crm-sales.js?v=2.3`, добавлены `#partner-kpi-unpaid`, `#deal-commission-wrap`, кнопки `📥 Импорт сметы` и `📄 Документы`, модалки `#modal-import-estimate` и `#modal-object-docs`, автооткрытие импорта по `?import_estimate=1` после авторизации в `completeLogin()`.
+
+**Как проверено:**
+- `node --check static/js/documents.js`, `static/js/estimate.js`, `static/js/crm-sales.js` → `ALL_NODE_CHECKS_OK`, `ESTIMATE_JS_OK`.
+- Целевой Node-тест (`override` в `documents.js`, `computePartnerCommission`, `computePartnerPayoutSummary`, `parseEstimateDraftToObject`, `vm.Script` и DOM-ID в `crm/index.html` и `estimate.html`) → `DOCS_IMPORT_AND_COMMISSIONS_TESTS_OK`.
+- `python tools/check.py` → **74/74 проверок PASS (Ошибок: 0)**, включая `tools/test_doc_totals.js` и `tools/test_doc_smoke.js`.
+
+**Где остановился:** изменения готовы к коммиту и выкладке в `main`.
+**Что осталось:** проверить в браузере на `https://voltgroup-spb.ru/crm/` и `estimate.html` (с `Ctrl+F5`).
+
 ### 2026-12-19 — B2B-партнёры выделены в отдельный справочник вне воронки заявок (`crm-sales.js?v=2.2`)
 
 **Что сделано:**

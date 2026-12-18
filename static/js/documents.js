@@ -35,12 +35,87 @@
     /**
      * Сбор единого контекста для любого документа
      */
-    function getDocContext(defaultPrefix, defaultClient) {
+    function getDocContext(defaultPrefix, defaultClient, override) {
+        const esc = window.escapeHtml || (s => s ? String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;') : '');
+        const hasOverride = Boolean(override && typeof override === 'object' && Array.isArray(override.works));
+
+        const rawContractor = getContractorInfo();
+        const contractor = {};
+        for (const [k, v] of Object.entries(rawContractor)) {
+            contractor[k] = typeof v === 'string' ? esc(v) : v;
+        }
+
+        if (hasOverride) {
+            const year = new Date().getFullYear();
+            const works = override.works.map(w => {
+                const qty = parseFloat(w.qty) || 0;
+                const price = Math.round(parseFloat(w.price) || 0);
+                return {
+                    name: esc((w.name || 'Электромонтажные работы').trim()),
+                    unit: esc((w.unit || 'шт.').trim()),
+                    qty,
+                    price,
+                    sum: Math.round(qty * price),
+                    isComplex: Boolean(w.isComplex)
+                };
+            }).filter(w => w.qty > 0 || w.price > 0);
+
+            const materials = (Array.isArray(override.materials) ? override.materials : []).map(m => {
+                const qty = parseFloat(m.qty) || 0;
+                const price = Math.round(parseFloat(m.price) || 0);
+                return {
+                    name: esc((m.name || 'Материал').trim()),
+                    unit: esc((m.unit || 'шт.').trim()),
+                    qty,
+                    price,
+                    sum: Math.round(qty * price)
+                };
+            }).filter(m => m.qty > 0 || m.price > 0);
+
+            const servicesTotal = works.reduce((s, w) => s + w.sum, 0);
+            const rawDiscount = Math.max(0, Math.round(parseFloat(override.discountAmount) || 0));
+            const discountAmount = Math.min(servicesTotal, rawDiscount);
+            const discountPercent = servicesTotal > 0 ? Math.round((discountAmount / servicesTotal) * 100) : 0;
+            const worksFinal = Math.max(0, servicesTotal - discountAmount);
+            const materialsTotal = materials.reduce((s, m) => s + m.sum, 0);
+            const masterBuys = Boolean(override.masterBuys);
+            const materialsToPay = masterBuys ? materialsTotal : 0;
+            const grandTotal = worksFinal + materialsToPay;
+
+            const clientName = esc((override.clientName || '').trim() || (defaultClient || 'Заказчик'));
+            const clientAddr = esc((override.clientAddr || '').trim() || 'г. Санкт-Петербург');
+            const invoiceNum = esc((override.invoiceNum || '').trim() || (defaultPrefix ? `${defaultPrefix}-${year}` : `Смета-${year}`));
+            const date = override.date
+                ? (/^\d{4}-\d{2}-\d{2}$/.test(String(override.date))
+                    ? new Date(String(override.date) + 'T12:00:00').toLocaleDateString('ru-RU')
+                    : esc(String(override.date)))
+                : new Date().toLocaleDateString('ru-RU');
+
+            return {
+                contractor,
+                totals: {
+                    servicesTotal,
+                    discountAmount,
+                    discountPercent,
+                    worksFinal,
+                    materialsTotal,
+                    materialsToPay,
+                    grandTotal
+                },
+                clientName,
+                clientAddr,
+                invoiceNum,
+                date,
+                masterBuys,
+                works,
+                materials
+            };
+        }
+
         const totals = typeof window.calculateTotals === 'function'
             ? window.calculateTotals()
             : { servicesTotal: 0, discountAmount: 0, discountPercent: 0, worksFinal: 0, materialsTotal: 0, grandTotal: 0 };
 
-        const esc = window.escapeHtml || (s => s ? String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;') : '');
         const clientNameEl = document.getElementById('client-name');
         const clientAddrEl = document.getElementById('client-address');
         const invoiceNumEl = document.getElementById('invoice-number');
@@ -111,12 +186,6 @@
                 });
             }
         });
-
-        const rawContractor = getContractorInfo();
-        const contractor = {};
-        for (const [k, v] of Object.entries(rawContractor)) {
-            contractor[k] = typeof v === 'string' ? esc(v) : v;
-        }
 
         return {
             contractor,
@@ -218,8 +287,8 @@
     /**
      * 1. Генерация Сметы (Печать / PDF)
      */
-    function generatePDF() {
-        const ctx = getDocContext('Смета', 'Заказчик');
+    function generatePDF(override) {
+        const ctx = getDocContext('Смета', 'Заказчик', override);
         if (ctx.totals.grandTotal === 0 && ctx.totals.materialsTotal === 0) {
             alert('Добавьте хотя бы одну позицию');
             return;
@@ -379,8 +448,8 @@
     /**
      * 2. Генерация Коммерческого предложения
      */
-    function generateCommercialOffer() {
-        const ctx = getDocContext('КП', 'Уважаемый Заказчик');
+    function generateCommercialOffer(override) {
+        const ctx = getDocContext('КП', 'Уважаемый Заказчик', override);
         if (ctx.totals.grandTotal === 0 && ctx.totals.materialsTotal === 0) {
             alert('Добавьте хотя бы одну позицию');
             return;
@@ -571,8 +640,8 @@
     /**
      * 3. Генерация Акта сдачи-приёмки работ
      */
-    function generateAct() {
-        const ctx = getDocContext('А', 'Заказчик');
+    function generateAct(override) {
+        const ctx = getDocContext('А', 'Заказчик', override);
         if (ctx.totals.grandTotal === 0 && ctx.totals.materialsTotal === 0) {
             alert('Добавьте хотя бы одну позицию');
             return;
@@ -733,8 +802,8 @@
     /**
      * 4. Генерация Договора подряда со Спецификацией
      */
-    function generateContract() {
-        const ctx = getDocContext('Д', '____________________');
+    function generateContract(override) {
+        const ctx = getDocContext('Д', '____________________', override);
         if (ctx.totals.grandTotal === 0 && ctx.totals.materialsTotal === 0) {
             alert('Смета пуста! Укажите хотя бы одну работу или материал для формирования договора.');
             return;

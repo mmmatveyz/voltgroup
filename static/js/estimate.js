@@ -206,6 +206,7 @@
         updateCategoryOptions();
         updateDraftList();
         calculateTotals();
+        syncCrmTransferButton();
     }
 
     /**
@@ -1218,6 +1219,7 @@
      */
     function toggleDocsMenu(event) {
         if (event) event.stopPropagation();
+        syncCrmTransferButton();
         const menu = document.getElementById('dropdownDocsMenu');
         if (menu) {
             menu.classList.toggle('show');
@@ -1505,6 +1507,114 @@
         }
     }
 
+    /**
+     * Показывает кнопку «Перенести в CRM (Объекты)» только в браузере,
+     * где уже есть активный токен сессии мастера (VG_CRM_SESSION_TOKEN).
+     */
+    function syncCrmTransferButton() {
+        const btn = document.getElementById('btn-send-crm');
+        if (!btn) return;
+        let hasSession = false;
+        try {
+            hasSession = Boolean(localStorage.getItem('VG_CRM_SESSION_TOKEN'));
+        } catch (_) {
+            hasSession = false;
+        }
+        btn.style.display = hasSession ? 'flex' : 'none';
+    }
+
+    /**
+     * Сбор текущей сметы в формат переноса в VoltGroup CRM («Объекты и смены»)
+     */
+    function buildEstimateCrmPayload() {
+        const totals = calculateTotals();
+        const works = [];
+
+        if (Array.isArray(window.allServices) && window.servicesState) {
+            window.allServices.forEach((s, idx) => {
+                const st = window.servicesState[idx];
+                if (st && st.qty > 0 && s) {
+                    const price = st.isComplex ? Math.round((Number(s.price) || 0) * 1.2) : Math.round(Number(s.price) || 0);
+                    works.push({
+                        name: (s.name || 'Работа').trim(),
+                        unit: (s.unit || 'шт.').trim(),
+                        price,
+                        qty: Number(st.qty) || 0,
+                        isComplex: Boolean(st.isComplex)
+                    });
+                }
+            });
+        }
+
+        document.querySelectorAll('.custom-work-row').forEach(row => {
+            const qty = parseFloat(row.querySelector('.custom-qty-input')?.value) || 0;
+            if (qty <= 0) return;
+            const basePrice = parseFloat(row.querySelector('.mat-price')?.value) || 0;
+            const isComplex = Boolean(row.querySelector('.custom-complex')?.checked);
+            const price = Math.round(isComplex ? basePrice * 1.2 : basePrice);
+            works.push({
+                name: (row.querySelector('.name-input')?.value || 'Доп. работа').trim(),
+                unit: (row.querySelector('.mat-unit')?.value || 'шт.').trim(),
+                price,
+                qty,
+                isComplex
+            });
+        });
+
+        const materials = [];
+        document.querySelectorAll('#materials-body tr').forEach(row => {
+            const qty = parseFloat(row.querySelector('.mat-qty')?.value) || 0;
+            const price = Math.round(parseFloat(row.querySelector('.mat-price')?.value) || 0);
+            if (qty > 0 || price > 0) {
+                materials.push({
+                    name: (row.querySelector('.mat-name')?.value || 'Материал').trim(),
+                    unit: (row.querySelector('.mat-unit')?.value || 'шт.').trim(),
+                    price,
+                    qty
+                });
+            }
+        });
+
+        return {
+            version: 1,
+            createdAt: new Date().toISOString(),
+            clientName: (document.getElementById('client-name')?.value || '').trim(),
+            clientPhone: (document.getElementById('client-phone')?.value || '').trim(),
+            clientAddress: (document.getElementById('client-address')?.value || '').trim(),
+            invoiceNum: (document.getElementById('invoice-number')?.value || '').trim(),
+            date: document.getElementById('estimate-date')?.value || '',
+            masterBuys: Boolean(document.getElementById('master-buys-materials')?.checked),
+            discount: totals.discountAmount || 0,
+            totals,
+            works,
+            materials
+        };
+    }
+
+    /**
+     * Перенос рассчитанной сметы в веб-CRM (через localStorage на том же домене)
+     */
+    function sendEstimateToCrm() {
+        const payload = buildEstimateCrmPayload();
+        if (payload.works.length === 0) {
+            showToast('Сначала выберите хотя бы одну позицию работ в смете');
+            return false;
+        }
+        try {
+            localStorage.setItem('VG_CRM_PENDING_ESTIMATE', JSON.stringify(payload));
+        } catch (e) {
+            showToast('Не удалось сохранить смету в браузере');
+            return false;
+        }
+        showToast('Смета подготовлена — открываем CRM...');
+        const crmUrl = './crm/index.html?import_estimate=1';
+        const win = typeof window.open === 'function' ? window.open(crmUrl, '_blank') : null;
+        if (!win && window.location) {
+            window.location.href = crmUrl;
+        }
+        return true;
+    }
+
     // Экспорт в глобальную область видимости
     window.escapeHtml = escapeHtml;
     window.csvCell = csvCell;
@@ -1538,6 +1648,9 @@
     window.sendEstimateToMaster = sendEstimateToMaster;
     window.toggleDocsMenu = toggleDocsMenu;
     window.exportToExcel = exportToExcel;
+    window.buildEstimateCrmPayload = buildEstimateCrmPayload;
+    window.sendEstimateToCrm = sendEstimateToCrm;
+    window.syncCrmTransferButton = syncCrmTransferButton;
     window.applyApartmentPreset = applyApartmentPreset;
     window.applyCurrentApartmentPreset = applyCurrentApartmentPreset;
     window.updatePresetButtonsArea = updatePresetButtonsArea;

@@ -20,10 +20,12 @@
     <!-- Стили CRM v2.0 (Kestrel / Linear dark-slate) -->
     <link rel="stylesheet" href="../static/css/crm-app.css?v=2.0">
 
-    <!-- Telegram WebApp SDK + Конфигурация API + Модуль продаж -->
+    <!-- Telegram WebApp SDK + Конфигурация API + Сумма прописью + Документы + Модуль продаж -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="../static/js/config.js"></script>
-    <script src="../static/js/crm-sales.js?v=2.2"></script>
+    <script src="../static/js/money.js"></script>
+    <script src="../static/js/documents.js?v=2.0"></script>
+    <script src="../static/js/crm-sales.js?v=2.3"></script>
 </head>
 <body>
 
@@ -376,6 +378,8 @@
                                 <div class="obj-actions-bar">
                                     <button type="button" class="btn btn-primary btn-sm" onclick="openAddTaskModal()">+ Задача</button>
                                     <button type="button" class="btn btn-volt btn-sm" onclick="openPaymentModal()">+ Оплата</button>
+                                    <button type="button" class="btn btn-outline btn-sm" onclick="openImportEstimateModal()">📥 Импорт сметы</button>
+                                    <button type="button" id="btn-object-docs" class="btn btn-outline btn-sm" onclick="openObjectDocsModal()">📄 Документы</button>
                                     <button type="button" id="btn-edit-object" class="btn btn-outline btn-sm" onclick="openEditObjectModal()">✏️ Редактировать</button>
                                     <button type="button" id="btn-object-deal-link" class="btn btn-outline btn-sm" onclick="openOrLinkObjectDeal()">🔗 В Воронке</button>
                                     <button type="button" id="btn-copy-client-link" class="btn btn-outline btn-sm" onclick="copyClientCabinetLink()">🔗 Ссылка заказчику</button>
@@ -490,7 +494,7 @@
 
                 <!-- 5. ПАРТНЁРЫ B2B -->
                 <section id="view-contacts" class="crm-view">
-                    <div class="kestrel-kpi-strip cols-4" style="margin-bottom: 14px;">
+                    <div class="kestrel-kpi-strip cols-5" style="margin-bottom: 14px;">
                         <div class="kestrel-kpi-cell">
                             <div class="kestrel-kpi-label">Всего партнёров</div>
                             <div class="kestrel-kpi-val" id="partner-kpi-total">0</div>
@@ -506,6 +510,10 @@
                         <div class="kestrel-kpi-cell">
                             <div class="kestrel-kpi-label">Выручка от партнёров</div>
                             <div class="kestrel-kpi-val" id="partner-kpi-revenue">0 ₽</div>
+                        </div>
+                        <div class="kestrel-kpi-cell">
+                            <div class="kestrel-kpi-label">К выплате</div>
+                            <div class="kestrel-kpi-val" id="partner-kpi-unpaid" style="color: var(--accent-emerald);">0 ₽</div>
                         </div>
                     </div>
 
@@ -525,6 +533,7 @@
                                         <th>Сегмент</th>
                                         <th>Условия</th>
                                         <th>Привёл заявок</th>
+                                        <th>К выплате</th>
                                         <th>Статус</th>
                                         <th></th>
                                     </tr>
@@ -674,6 +683,22 @@
                 <select id="deal-partner-input" class="form-select">
                     <option value="">Прямой клиент (без партнёра)</option>
                 </select>
+            </div>
+
+            <div id="deal-commission-wrap" style="display: none; margin-bottom: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--bg-surface);">
+                <div class="form-grid-2" style="align-items: center;">
+                    <div>
+                        <label class="form-label" for="deal-commission-input">Комиссия партнёру, ₽ (пусто = авто):</label>
+                        <input type="number" id="deal-commission-input" class="form-input" min="0" placeholder="Авто-расчёт">
+                    </div>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.84rem; font-weight: 600; color: var(--text-strong); margin-top: 16px;">
+                        <input type="checkbox" id="deal-commission-paid">
+                        <span>Комиссия партнёру выплачена</span>
+                    </label>
+                </div>
+                <div id="deal-commission-hint" style="font-size: 0.72rem; color: var(--text-muted); margin-top: 5px;">
+                    Оставьте поле пустым — сумма посчитается автоматически по условиям партнёра.
+                </div>
             </div>
 
             <div class="form-grid-2" style="margin-bottom: 10px;">
@@ -867,6 +892,91 @@
         </div>
     </div>
 
+        <!-- МОДАЛЬНОЕ ОКНО: ИМПОРТ СМЕТЫ ИЗ КАЛЬКУЛЯТОРА -->
+    <div class="modal" id="modal-import-estimate">
+        <div class="modal-sheet">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <h3 style="font-family: var(--font-heading); font-size: 1.05rem; color: var(--text-strong);">📥 Импорт сметы из калькулятора</h3>
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-import-estimate')">✕</button>
+            </div>
+
+            <div style="margin-bottom: 10px;">
+                <label class="form-label" for="import-est-select">Сохранённая смета или черновик в браузере:</label>
+                <select id="import-est-select" class="form-select" onchange="onImportEstimateSourceChange()"></select>
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label class="form-label" for="import-est-file">Или загрузите JSON-файл сметы из estimate.html:</label>
+                <input type="file" id="import-est-file" class="form-input" accept=".json,application/json" onchange="onImportEstimateFileSelected(event)">
+            </div>
+
+            <div id="import-est-preview" style="margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--bg-surface); font-size: 0.8rem; color: var(--text-muted);">
+                Выберите смету из списка или загрузите JSON-файл.
+            </div>
+
+            <div class="form-grid-2" style="margin-bottom: 12px;">
+                <div>
+                    <label class="form-label" for="import-est-mode">Куда импортировать:</label>
+                    <select id="import-est-mode" class="form-select" onchange="toggleImportSyncDealVisibility()">
+                        <option value="new">Создать новый объект</option>
+                        <option value="append">Добавить позиции в текущий объект</option>
+                    </select>
+                </div>
+                <label id="import-est-sync-wrap" style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--text-strong); margin-top: 16px;">
+                    <input type="checkbox" id="import-est-sync-deal" checked>
+                    <span>Также создать заявку в Воронке</span>
+                </label>
+            </div>
+
+            <button type="button" class="btn btn-primary" style="width: 100%; padding: 11px;" onclick="confirmImportEstimate()">Импортировать в CRM</button>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ГЕНЕРАЦИЯ ДОКУМЕНТОВ ИЗ ОБЪЕКТА -->
+    <div class="modal" id="modal-object-docs">
+        <div class="modal-sheet">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <h3 style="font-family: var(--font-heading); font-size: 1.05rem; color: var(--text-strong);">📄 Документы по объекту</h3>
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-object-docs')">✕</button>
+            </div>
+
+            <div class="form-grid-2" style="margin-bottom: 10px;">
+                <div>
+                    <label class="form-label" for="doc-client-name">Заказчик (ФИО):</label>
+                    <input type="text" id="doc-client-name" class="form-input" placeholder="Иванов Иван Иванович">
+                </div>
+                <div>
+                    <label class="form-label" for="doc-invoice-num">Номер документа:</label>
+                    <input type="text" id="doc-invoice-num" class="form-input" placeholder="VG-001">
+                </div>
+            </div>
+
+            <div style="margin-bottom: 10px;">
+                <label class="form-label" for="doc-client-addr">Адрес объекта:</label>
+                <input type="text" id="doc-client-addr" class="form-input" placeholder="Мурино, ЖК Авиатор, кв. 42">
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label class="form-label" for="doc-basis-select">База расчёта:</label>
+                <select id="doc-basis-select" class="form-select" onchange="updateObjectDocsSummary()">
+                    <option value="plan">По плану сметы</option>
+                    <option value="done">По выполненному объёму</option>
+                </select>
+            </div>
+
+            <div id="doc-summary-hint" style="margin-bottom: 14px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--bg-surface); font-size: 0.8rem; color: var(--text-muted);">
+                —
+            </div>
+
+            <div class="form-grid-2" style="gap: 8px;">
+                <button type="button" class="btn btn-primary" style="padding: 11px;" onclick="generateObjectDoc('contract')">Договор подряда (ГК РФ)</button>
+                <button type="button" class="btn btn-emerald" style="padding: 11px;" onclick="generateObjectDoc('act')">Акт сдачи-приёмки</button>
+                <button type="button" class="btn btn-outline" style="padding: 11px;" onclick="generateObjectDoc('offer')">Коммерческое предложение</button>
+                <button type="button" class="btn btn-outline" style="padding: 11px;" onclick="generateObjectDoc('pdf')">Смета (PDF)</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal" id="modal-new-object">
         <div class="modal-sheet">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
@@ -1019,7 +1129,17 @@
             await loadCatalog();
             await syncWithServer();
             initApp();
-            if (window.VG_CRM_SALES) {
+            const params = new URLSearchParams(window.location.search || '');
+            const hasPending = Boolean(localStorage.getItem('VG_CRM_PENDING_ESTIMATE'));
+            if (params.get('import_estimate') === '1' && hasPending) {
+                if (window.VG_CRM_SALES) {
+                    window.VG_CRM_SALES.switchView('objects');
+                }
+                openImportEstimateModal('pending');
+                try {
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                } catch (_) {}
+            } else if (window.VG_CRM_SALES) {
                 window.VG_CRM_SALES.switchView('dashboard');
             }
         }
@@ -1404,6 +1524,7 @@
             const linkBtn = document.getElementById('btn-copy-client-link');
             const editBtn = document.getElementById('btn-edit-object');
             const dealLinkBtn = document.getElementById('btn-object-deal-link');
+            const docsBtn = document.getElementById('btn-object-docs');
             const pFill = document.getElementById('obj-progress-bar-fill');
             if (!obj) {
                 document.getElementById('current-obj-title').textContent = 'Нет выбранного объекта';
@@ -1423,6 +1544,7 @@
                 if (linkBtn) linkBtn.style.display = 'none';
                 if (editBtn) editBtn.style.display = 'none';
                 if (dealLinkBtn) dealLinkBtn.style.display = 'none';
+                if (docsBtn) docsBtn.style.display = 'none';
                 tasksList.innerHTML = '';
                 placeholder.style.display = 'block';
                 renderObjectsRail(db);
@@ -1431,6 +1553,7 @@
             if (deleteBtn) deleteBtn.style.display = 'inline-flex';
             if (linkBtn) linkBtn.style.display = 'inline-flex';
             if (editBtn) editBtn.style.display = 'inline-flex';
+            if (docsBtn) docsBtn.style.display = 'inline-flex';
             if (dealLinkBtn) {
                 const hasLinkedDeal = Boolean(obj.sourceDealId && (db.deals || []).find(d => d.id === obj.sourceDealId));
                 dealLinkBtn.style.display = 'inline-flex';
@@ -1910,6 +2033,297 @@
             } else {
                 prompt('Скопируйте ссылку для заказчика:', url);
             }
+        }
+
+        let pendingUploadedEstimate = null;
+
+        function getEstimateSourcesList() {
+            const items = [];
+            try {
+                const pendingRaw = localStorage.getItem('VG_CRM_PENDING_ESTIMATE');
+                if (pendingRaw) {
+                    const parsed = JSON.parse(pendingRaw);
+                    items.push({
+                        key: 'pending',
+                        label: `Перенесённая смета (${parsed.clientAddress || parsed.invoiceNum || 'из estimate.html'})`,
+                        raw: parsed
+                    });
+                }
+            } catch (_) {}
+            try {
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && k.startsWith('vg_draft_')) {
+                        const raw = localStorage.getItem(k);
+                        if (!raw) continue;
+                        const name = k.slice('vg_draft_'.length);
+                        items.push({
+                            key: 'draft:' + name,
+                            label: `Черновик: ${name}`,
+                            raw: JSON.parse(raw)
+                        });
+                    }
+                }
+            } catch (_) {}
+            return items;
+        }
+
+        function getSelectedEstimateParsed() {
+            const sel = document.getElementById('import-est-select');
+            const val = sel ? sel.value : '';
+            let raw = null;
+            if (val === 'file') {
+                raw = pendingUploadedEstimate;
+            } else {
+                const match = getEstimateSourcesList().find(x => x.key === val);
+                raw = match ? match.raw : null;
+            }
+            if (!raw || !window.VG_CRM_SALES || typeof window.VG_CRM_SALES.parseEstimateDraftToObject !== 'function') {
+                return null;
+            }
+            return window.VG_CRM_SALES.parseEstimateDraftToObject(raw);
+        }
+
+        function renderImportEstimatePreview() {
+            const box = document.getElementById('import-est-preview');
+            if (!box) return;
+            const parsed = getSelectedEstimateParsed();
+            if (!parsed) {
+                box.innerHTML = 'Выберите смету из списка или загрузите JSON-файл, экспортированный из калькулятора.';
+                return;
+            }
+            const worksTotal = parsed.tasks.reduce((s, t) => s + t.price * t.plan, 0);
+            const matCount = Array.isArray(parsed.materials) ? parsed.materials.length : 0;
+            box.innerHTML = `
+                <div style="color:var(--text-strong); font-weight:600; margin-bottom:4px;">${escapeHtml(parsed.name)}</div>
+                <div>${parsed.client ? `Заказчик: <b>${escapeHtml(parsed.client)}</b> · ` : ''}Позиций работ: <b>${parsed.tasks.length}</b>${matCount > 0 ? ` · Материалов: <b>${matCount}</b>` : ''}</div>
+                <div style="margin-top:4px;">Сумма работ: <b>${worksTotal.toLocaleString('ru-RU')} ₽</b>${parsed.discountAmount > 0 ? ` · Скидка: -${parsed.discountAmount.toLocaleString('ru-RU')} ₽` : ''} · Итого: <b style="color:var(--accent-emerald);">${parsed.totalSum.toLocaleString('ru-RU')} ₽</b></div>
+            `;
+        }
+
+        function toggleImportSyncDealVisibility() {
+            const mode = document.getElementById('import-est-mode')?.value || 'new';
+            const wrap = document.getElementById('import-est-sync-wrap');
+            if (wrap) wrap.style.display = mode === 'new' ? 'flex' : 'none';
+        }
+
+        function onImportEstimateSourceChange() {
+            renderImportEstimatePreview();
+        }
+
+        function onImportEstimateFileSelected(event) {
+            const file = event && event.target && event.target.files ? event.target.files[0] : null;
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    pendingUploadedEstimate = JSON.parse(String(reader.result || '{}'));
+                    const sel = document.getElementById('import-est-select');
+                    if (sel) {
+                        let opt = sel.querySelector('option[value="file"]');
+                        if (!opt) {
+                            opt = document.createElement('option');
+                            opt.value = 'file';
+                            sel.prepend(opt);
+                        }
+                        opt.textContent = `Файл: ${file.name}`;
+                        sel.value = 'file';
+                    }
+                    renderImportEstimatePreview();
+                } catch (e) {
+                    pendingUploadedEstimate = null;
+                    alert('Не удалось прочитать JSON-файл сметы');
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+        }
+
+        function openImportEstimateModal(preferKey) {
+            pendingUploadedEstimate = null;
+            const fileInp = document.getElementById('import-est-file');
+            if (fileInp) fileInp.value = '';
+
+            const sel = document.getElementById('import-est-select');
+            const sources = getEstimateSourcesList();
+            if (sel) {
+                if (sources.length === 0) {
+                    sel.innerHTML = `<option value="">Нет сохранённых смет в этом браузере</option>`;
+                } else {
+                    sel.innerHTML = sources.map(x => `<option value="${escapeHtml(x.key)}">${escapeHtml(x.label)}</option>`).join('');
+                    if (preferKey && sources.some(x => x.key === preferKey)) {
+                        sel.value = preferKey;
+                    }
+                }
+            }
+
+            const modeSel = document.getElementById('import-est-mode');
+            if (modeSel) {
+                const appendOpt = modeSel.querySelector('option[value="append"]');
+                if (appendOpt) appendOpt.disabled = !currentObjId;
+                modeSel.value = 'new';
+            }
+            toggleImportSyncDealVisibility();
+            renderImportEstimatePreview();
+            document.getElementById('modal-import-estimate').classList.add('active');
+        }
+
+        function confirmImportEstimate() {
+            const parsed = getSelectedEstimateParsed();
+            if (!parsed || !parsed.tasks || parsed.tasks.length === 0) {
+                alert('В выбранной смете нет позиций работ для импорта');
+                return;
+            }
+            const mode = document.getElementById('import-est-mode')?.value || 'new';
+            const syncDeal = Boolean(document.getElementById('import-est-sync-deal')?.checked);
+            const db = getDb();
+            let targetObj = null;
+
+            if (mode === 'append' && currentObjId) {
+                targetObj = db.objects.find(o => o.id === currentObjId);
+                if (!targetObj) {
+                    alert('Текущий объект не найден');
+                    return;
+                }
+                if (!Array.isArray(targetObj.tasks)) targetObj.tasks = [];
+                parsed.tasks.forEach(t => targetObj.tasks.push(t));
+                if (Array.isArray(parsed.materials) && parsed.materials.length > 0) {
+                    targetObj.materials = (Array.isArray(targetObj.materials) ? targetObj.materials : []).concat(parsed.materials);
+                }
+                if (parsed.discountAmount > 0) {
+                    targetObj.discountAmount = (Number(targetObj.discountAmount) || 0) + parsed.discountAmount;
+                }
+            } else {
+                targetObj = {
+                    id: 'obj_' + Date.now(),
+                    name: parsed.name,
+                    client: parsed.client,
+                    phone: parsed.phone,
+                    stage: 'Завоз материалов',
+                    totalSum: parsed.totalSum,
+                    discountAmount: parsed.discountAmount || 0,
+                    masterBuys: Boolean(parsed.masterBuys),
+                    materials: parsed.materials || [],
+                    progress: 0,
+                    tasks: parsed.tasks,
+                    payments: [],
+                    isDemo: false
+                };
+                db.objects.unshift(targetObj);
+                db.crmMeta = Object.assign({}, db.crmMeta, { objectsCleared: false });
+                if (syncDeal && window.VG_CRM_SALES && typeof window.VG_CRM_SALES.syncDealFromObject === 'function') {
+                    window.VG_CRM_SALES.syncDealFromObject(db, targetObj, 'Сайт');
+                }
+            }
+
+            const selVal = document.getElementById('import-est-select')?.value;
+            if (selVal === 'pending') {
+                localStorage.removeItem('VG_CRM_PENDING_ESTIMATE');
+            }
+
+            saveDb(db);
+            closeModal('modal-import-estimate');
+            currentObjId = targetObj.id;
+            initApp();
+            if (window.VG_CRM_SALES) {
+                window.VG_CRM_SALES.switchView('objects');
+                window.VG_CRM_SALES.showToast(mode === 'append'
+                    ? `Добавлено позиций: ${parsed.tasks.length}`
+                    : `Объект создан из сметы (${parsed.tasks.length} поз.)`);
+            }
+        }
+
+        function buildObjectDocOverride() {
+            const db = getDb();
+            const obj = db.objects.find(o => o.id === currentObjId);
+            if (!obj) return null;
+
+            const basis = document.getElementById('doc-basis-select')?.value || 'plan';
+            const clientName = (document.getElementById('doc-client-name')?.value || obj.client || '').trim();
+            const clientAddr = (document.getElementById('doc-client-addr')?.value || obj.name || '').trim();
+            const invoiceNum = (document.getElementById('doc-invoice-num')?.value || `VG-${obj.id}`).trim();
+
+            const rawTasks = Array.isArray(obj.tasks) ? obj.tasks : [];
+            let works = [];
+            if (rawTasks.length > 0) {
+                works = rawTasks.map(t => {
+                    const qty = basis === 'done' ? (Number(t.done) || 0) : (Number(t.plan) || 0);
+                    return {
+                        name: t.name || 'Работа',
+                        unit: t.unit || 'шт.',
+                        qty,
+                        price: Number(t.price) || 0,
+                        isComplex: false
+                    };
+                }).filter(w => w.qty > 0);
+            }
+            if (works.length === 0 && rawTasks.length === 0 && (Number(obj.totalSum) || 0) > 0) {
+                works = [{
+                    name: 'Электромонтажные работы по объекту',
+                    unit: 'компл.',
+                    qty: 1,
+                    price: Number(obj.totalSum) || 0,
+                    isComplex: false
+                }];
+            }
+
+            const materials = Array.isArray(obj.materials) ? obj.materials : [];
+            const discountAmount = Number(obj.discountAmount) || 0;
+            const masterBuys = Boolean(obj.masterBuys);
+
+            return {
+                clientName,
+                clientAddr,
+                invoiceNum,
+                date: new Date().toISOString().slice(0, 10),
+                masterBuys,
+                discountAmount,
+                works,
+                materials
+            };
+        }
+
+        function updateObjectDocsSummary() {
+            const box = document.getElementById('doc-summary-hint');
+            if (!box) return;
+            const override = buildObjectDocOverride();
+            if (!override) {
+                box.textContent = 'Объект не выбран';
+                return;
+            }
+            const worksSum = override.works.reduce((s, w) => s + Math.round(w.qty * w.price), 0);
+            const worksFinal = Math.max(0, worksSum - Math.min(worksSum, override.discountAmount || 0));
+            const matSum = override.materials.reduce((s, m) => s + Math.round((Number(m.qty) || 0) * (Number(m.price) || 0)), 0);
+            const grand = worksFinal + (override.masterBuys ? matSum : 0);
+            if (override.works.length === 0) {
+                box.innerHTML = `<span style="color:var(--warning);">По выбранной базе нет позиций с объёмом &gt; 0. Выберите «По плану сметы» или отметьте выполненный объём.</span>`;
+                return;
+            }
+            box.innerHTML = `Позиций работ: <b>${override.works.length}</b> · Работы: <b>${worksFinal.toLocaleString('ru-RU')} ₽</b>${override.masterBuys && matSum > 0 ? ` · Материалы: <b>${matSum.toLocaleString('ru-RU')} ₽</b>` : ''} · Итого в документе: <b style="color:var(--accent-emerald);">${grand.toLocaleString('ru-RU')} ₽</b>`;
+        }
+
+        function openObjectDocsModal() {
+            const db = getDb();
+            const obj = db.objects.find(o => o.id === currentObjId);
+            if (!obj) return;
+            document.getElementById('doc-client-name').value = obj.client || '';
+            document.getElementById('doc-client-addr').value = obj.name || '';
+            document.getElementById('doc-invoice-num').value = `VG-${String(obj.id).replace(/^obj_/, '').slice(-6)}`;
+            document.getElementById('doc-basis-select').value = 'plan';
+            updateObjectDocsSummary();
+            document.getElementById('modal-object-docs').classList.add('active');
+        }
+
+        function generateObjectDoc(kind) {
+            const override = buildObjectDocOverride();
+            if (!override || override.works.length === 0) {
+                alert('Нет позиций с объёмом больше 0 для формирования документа');
+                return;
+            }
+            if (kind === 'contract' && typeof window.generateContract === 'function') window.generateContract(override);
+            else if (kind === 'act' && typeof window.generateAct === 'function') window.generateAct(override);
+            else if (kind === 'offer' && typeof window.generateCommercialOffer === 'function') window.generateCommercialOffer(override);
+            else if (kind === 'pdf' && typeof window.generatePDF === 'function') window.generatePDF(override);
+            else alert('Модуль генерации документов ещё не загружен');
         }
 
         function openAddTaskModal() { document.getElementById('modal-add-task').classList.add('active'); }
