@@ -23,7 +23,7 @@
     <!-- Telegram WebApp SDK + Конфигурация API + Модуль продаж -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="../static/js/config.js"></script>
-    <script src="../static/js/crm-sales.js?v=2.0"></script>
+    <script src="../static/js/crm-sales.js?v=2.1"></script>
 </head>
 <body>
 
@@ -166,7 +166,7 @@
                     </div>
                 </div>
                 <div class="header-actions">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="VG_CRM_SALES.openDealModal()">+ <span class="btn-text-hide-sm">Заявка</span></button>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="VG_CRM_SALES.openDealModal(null, 'B2C')">+ <span class="btn-text-hide-sm">Заявка</span></button>
                     <button type="button" class="btn btn-outline btn-sm" onclick="openNewObjectModal()">+ <span class="btn-text-hide-sm">Объект</span></button>
                     <button type="button" class="icon-btn" title="Обновить данные с сервера" onclick="syncWithServer().then(() => { initApp(); if(window.VG_CRM_SALES) VG_CRM_SALES.showToast('Данные обновлены'); })">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
@@ -515,7 +515,7 @@
                                 <div class="chart-title">B2B-партнёры (Кухни, Дизайнеры, Потолки, Прорабы)</div>
                                 <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">Цель: 2–4 активных Green-партнёра под лимит 3 комплексных объекта в месяц</div>
                             </div>
-                            <button type="button" class="btn btn-primary btn-sm" onclick="VG_CRM_SALES.openDealModal()">+ Партнёр</button>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="VG_CRM_SALES.openDealModal(null, 'B2B')">+ Партнёр</button>
                         </div>
                         <div class="table-wrap">
                             <table class="crm-table">
@@ -525,6 +525,7 @@
                                         <th>Сегмент</th>
                                         <th>Условия</th>
                                         <th>MEDDPICC</th>
+                                        <th>Привёл заявок</th>
                                         <th>Здоровье</th>
                                         <th></th>
                                     </tr>
@@ -643,9 +644,9 @@
                 <div>
                     <label class="form-label">Тип / Канал:</label>
                     <div style="display: flex; gap: 6px;">
-                        <select id="deal-type-input" class="form-select" style="width: 42%;">
-                            <option value="B2B">B2B</option>
+                        <select id="deal-type-input" class="form-select" style="width: 42%;" onchange="VG_CRM_SALES.syncDealModalFields()">
                             <option value="B2C">B2C</option>
+                            <option value="B2B">B2B</option>
                         </select>
                         <select id="deal-channel-input" class="form-select" style="width: 58%;">
                             <option value="Кухни">Кухни</option>
@@ -675,26 +676,40 @@
                 </div>
             </div>
 
-            <div class="form-grid-2" style="margin-bottom: 10px;">
-                <div>
-                    <label class="form-label">Модель партнёрства:</label>
-                    <select id="deal-model-input" class="form-select">
-                        <option value="10% комиссия">10% комиссия</option>
-                        <option value="Обмен 1-к-1">Обмен 1-к-1</option>
-                        <option value="Бонус -3000">Бонус -3000</option>
-                        <option value="Прямой клиент">Прямой клиент</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="form-label">MEDDPICC (0–40) / Здоровье:</label>
-                    <div style="display: flex; gap: 6px;">
-                        <input type="number" id="deal-meddpicc-input" class="form-input" min="0" max="40" value="28" style="width: 45%;">
-                        <select id="deal-health-input" class="form-select" style="width: 55%;">
-                            <option value="green">Green</option>
-                            <option value="yellow">Yellow</option>
-                            <option value="red">Red</option>
+            <div id="deal-b2c-partner-wrap" style="margin-bottom: 10px;">
+                <label class="form-label" for="deal-partner-input">От какого партнёра пришёл клиент?</label>
+                <select id="deal-partner-input" class="form-select">
+                    <option value="">Прямой клиент (без партнёра)</option>
+                </select>
+            </div>
+
+            <div id="deal-b2b-fields" style="display: none;">
+                <div class="form-grid-2" style="margin-bottom: 10px;">
+                    <div>
+                        <label class="form-label">Модель партнёрства:</label>
+                        <select id="deal-model-input" class="form-select">
+                            <option value="10% комиссия">10% комиссия</option>
+                            <option value="Обмен 1-к-1">Обмен 1-к-1</option>
+                            <option value="Бонус -3000">Бонус -3000</option>
+                            <option value="Прямой клиент">Прямой клиент</option>
                         </select>
                     </div>
+                    <div>
+                        <label class="form-label">MEDDPICC (0–40) / Здоровье:</label>
+                        <div style="display: flex; gap: 6px;">
+                            <input type="number" id="deal-meddpicc-input" class="form-input" min="0" max="40" value="28" style="width: 45%;">
+                            <select id="deal-health-input" class="form-select" style="width: 55%;">
+                                <option value="green">Green</option>
+                                <option value="yellow">Yellow</option>
+                                <option value="red">Red</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 10px;">
+                    <label class="form-label">UTM Slug (utm_source для партнёра):</label>
+                    <input type="text" id="deal-utm-input" class="form-input" placeholder="p_kuhni_01">
                 </div>
             </div>
 
@@ -707,11 +722,6 @@
                     <label class="form-label">Дата следующего контакта:</label>
                     <input type="date" id="deal-next-date-input" class="form-input">
                 </div>
-            </div>
-
-            <div style="margin-bottom: 10px;">
-                <label class="form-label">UTM Slug (utm_source для партнёра):</label>
-                <input type="text" id="deal-utm-input" class="form-input" placeholder="p_kuhni_01">
             </div>
 
             <div style="margin-bottom: 14px;">
@@ -731,7 +741,7 @@
 
             <div style="display: flex; gap: 8px;">
                 <button type="button" id="deal-delete-btn" class="btn btn-danger" onclick="VG_CRM_SALES.deleteCurrentDeal()" style="display: none;">Удалить</button>
-                <button type="button" class="btn btn-emerald" style="flex: 1; padding: 11px;" onclick="VG_CRM_SALES.saveDealForm()">Сохранить заявку</button>
+                <button type="button" id="deal-submit-btn" class="btn btn-emerald" style="flex: 1; padding: 11px;" onclick="VG_CRM_SALES.saveDealForm()">Сохранить заявку</button>
             </div>
         </div>
     </div>

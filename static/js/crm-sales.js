@@ -647,6 +647,7 @@
                         const due = getDueBadge(d);
                         const isSel = d.id === state.selectedDealId;
                         const hasObj = allObjects.some(o => o.sourceDealId === d.id);
+                        const refPartner = d.type === 'B2C' && d.referredByPartnerName ? d.referredByPartnerName : '';
                         return `
                             <div class="deal-card ${isSel ? 'selected' : ''}" draggable="true" data-deal-id="${esc(d.id)}">
                                 <div class="deal-card-title">${esc(d.title)}</div>
@@ -656,9 +657,9 @@
                                     <span class="deal-amount">${(Number(d.amount) || 0).toLocaleString('ru-RU')} ₽</span>
                                 </div>
                                 <div class="deal-card-foot">
-                                    <div style="display:flex; align-items:center; gap:6px;">
+                                    <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; min-width:0;">
                                         <span class="avatar-initials" title="${esc(d.contactName)}">${esc(getInitials(d.contactName, d.title))}</span>
-                                        ${hasObj ? `<span class="badge badge-done" style="padding:1px 6px; font-size:0.65rem;">🔗 Объект</span>` : `<span style="font-size:0.68rem; color:var(--text-subtle);">${esc(d.channel)}</span>`}
+                                        ${hasObj ? `<span class="badge badge-done" style="padding:1px 6px; font-size:0.65rem;">🔗 Объект</span>` : refPartner ? `<span class="badge badge-future" style="padding:1px 6px; font-size:0.65rem;" title="От партнёра">🤝 ${esc(refPartner)}</span>` : `<span style="font-size:0.68rem; color:var(--text-subtle);">${esc(d.channel)}</span>`}
                                     </div>
                                     <span class="link-open">Открыть →</span>
                                 </div>
@@ -734,8 +735,12 @@
                     <div class="detail-info-grid">
                         <div class="detail-info-cell"><span>Контакт и связь</span><b>${esc(sel.contactName || '—')}</b> · ${esc(sel.telegram || sel.phone || '—')}</div>
                         <div class="detail-info-cell"><span>Модель / Бюджет</span><b>${(Number(sel.amount) || 0).toLocaleString('ru-RU')} ₽</b> · ${esc(sel.commissionModel)}</div>
-                        <div class="detail-info-cell"><span>MEDDPICC / Здоровье</span>${sel.type === 'B2B' ? `<b>${Number(sel.meddpicc) || 0}/40</b> · ` : ''}${healthLabel}</div>
-                        <div class="detail-info-cell"><span>UTM-метка</span><code>${esc(sel.utmSlug || '—')}</code></div>
+                        ${sel.type === 'B2B'
+                            ? `<div class="detail-info-cell"><span>MEDDPICC / Здоровье</span><b>${Number(sel.meddpicc) || 0}/40</b> · ${healthLabel}</div>
+                               <div class="detail-info-cell"><span>UTM-метка</span><code>${esc(sel.utmSlug || '—')}</code></div>`
+                            : `<div class="detail-info-cell"><span>Источник / Партнёр</span>${sel.referredByPartnerName ? `🤝 <b>${esc(sel.referredByPartnerName)}</b>` : 'Прямой клиент'}</div>
+                               <div class="detail-info-cell"><span>Канал</span>${esc(sel.channel)}</div>`
+                        }
                     </div>
                     <div class="detail-next-box">
                         <div>
@@ -853,13 +858,16 @@
             const due = getDueBadge(d);
             const linkedObj = allObjects.find(o => o.sourceDealId === d.id);
             const isHot = due.key === 'today' || due.key === 'overdue';
+            const refBadge = d.type === 'B2C' && d.referredByPartnerName
+                ? ` <span class="badge badge-future" title="Пришёл от партнёра">🤝 ${esc(d.referredByPartnerName)}</span>`
+                : '';
             return `
                 <tr>
                     <td>
-                        <div style="display:flex; align-items:center; gap:7px;">
+                        <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
                             ${isHot ? '<span class="dot-live"></span>' : ''}
                             <b style="color:var(--text-strong);">${esc(d.title)}</b>
-                            ${linkedObj ? '<span class="badge badge-done" title="Синхронизирован с разделом Объекты и смены">🔗 Объект</span>' : ''}
+                            ${linkedObj ? '<span class="badge badge-done" title="Синхронизирован с разделом Объекты и смены">🔗 Объект</span>' : ''}${refBadge}
                         </div>
                         <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">${esc(d.contactName)} · ${esc(d.telegram || d.phone || '—')}</div>
                     </td>
@@ -896,16 +904,22 @@
         if (eBC) eBC.textContent = closedB2b.toLocaleString('ru-RU') + ' ₽';
 
         if (partners.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:26px; color:var(--text-muted);">Пока нет B2B-партнёров. Добавьте контакт с типом B2B.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:26px; color:var(--text-muted);">Пока нет B2B-партнёров. Нажмите «+ Партнёр».</td></tr>`;
             return;
         }
 
+        const allDeals = db.deals || [];
         tbody.innerHTML = partners.map(d => {
             const healthCls = d.health === 'green' ? 'badge-done' : d.health === 'yellow' ? 'badge-today' : 'badge-overdue';
             const healthText = d.health === 'green' ? 'Green' : d.health === 'yellow' ? 'Yellow' : 'Red';
             const score = Math.max(0, Math.min(40, Number(d.meddpicc) || 0));
             const pct = Math.round((score / 40) * 100);
             const barCls = score >= 30 ? 'green' : score >= 20 ? '' : 'amber';
+            const refDeals = allDeals.filter(x => x.referredByPartnerId === d.id);
+            const refSum = refDeals.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+            const refHtml = refDeals.length > 0
+                ? `<b style="color:var(--text-strong);">${refDeals.length} шт.</b><div style="font-size:0.72rem; color:var(--accent-emerald);">${refSum.toLocaleString('ru-RU')} ₽</div>`
+                : `<span style="color:var(--text-subtle);">0</span>`;
             return `
                 <tr>
                     <td><b style="color:var(--text-strong);">${esc(d.title)}</b><div style="font-size:0.74rem; color:var(--text-muted);">${esc(d.contactName)} · ${esc(d.telegram || d.phone || '—')}</div></td>
@@ -918,6 +932,7 @@
                         </div>
                         <div class="mini-bar"><div class="mini-bar-fill ${barCls}" style="width:${pct}%;"></div></div>
                     </td>
+                    <td>${refHtml}</td>
                     <td><span class="badge ${healthCls}">${healthText}</span></td>
                     <td style="white-space:nowrap; text-align:right;">
                         <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.copyDealUtm('${esc(d.id)}')">UTM</button>
@@ -1333,27 +1348,58 @@
         switchView('pipeline');
     }
 
-    function openDealModal(dealId) {
+    function syncDealModalFields() {
+        const typeEl = document.getElementById('deal-type-input');
+        const idEl = document.getElementById('deal-id-input');
+        const b2bBox = document.getElementById('deal-b2b-fields');
+        const b2cPartnerBox = document.getElementById('deal-b2c-partner-wrap');
+        const titleEl = document.getElementById('deal-modal-title');
+        const submitEl = document.getElementById('deal-submit-btn');
+
+        const isB2B = typeEl ? typeEl.value === 'B2B' : false;
+        const isEdit = Boolean(idEl && idEl.value.trim());
+
+        if (b2bBox) b2bBox.style.display = isB2B ? 'block' : 'none';
+        if (b2cPartnerBox) b2cPartnerBox.style.display = isB2B ? 'none' : 'block';
+        if (titleEl) {
+            if (isEdit) titleEl.textContent = isB2B ? 'Редактировать партнёра B2B' : 'Редактировать заявку';
+            else titleEl.textContent = isB2B ? '+ Новый B2B-партнёр' : '+ Новая заявка';
+        }
+        if (submitEl) {
+            submitEl.textContent = isB2B ? 'Сохранить партнёра' : 'Сохранить заявку';
+        }
+    }
+
+    function openDealModal(dealId, presetType) {
         const db = getHostDb();
         const deal = dealId ? db.deals.find(d => d.id === dealId) : null;
+        const targetType = deal ? (deal.type === 'B2B' ? 'B2B' : 'B2C') : (presetType === 'B2B' ? 'B2B' : 'B2C');
 
-        document.getElementById('deal-modal-title').textContent = deal ? 'Редактировать заявку' : '+ Новая заявка / партнёр';
         document.getElementById('deal-id-input').value = deal ? deal.id : '';
         document.getElementById('deal-title-input').value = deal ? deal.title : '';
         document.getElementById('deal-contact-input').value = deal ? deal.contactName : '';
         document.getElementById('deal-phone-input').value = deal ? deal.phone : '';
         document.getElementById('deal-tg-input').value = deal ? deal.telegram : '';
-        document.getElementById('deal-type-input').value = deal ? deal.type : 'B2B';
-        document.getElementById('deal-channel-input').value = deal ? deal.channel : 'Кухни';
+        document.getElementById('deal-type-input').value = targetType;
+        document.getElementById('deal-channel-input').value = deal ? deal.channel : (targetType === 'B2B' ? 'Кухни' : 'Авито');
         document.getElementById('deal-stage-input').value = deal ? deal.stage : 'new';
         document.getElementById('deal-amount-input').value = deal ? deal.amount : 42000;
-        document.getElementById('deal-model-input').value = deal ? deal.commissionModel : '10% комиссия';
-        document.getElementById('deal-meddpicc-input').value = deal ? (deal.meddpicc || 0) : 28;
+        document.getElementById('deal-model-input').value = deal ? deal.commissionModel : (targetType === 'B2B' ? '10% комиссия' : 'Прямой клиент');
+        document.getElementById('deal-meddpicc-input').value = deal ? (deal.meddpicc || 0) : (targetType === 'B2B' ? 28 : 0);
         document.getElementById('deal-health-input').value = deal ? deal.health : 'green';
         document.getElementById('deal-utm-input').value = deal ? deal.utmSlug : '';
         document.getElementById('deal-next-action-input').value = deal ? deal.nextAction : '';
         document.getElementById('deal-next-date-input').value = deal ? (deal.nextDate || todayIso()) : todayIso();
         document.getElementById('deal-notes-input').value = deal ? deal.notes : '';
+
+        // Наполняем список B2B-партнёров для поля «От какого партнёра пришёл клиент?»
+        const partnerSel = document.getElementById('deal-partner-input');
+        if (partnerSel) {
+            const b2bPartners = (db.deals || []).filter(p => p.type === 'B2B' && (!deal || p.id !== deal.id));
+            partnerSel.innerHTML = `<option value="">Прямой клиент (без партнёра)</option>` +
+                b2bPartners.map(p => `<option value="${esc(p.id)}">${esc(p.title)}${p.channel ? ' (' + esc(p.channel) + ')' : ''}</option>`).join('');
+            partnerSel.value = deal ? (deal.referredByPartnerId || '') : '';
+        }
 
         const linkedObj = deal ? (db.objects || []).find(o => o.sourceDealId === deal.id) : null;
         const syncCb = document.getElementById('deal-sync-object');
@@ -1371,6 +1417,7 @@
         const delBtn = document.getElementById('deal-delete-btn');
         if (delBtn) delBtn.style.display = deal ? 'inline-flex' : 'none';
 
+        syncDealModalFields();
         document.getElementById('modal-deal').classList.add('active');
     }
 
@@ -1383,6 +1430,23 @@
         const id = document.getElementById('deal-id-input').value.trim();
         const db = getHostDb();
         const existing = id ? db.deals.find(d => d.id === id) : null;
+        const dealType = document.getElementById('deal-type-input').value === 'B2B' ? 'B2B' : 'B2C';
+        const isB2B = dealType === 'B2B';
+
+        let refPartnerId = '';
+        let refPartnerName = '';
+        let commissionModel = document.getElementById('deal-model-input').value;
+        let meddpicc = Math.max(0, Math.min(40, Number(document.getElementById('deal-meddpicc-input').value) || 0));
+        let utmSlug = document.getElementById('deal-utm-input').value.trim();
+
+        if (!isB2B) {
+            refPartnerId = document.getElementById('deal-partner-input')?.value || '';
+            const partnerObj = refPartnerId ? (db.deals || []).find(p => p.id === refPartnerId) : null;
+            refPartnerName = partnerObj ? partnerObj.title : '';
+            commissionModel = partnerObj ? (`От партнёра: ${partnerObj.title}`) : 'Прямой клиент';
+            meddpicc = 0;
+            utmSlug = '';
+        }
 
         const payload = {
             id: existing ? existing.id : ('deal_' + Date.now()),
@@ -1390,14 +1454,16 @@
             contactName: document.getElementById('deal-contact-input').value.trim(),
             phone: document.getElementById('deal-phone-input').value.trim(),
             telegram: document.getElementById('deal-tg-input').value.trim(),
-            type: document.getElementById('deal-type-input').value,
+            type: dealType,
             channel: document.getElementById('deal-channel-input').value,
             stage: document.getElementById('deal-stage-input').value,
             amount: Number(document.getElementById('deal-amount-input').value) || 0,
-            commissionModel: document.getElementById('deal-model-input').value,
-            meddpicc: Math.max(0, Math.min(40, Number(document.getElementById('deal-meddpicc-input').value) || 0)),
+            commissionModel,
+            meddpicc,
             health: document.getElementById('deal-health-input').value,
-            utmSlug: document.getElementById('deal-utm-input').value.trim(),
+            utmSlug,
+            referredByPartnerId: refPartnerId,
+            referredByPartnerName: refPartnerName,
             nextAction: document.getElementById('deal-next-action-input').value.trim(),
             nextDate: document.getElementById('deal-next-date-input').value,
             nextDone: existing ? (document.getElementById('deal-stage-input').value === 'closed' ? true : existing.nextDone) : false,
@@ -1662,6 +1728,7 @@
         },
         renderAllSalesViews,
         openDealModal,
+        syncDealModalFields,
         saveDealForm,
         deleteCurrentDeal,
         openDailyMetricModal,
