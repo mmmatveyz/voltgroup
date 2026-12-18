@@ -296,7 +296,7 @@
         const dayMap = {};
         metrics.forEach(m => {
             const sumTouches = Object.values(m.touches || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
-            dayMap[m.date] = { date: m.date, touches: sumTouches, leads: 0 };
+            dayMap[m.date] = { date: m.date, touches: sumTouches, leads: 0, closedCount: 0, closedAmount: 0 };
         });
 
         const channelMap = {};
@@ -315,7 +315,7 @@
 
         deals.forEach(d => {
             const dt = d.createdAt || today;
-            if (!dayMap[dt]) dayMap[dt] = { date: dt, touches: 0, leads: 0 };
+            if (!dayMap[dt]) dayMap[dt] = { date: dt, touches: 0, leads: 0, closedCount: 0, closedAmount: 0 };
             dayMap[dt].leads += 1;
 
             const chId = d.channel || 'Сайт';
@@ -324,11 +324,15 @@
             }
             channelMap[chId].leads += 1;
             if (d.stage === 'closed') {
-                channelMap[chId].closedAmount += Number(d.amount) || 0;
+                const amt = Number(d.amount) || 0;
+                channelMap[chId].closedAmount += amt;
+                dayMap[dt].closedCount += 1;
+                dayMap[dt].closedAmount += amt;
             }
         });
 
-        const days = Object.values(dayMap).sort((a, b) => a.date.localeCompare(b.date)).slice(-10);
+        const allSortedDays = Object.values(dayMap).sort((a, b) => a.date.localeCompare(b.date));
+        const days = allSortedDays.slice(-14);
         const channels = Object.values(channelMap).filter(c => c.touches > 0 || c.leads > 0)
             .sort((a, b) => (b.leads - a.leads) || (b.touches - a.touches));
 
@@ -341,7 +345,78 @@
             c.share = totalTouches > 0 ? ((c.touches / totalTouches) * 100) : (totalLeads > 0 ? (c.leads / totalLeads) * 100 : 0);
         });
 
-        return { days, channels, totalTouches, totalLeads, conversion };
+        // Финансы воронки (по всем сделкам)
+        const allDeals = Array.isArray(db.deals) ? db.deals : [];
+        let pipelineAmount = 0;
+        let closedAmount = 0;
+        allDeals.forEach(d => {
+            const amt = Number(d.amount) || 0;
+            if (d.stage === 'closed') closedAmount += amt;
+            else pipelineAmount += amt;
+        });
+
+        // Сводка по объектам
+        const allObjects = Array.isArray(db.objects) ? db.objects : [];
+        let totalDone = 0;
+        let totalPaid = 0;
+        let progressSum = 0;
+        let totalTasks = 0;
+        allObjects.forEach(o => {
+            const tasks = Array.isArray(o.tasks) ? o.tasks : [];
+            totalTasks += tasks.length;
+            let objDone = Number(o.totalSum) || 0;
+            let objProg = Number(o.progress) || 0;
+            if (tasks.length > 0) {
+                let pSum = 0;
+                let dSum = 0;
+                tasks.forEach(t => {
+                    pSum += (Number(t.price) || 0) * (Number(t.plan) || 0);
+                    dSum += (Number(t.price) || 0) * (Number(t.done) || 0);
+                });
+                objDone = dSum;
+                if (pSum > 0) objProg = Math.min(100, Math.round((dSum / pSum) * 100));
+            }
+            let objPaid = 0;
+            if (Array.isArray(o.payments) && o.payments.length > 0) {
+                o.payments.forEach(p => { objPaid += Number(p.sum) || 0; });
+            } else {
+                objPaid = Number(o.paidSum) || 0;
+            }
+            totalDone += objDone;
+            totalPaid += objPaid;
+            progressSum += objProg;
+        });
+        const objectsSummary = {
+            count: allObjects.length,
+            avgProgress: allObjects.length > 0 ? Math.round(progressSum / allObjects.length) : 0,
+            totalDone,
+            totalPaid,
+            totalDebt: Math.max(0, totalDone - totalPaid),
+            totalTasks
+        };
+
+        // Последние 7 календарных дней для правого мини-графика
+        const fullMetricMap = {};
+        (db.dailyMetrics || []).forEach(m => {
+            fullMetricMap[m.date] = Object.values(m.touches || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+        });
+        const last7Days = [];
+        for (let i = -6; i <= 0; i++) {
+            const dt = isoOffset(today, i);
+            last7Days.push({ date: dt, touches: fullMetricMap[dt] || 0 });
+        }
+
+        return {
+            days,
+            channels,
+            totalTouches,
+            totalLeads,
+            conversion,
+            pipelineAmount,
+            closedAmount,
+            objectsSummary,
+            last7Days
+        };
     }
 
     function csvCell(val) {
@@ -377,21 +452,24 @@
     // UI-контроллер в браузере
     // ============================================================
     let state = {
-        activeView: 'pipeline',
+        activeView: 'dashboard',
         selectedDealId: null,
-        chartMetric: 'touches', // 'touches' | 'leads'
+        chartMetric: 'touches',
         periodDays: '14',
+        overviewTab: 'leads',   // 'leads' | 'days' | 'channels'
+        trendViewMode: 'chart', // 'chart' | 'table'
+        pipelineFilter: 'all',  // 'all' | 'B2B' | 'B2C' | 'linked'
         dragDealId: null
     };
 
     const VIEW_TITLES = {
-        pipeline: ['Воронка и ближайшие контакты', 'Канбан сделок и B2B-партнёров'],
-        deals: ['Все заявки и сделки', 'Реестр обращений с фильтрацией'],
-        contacts: ['B2B-партнёры и контакты', 'MEDDPICC, здоровье и персональные UTM-ссылки'],
-        dashboard: ['Дашборд показателей', 'Сводка по каналам привлечения и конверсия'],
+        dashboard: ['Обзор', 'Сводка по каналам, воронке и объектам'],
+        pipeline: ['Воронка', 'Канбан сделок и ближайшие контакты'],
+        deals: ['Все заявки', 'Реестр обращений с фильтрацией'],
+        contacts: ['Контакты B2B', 'MEDDPICC, здоровье и UTM-ссылки'],
         objects: ['Объекты и смены', 'Трекинг работ на объекте, расчёт смены и оплаты'],
-        export: ['Экспорт и резервные копии', 'Выгрузка CSV в Excel и JSON-бэкап базы'],
-        settings: ['Настройки VoltGroup CRM', 'Тема оформления, демо-данные и параметры']
+        export: ['Экспорт / Бэкап', 'Выгрузка CSV в Excel и JSON-бэкап базы'],
+        settings: ['Настройки', 'Тема оформления, сессии Telegram и данные']
     };
 
     function getHostDb() {
@@ -421,10 +499,12 @@
         const t = theme === 'light' ? 'light' : 'dark';
         document.documentElement.setAttribute('data-theme', t);
         localStorage.setItem('VG_CRM_THEME', t);
-        const btn = document.getElementById('theme-toggle-btn');
-        if (btn) btn.textContent = t === 'light' ? 'Тёмная тема' : 'Светлая тема';
         const sel = document.getElementById('settings-theme-select');
         if (sel) sel.value = t;
+        const pLight = document.getElementById('theme-pill-light');
+        const pDark = document.getElementById('theme-pill-dark');
+        if (pLight) pLight.classList.toggle('active', t === 'light');
+        if (pDark) pDark.classList.toggle('active', t === 'dark');
     }
 
     function toggleTheme() {
@@ -466,27 +546,93 @@
     }
 
     function updateSidebarBadges(db) {
+        const deals = db.deals || [];
+        const objects = db.objects || [];
+        const metrics = db.dailyMetrics || [];
+
+        const pCount = document.getElementById('nav-count-pipeline');
         const dCount = document.getElementById('nav-count-deals');
         const b2bCount = document.getElementById('nav-count-contacts');
         const oCount = document.getElementById('nav-count-objects');
-        if (dCount) dCount.textContent = (db.deals || []).length;
-        if (b2bCount) b2bCount.textContent = (db.deals || []).filter(d => d.type === 'B2B').length;
-        if (oCount) oCount.textContent = (db.objects || []).length;
+        if (pCount) pCount.textContent = deals.filter(d => d.stage !== 'closed').length;
+        if (dCount) dCount.textContent = deals.length;
+        if (b2bCount) b2bCount.textContent = deals.filter(d => d.type === 'B2B').length;
+        if (oCount) oCount.textContent = objects.length;
+
+        const expDeals = document.getElementById('exp-deals-count');
+        const expObj = document.getElementById('exp-objects-count');
+        const expMet = document.getElementById('exp-metrics-count');
+        if (expDeals) expDeals.textContent = deals.length + ' заявок';
+        if (expObj) expObj.textContent = objects.length + ' объектов';
+        if (expMet) expMet.textContent = metrics.length + ' дн.';
+    }
+
+    function setOverviewTab(tab) {
+        state.overviewTab = ['leads', 'days', 'channels'].includes(tab) ? tab : 'leads';
+        document.querySelectorAll('[data-overview-tab]').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-overview-tab') === state.overviewTab);
+        });
+        renderDashboard(getHostDb());
+    }
+
+    function toggleTrendMode() {
+        state.trendViewMode = state.trendViewMode === 'chart' ? 'table' : 'chart';
+        const btn = document.getElementById('btn-trend-mode');
+        if (btn) btn.textContent = state.trendViewMode === 'chart' ? 'Таблица' : 'График';
+        renderDashboard(getHostDb());
+    }
+
+    function setPipelineFilter(filter) {
+        state.pipelineFilter = ['all', 'B2B', 'B2C', 'linked'].includes(filter) ? filter : 'all';
+        document.querySelectorAll('[data-pipeline-filter]').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-pipeline-filter') === state.pipelineFilter);
+        });
+        renderPipeline(getHostDb());
+    }
+
+    function filterByChannel(channel) {
+        const chSel = document.getElementById('filter-deals-channel');
+        if (chSel) chSel.value = channel || 'all';
+        const stSel = document.getElementById('filter-deals-stage');
+        if (stSel) stSel.value = 'all';
+        switchView('deals');
+    }
+
+    function openObjectFromOverview(objId) {
+        if (typeof root.switchObject === 'function' && objId) {
+            root.switchObject(objId);
+            const sel = document.getElementById('object-selector');
+            if (sel) sel.value = objId;
+        }
+        switchView('objects');
     }
 
     function renderPipeline(db) {
-        const deals = db.deals || [];
-        const kpis = computePipelineKpis(deals);
+        const allDeals = db.deals || [];
+        const allObjects = db.objects || [];
+        const kpis = computePipelineKpis(allDeals);
 
         const elTotal = document.getElementById('kpi-total-deals');
         const elToday = document.getElementById('kpi-today-deals');
         const elOverdue = document.getElementById('kpi-overdue-deals');
+        const elActSum = document.getElementById('kpi-active-amount');
+        const elClsSum = document.getElementById('kpi-closed-amount');
         if (elTotal) elTotal.textContent = kpis.total;
         if (elToday) elToday.textContent = kpis.today;
         if (elOverdue) elOverdue.textContent = kpis.overdue;
+        if (elActSum) elActSum.textContent = kpis.activeAmount.toLocaleString('ru-RU') + ' ₽';
+        if (elClsSum) elClsSum.textContent = kpis.closedAmount.toLocaleString('ru-RU') + ' ₽';
 
-        if (!state.selectedDealId || !deals.find(d => d.id === state.selectedDealId)) {
-            state.selectedDealId = deals.length > 0 ? deals[0].id : null;
+        const pf = state.pipelineFilter || 'all';
+        const deals = allDeals.filter(d => {
+            if (pf === 'B2B') return d.type === 'B2B';
+            if (pf === 'B2C') return d.type === 'B2C';
+            if (pf === 'linked') return allObjects.some(o => o.sourceDealId === d.id);
+            return true;
+        });
+
+        if (!state.selectedDealId || !allDeals.find(d => d.id === state.selectedDealId)) {
+            state.selectedDealId = deals.length > 0 ? deals[0].id : (allDeals[0]?.id || null);
         }
 
         // Канбан 4 колонки
@@ -494,11 +640,13 @@
         if (board) {
             board.innerHTML = STAGES.map(st => {
                 const colDeals = deals.filter(d => d.stage === st.id);
+                const colSum = colDeals.reduce((s, d) => s + (Number(d.amount) || 0), 0);
                 const cardsHtml = colDeals.length === 0
-                    ? `<div style="font-size:0.78rem; color:var(--text-subtle); padding:16px 6px; text-align:center;">Пусто — перетащите карточку</div>`
+                    ? `<div style="font-size:0.76rem; color:var(--text-subtle); padding:18px 6px; text-align:center;">Пусто</div>`
                     : colDeals.map(d => {
                         const due = getDueBadge(d);
                         const isSel = d.id === state.selectedDealId;
+                        const hasObj = allObjects.some(o => o.sourceDealId === d.id);
                         return `
                             <div class="deal-card ${isSel ? 'selected' : ''}" draggable="true" data-deal-id="${esc(d.id)}">
                                 <div class="deal-card-title">${esc(d.title)}</div>
@@ -508,7 +656,10 @@
                                     <span class="deal-amount">${(Number(d.amount) || 0).toLocaleString('ru-RU')} ₽</span>
                                 </div>
                                 <div class="deal-card-foot">
-                                    <span class="avatar-initials" title="${esc(d.contactName)}">${esc(getInitials(d.contactName, d.title))}</span>
+                                    <div style="display:flex; align-items:center; gap:6px;">
+                                        <span class="avatar-initials" title="${esc(d.contactName)}">${esc(getInitials(d.contactName, d.title))}</span>
+                                        ${hasObj ? `<span class="badge badge-done" style="padding:1px 6px; font-size:0.65rem;">🔗 Объект</span>` : `<span style="font-size:0.68rem; color:var(--text-subtle);">${esc(d.channel)}</span>`}
+                                    </div>
                                     <span class="link-open">Открыть →</span>
                                 </div>
                             </div>`;
@@ -518,7 +669,10 @@
                     <div class="kanban-col" data-stage="${st.id}">
                         <div class="kanban-col-head">
                             <span class="kanban-col-title"><span class="stage-dot ${st.dotClass}"></span>${esc(st.title)}</span>
-                            <span class="kanban-col-count">${colDeals.length}</span>
+                            <span class="kanban-col-meta">
+                                ${colSum > 0 ? `<span class="kanban-col-sum">${Math.round(colSum / 1000)}k ₽</span>` : ''}
+                                <span class="kanban-col-count">${colDeals.length}</span>
+                            </span>
                         </div>
                         ${cardsHtml}
                     </div>`;
@@ -665,6 +819,7 @@
         const stFilter = document.getElementById('filter-deals-stage')?.value || 'all';
         const chFilter = document.getElementById('filter-deals-channel')?.value || 'all';
 
+        const allObjects = db.objects || [];
         const filtered = (db.deals || []).filter(d => {
             if (stFilter !== 'all' && d.stage !== stFilter) return false;
             if (chFilter !== 'all' && d.channel !== chFilter) return false;
@@ -675,24 +830,45 @@
             return true;
         });
 
+        const totalBudget = filtered.reduce((s, d) => s + (Number(d.amount) || 0), 0);
+        const linkedCount = filtered.filter(d => allObjects.some(o => o.sourceDealId === d.id)).length;
+        const closedSum = filtered.filter(d => d.stage === 'closed').reduce((s, d) => s + (Number(d.amount) || 0), 0);
+
+        const elDC = document.getElementById('deals-kpi-count');
+        const elDS = document.getElementById('deals-kpi-sum');
+        const elDL = document.getElementById('deals-kpi-linked');
+        const elDCl = document.getElementById('deals-kpi-closed');
+        if (elDC) elDC.textContent = filtered.length;
+        if (elDS) elDS.textContent = totalBudget.toLocaleString('ru-RU') + ' ₽';
+        if (elDL) elDL.textContent = linkedCount;
+        if (elDCl) elDCl.textContent = closedSum.toLocaleString('ru-RU') + ' ₽';
+
         if (filtered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px; color:var(--text-muted);">Совпадений не найдено</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:26px; color:var(--text-muted);">Совпадений не найдено</td></tr>`;
             return;
         }
 
         tbody.innerHTML = filtered.map(d => {
             const st = STAGES.find(s => s.id === d.stage) || STAGES[0];
             const due = getDueBadge(d);
-            const linkedObj = (db.objects || []).find(o => o.sourceDealId === d.id);
+            const linkedObj = allObjects.find(o => o.sourceDealId === d.id);
+            const isHot = due.key === 'today' || due.key === 'overdue';
             return `
                 <tr>
-                    <td><b>${esc(d.title)}</b>${linkedObj ? ' <span class="badge badge-done" title="Синхронизирован с разделом Объекты и смены">🔗 Объект</span>' : ''}<div style="font-size:0.74rem; color:var(--text-muted);">${esc(d.contactName)} · ${esc(d.telegram || d.phone || '')}</div></td>
+                    <td>
+                        <div style="display:flex; align-items:center; gap:7px;">
+                            ${isHot ? '<span class="dot-live"></span>' : ''}
+                            <b style="color:var(--text-strong);">${esc(d.title)}</b>
+                            ${linkedObj ? '<span class="badge badge-done" title="Синхронизирован с разделом Объекты и смены">🔗 Объект</span>' : ''}
+                        </div>
+                        <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">${esc(d.contactName)} · ${esc(d.telegram || d.phone || '—')}</div>
+                    </td>
                     <td><span class="badge badge-neutral">${esc(d.type)} · ${esc(d.channel)}</span></td>
-                    <td>${esc(st.title)}</td>
-                    <td style="font-family:var(--font-heading); font-weight:700;">${(Number(d.amount) || 0).toLocaleString('ru-RU')} ₽</td>
-                    <td><span class="badge ${due.cls}">${esc(due.text)}</span> <span style="font-size:0.76rem; color:var(--text-muted);">${esc(d.nextAction)}</span></td>
-                    <td>${esc(d.commissionModel)}</td>
-                    <td style="white-space:nowrap;">
+                    <td style="color:var(--text-main);">${esc(st.title)}</td>
+                    <td style="font-weight:600; color:var(--text-strong);">${(Number(d.amount) || 0).toLocaleString('ru-RU')} ₽</td>
+                    <td><span class="badge ${due.cls}">${esc(due.text)}</span> <span style="font-size:0.75rem; color:var(--text-muted);">${esc(d.nextAction)}</span></td>
+                    <td style="color:var(--text-muted);">${esc(d.commissionModel)}</td>
+                    <td style="white-space:nowrap; text-align:right;">
                         ${linkedObj ? `<button type="button" class="btn btn-emerald btn-sm" onclick="VG_CRM_SALES.convertDealToObject('${esc(d.id)}')" title="Открыть объект">Объект</button> ` : ''}<button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.openDealModal('${esc(d.id)}')">Ред.</button>
                     </td>
                 </tr>`;
@@ -704,23 +880,47 @@
         if (!tbody) return;
 
         const partners = (db.deals || []).filter(d => d.type === 'B2B');
+        const greenCount = partners.filter(d => d.health === 'green').length;
+        const avgMedd = partners.length > 0
+            ? Math.round(partners.reduce((s, d) => s + (Number(d.meddpicc) || 0), 0) / partners.length)
+            : 0;
+        const closedB2b = partners.filter(d => d.stage === 'closed').reduce((s, d) => s + (Number(d.amount) || 0), 0);
+
+        const eBT = document.getElementById('b2b-kpi-total');
+        const eBG = document.getElementById('b2b-kpi-green');
+        const eBM = document.getElementById('b2b-kpi-meddpicc');
+        const eBC = document.getElementById('b2b-kpi-closed');
+        if (eBT) eBT.textContent = partners.length;
+        if (eBG) eBG.textContent = greenCount;
+        if (eBM) eBM.textContent = `${avgMedd}/40`;
+        if (eBC) eBC.textContent = closedB2b.toLocaleString('ru-RU') + ' ₽';
+
         if (partners.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">Пока нет B2B-партнёров. Добавьте контакт с типом B2B.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:26px; color:var(--text-muted);">Пока нет B2B-партнёров. Добавьте контакт с типом B2B.</td></tr>`;
             return;
         }
 
         tbody.innerHTML = partners.map(d => {
             const healthCls = d.health === 'green' ? 'badge-done' : d.health === 'yellow' ? 'badge-today' : 'badge-overdue';
             const healthText = d.health === 'green' ? 'Green' : d.health === 'yellow' ? 'Yellow' : 'Red';
+            const score = Math.max(0, Math.min(40, Number(d.meddpicc) || 0));
+            const pct = Math.round((score / 40) * 100);
+            const barCls = score >= 30 ? 'green' : score >= 20 ? '' : 'amber';
             return `
                 <tr>
-                    <td><b>${esc(d.title)}</b><div style="font-size:0.74rem; color:var(--text-muted);">${esc(d.contactName)} · ${esc(d.telegram || d.phone)}</div></td>
-                    <td>${esc(d.channel)}</td>
-                    <td>${esc(d.commissionModel)}</td>
-                    <td><b>${Number(d.meddpicc) || 0}/40</b></td>
+                    <td><b style="color:var(--text-strong);">${esc(d.title)}</b><div style="font-size:0.74rem; color:var(--text-muted);">${esc(d.contactName)} · ${esc(d.telegram || d.phone || '—')}</div></td>
+                    <td><span class="badge badge-neutral">${esc(d.channel)}</span></td>
+                    <td style="color:var(--text-muted);">${esc(d.commissionModel)}</td>
+                    <td style="min-width:120px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.75rem; margin-bottom:4px;">
+                            <b style="color:var(--text-strong);">${score}/40</b>
+                            <span style="color:var(--text-subtle);">${pct}%</span>
+                        </div>
+                        <div class="mini-bar"><div class="mini-bar-fill ${barCls}" style="width:${pct}%;"></div></div>
+                    </td>
                     <td><span class="badge ${healthCls}">${healthText}</span></td>
-                    <td style="white-space:nowrap;">
-                        <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.copyDealUtm('${esc(d.id)}')">UTM-ссылка</button>
+                    <td style="white-space:nowrap; text-align:right;">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.copyDealUtm('${esc(d.id)}')">UTM</button>
                         <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.openDealModal('${esc(d.id)}')">Открыть</button>
                     </td>
                 </tr>`;
@@ -733,114 +933,303 @@
         const elT = document.getElementById('dash-total-touches');
         const elL = document.getElementById('dash-total-leads');
         const elC = document.getElementById('dash-conversion');
+        const elP = document.getElementById('dash-pipeline-sum');
+        const elCl = document.getElementById('dash-closed-sum');
+        const elDb = document.getElementById('dash-objects-debt');
+        const elDT = document.getElementById('dash-delta-touches');
+        const elDL = document.getElementById('dash-delta-leads');
+
         if (elT) elT.textContent = stats.totalTouches.toLocaleString('ru-RU');
         if (elL) elL.textContent = stats.totalLeads.toLocaleString('ru-RU');
-        if (elC) elC.textContent = stats.conversion.toFixed(1).replace('.', ',') + ' %';
+        if (elC) elC.textContent = stats.conversion.toFixed(1).replace('.', ',') + '%';
+        if (elP) elP.textContent = stats.pipelineAmount.toLocaleString('ru-RU') + ' ₽';
+        if (elCl) elCl.textContent = stats.closedAmount.toLocaleString('ru-RU') + ' ₽';
+        if (elDb) {
+            elDb.textContent = stats.objectsSummary.totalDebt.toLocaleString('ru-RU') + ' ₽';
+            elDb.style.color = stats.objectsSummary.totalDebt > 0 ? 'var(--warning)' : 'var(--accent-emerald)';
+        }
 
-        // 1. Столбчатая SVG-диаграмма (динамика по дням)
-        const barHost = document.getElementById('dash-bar-chart');
-        if (barHost) {
+        // Микро-дельта по последним двум дням
+        if (stats.days.length >= 2) {
+            const last = stats.days[stats.days.length - 1];
+            const prev = stats.days[stats.days.length - 2];
+            if (elDT) {
+                const diff = last.touches - prev.touches;
+                elDT.className = 'kestrel-delta ' + (diff > 0 ? 'delta-up' : diff < 0 ? 'delta-down' : 'delta-neutral');
+                elDT.textContent = diff > 0 ? `↑ +${diff}` : diff < 0 ? `↓ ${diff}` : '—';
+            }
+            if (elDL) {
+                const diff = last.leads - prev.leads;
+                elDL.className = 'kestrel-delta ' + (diff > 0 ? 'delta-up' : diff < 0 ? 'delta-down' : 'delta-neutral');
+                elDL.textContent = diff > 0 ? `↑ +${diff}` : diff < 0 ? `↓ ${diff}` : '—';
+            }
+        } else {
+            if (elDT) elDT.textContent = '';
+            if (elDL) elDL.textContent = '';
+        }
+
+        // 1. Многолинейный SVG-график «Динамика» (Trends в стиле Kestrel) или Таблица
+        const trendsHost = document.getElementById('dash-trends-chart');
+        if (trendsHost) {
             const days = stats.days;
             if (days.length === 0) {
-                barHost.innerHTML = `<div style="padding:40px; text-align:center; color:var(--text-muted); font-size:0.84rem;">Нет данных за выбранный период. Нажмите «+ Записать день».</div>`;
+                trendsHost.innerHTML = `<div style="padding:46px 16px; text-align:center; color:var(--text-muted); font-size:0.82rem;">Нет записей за выбранный период. Нажмите «+ День», чтобы добавить касания.</div>`;
+            } else if (state.trendViewMode === 'table') {
+                trendsHost.innerHTML = `
+                    <div class="table-wrap">
+                        <table class="crm-table" style="min-width:440px;">
+                            <thead>
+                                <tr><th>Дата</th><th>Касания</th><th>Заявки</th><th>Закрыто (шт.)</th><th>Закрыто (₽)</th></tr>
+                            </thead>
+                            <tbody>
+                                ${days.slice().reverse().map(d => `
+                                    <tr>
+                                        <td><b>${esc(formatShortDate(d.date))}</b></td>
+                                        <td>${d.touches}</td>
+                                        <td>${d.leads}</td>
+                                        <td>${d.closedCount || 0}</td>
+                                        <td style="color:var(--accent-emerald);">${(d.closedAmount || 0).toLocaleString('ru-RU')} ₽</td>
+                                    </tr>`).join('')}
+                            </tbody>
+                        </table>
+                    </div>`;
             } else {
-                const metricKey = state.chartMetric === 'leads' ? 'leads' : 'touches';
-                const maxVal = Math.max(1, ...days.map(d => d[metricKey]));
-                const W = 540;
-                const H = 215;
-                const padL = 20;
-                const padR = 20;
-                const padTop = 28;
+                const W = 720;
+                const H = 220;
+                const padL = 40;
+                const padR = 64;
+                const padTop = 18;
                 const padBot = 30;
                 const plotW = W - padL - padR;
                 const plotH = H - padTop - padBot;
-                const step = plotW / days.length;
-                const barW = Math.min(44, step * 0.56);
 
-                const barsSvg = days.map((d, i) => {
-                    const val = d[metricKey];
-                    const h = Math.max(4, (val / maxVal) * plotH);
-                    const x = padL + i * step + (step - barW) / 2;
-                    const y = padTop + (plotH - h);
-                    const isLast = i === days.length - 1;
-                    const fill = isLast ? 'var(--accent-blue)' : 'rgba(59, 130, 246, 0.55)';
+                const maxT = Math.max(1, ...days.map(d => d.touches));
+                const maxL = Math.max(1, ...days.map(d => Math.max(d.leads, d.closedCount || 0)));
+
+                const getX = i => days.length === 1 ? (padL + plotW / 2) : (padL + (i / (days.length - 1)) * plotW);
+                const buildPath = (arr, maxV) => {
+                    if (arr.length === 1) {
+                        const y = padTop + plotH - (arr[0] / maxV) * plotH;
+                        return `M ${padL.toFixed(1)} ${y.toFixed(1)} L ${(W - padR).toFixed(1)} ${y.toFixed(1)}`;
+                    }
+                    return arr.map((v, i) => {
+                        const x = getX(i);
+                        const y = padTop + plotH - (v / maxV) * plotH;
+                        return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+                    }).join(' ');
+                };
+
+                const gridLevels = [0, 0.25, 0.5, 0.75, 1];
+                const gridSvg = gridLevels.map(lv => {
+                    const y = padTop + plotH - lv * plotH;
+                    const labelVal = Math.round(lv * maxT);
                     return `
-                        <g>
-                            <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="6" fill="${fill}" />
-                            <text x="${(x + barW / 2).toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="middle" fill="var(--text-strong)" font-size="11" font-weight="700">${val}</text>
-                            <text x="${(x + barW / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--text-muted)" font-size="10">${esc(formatShortDate(d.date))}</text>
-                        </g>`;
+                        <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 4" />
+                        <text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="var(--text-subtle)" font-size="10">${labelVal}</text>`;
                 }).join('');
 
-                barHost.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">${barsSvg}</svg>`;
+                const touchesArr = days.map(d => d.touches);
+                const leadsArr = days.map(d => d.leads);
+                const closedArr = days.map(d => d.closedCount || 0);
+
+                const pT = buildPath(touchesArr, maxT);
+                const pL = buildPath(leadsArr, maxL);
+                const pC = buildPath(closedArr, maxL);
+
+                const lastIdx = days.length - 1;
+                const endX = days.length === 1 ? (W - padR) : getX(lastIdx);
+                const endYT = padTop + plotH - (touchesArr[lastIdx] / maxT) * plotH;
+                const endYL = padTop + plotH - (leadsArr[lastIdx] / maxL) * plotH;
+                const endYC = padTop + plotH - (closedArr[lastIdx] / maxL) * plotH;
+
+                const areaPath = `${pT} L ${endX.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${(days.length === 1 ? padL : getX(0)).toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
+
+                const labelStep = Math.max(1, Math.ceil(days.length / 7));
+                const xLabels = days.map((d, i) => {
+                    if (i % labelStep !== 0 && i !== lastIdx) return '';
+                    return `<text x="${getX(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--text-subtle)" font-size="10">${esc(formatShortDate(d.date))}</text>`;
+                }).join('');
+
+                trendsHost.innerHTML = `
+                    <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
+                        <defs>
+                            <linearGradient id="kestrelAreaT" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#4F8BFF" stop-opacity="0.16" />
+                                <stop offset="100%" stop-color="#4F8BFF" stop-opacity="0.0" />
+                            </linearGradient>
+                        </defs>
+                        ${gridSvg}
+                        <path d="${areaPath}" fill="url(#kestrelAreaT)" />
+                        <path d="${pT}" fill="none" stroke="#4F8BFF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+                        <path d="${pL}" fill="none" stroke="#F5A623" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+                        <path d="${pC}" fill="none" stroke="#F472B6" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+                        <circle cx="${endX.toFixed(1)}" cy="${endYT.toFixed(1)}" r="3.5" fill="#4F8BFF" />
+                        <circle cx="${endX.toFixed(1)}" cy="${endYL.toFixed(1)}" r="3.2" fill="#F5A623" />
+                        <circle cx="${endX.toFixed(1)}" cy="${endYC.toFixed(1)}" r="3.2" fill="#F472B6" />
+                        <text x="${(endX + 8).toFixed(1)}" y="${(endYT + 3.5).toFixed(1)}" fill="#60A5FA" font-size="10.5" font-weight="600">${touchesArr[lastIdx]} кас.</text>
+                        <text x="${(endX + 8).toFixed(1)}" y="${(endYL + 3.5).toFixed(1)}" fill="#FCD34D" font-size="10.5" font-weight="600">${leadsArr[lastIdx]} з.</text>
+                        <text x="${(endX + 8).toFixed(1)}" y="${(endYC + 3.5).toFixed(1)}" fill="#F472B6" font-size="10.5" font-weight="600">${closedArr[lastIdx]} зак.</text>
+                        ${xLabels}
+                    </svg>`;
             }
         }
 
-        // 2. Кольцевая SVG-диаграмма (доли каналов — показываем все активные каналы, чтобы сумма совпадала с KPI)
-        const donutHost = document.getElementById('dash-donut-chart');
-        if (donutHost) {
-            const topChannels = stats.channels.slice(0, 6);
-            if (stats.channels.length > 6) {
-                const restTouches = stats.channels.slice(6).reduce((s, c) => s + (c.touches || c.leads), 0);
-                if (restTouches > 0) {
-                    topChannels.push({ id: 'Прочие', label: 'Прочие', color: '#64748B', touches: restTouches, leads: 0 });
+        // 2. Нижняя таблица с вкладками (Свежие заявки | По дням | По каналам)
+        const bottomHost = document.getElementById('dash-bottom-table');
+        if (bottomHost) {
+            if (state.overviewTab === 'days') {
+                if (stats.days.length === 0) {
+                    bottomHost.innerHTML = `<div style="padding:22px; text-align:center; color:var(--text-muted); font-size:0.82rem;">Нет данных по дням</div>`;
+                } else {
+                    bottomHost.innerHTML = `
+                        <div class="table-wrap">
+                            <table class="crm-table">
+                                <thead><tr><th>Дата</th><th>Касания</th><th>Заявки</th><th>Конверсия</th><th>Закрыто (₽)</th></tr></thead>
+                                <tbody>
+                                    ${stats.days.slice().reverse().map(d => {
+                                        const c = d.touches > 0 ? ((d.leads / d.touches) * 100) : 0;
+                                        return `
+                                            <tr>
+                                                <td><b style="color:var(--text-strong);">${esc(formatShortDate(d.date))}</b></td>
+                                                <td>${d.touches.toLocaleString('ru-RU')}</td>
+                                                <td><b>${d.leads}</b></td>
+                                                <td><span class="badge ${c >= 10 ? 'badge-done' : c >= 5 ? 'badge-future' : 'badge-neutral'}">${c.toFixed(1).replace('.', ',')}%</span></td>
+                                                <td>${(d.closedAmount || 0).toLocaleString('ru-RU')} ₽</td>
+                                            </tr>`;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>`;
+                }
+            } else if (state.overviewTab === 'channels') {
+                if (stats.channels.length === 0) {
+                    bottomHost.innerHTML = `<div style="padding:22px; text-align:center; color:var(--text-muted); font-size:0.82rem;">Нет записей по каналам</div>`;
+                } else {
+                    bottomHost.innerHTML = `
+                        <div class="table-wrap">
+                            <table class="crm-table">
+                                <thead><tr><th>Источник</th><th>Касания</th><th>Заявки</th><th>Закрыто (₽)</th><th>Конверсия</th></tr></thead>
+                                <tbody>
+                                    ${stats.channels.map(c => {
+                                        const pillCls = c.conv >= 10 ? 'badge-done' : c.conv >= 5 ? 'badge-future' : 'badge-today';
+                                        return `
+                                            <tr>
+                                                <td><span class="legend-dot" style="background:${c.color}; display:inline-block; margin-right:8px;"></span><b style="color:var(--text-strong);">${esc(c.label)}</b></td>
+                                                <td>${c.touches.toLocaleString('ru-RU')}</td>
+                                                <td><b>${c.leads}</b></td>
+                                                <td>${c.closedAmount.toLocaleString('ru-RU')} ₽</td>
+                                                <td><span class="badge ${pillCls}">${c.conv.toFixed(1).replace('.', ',')}%</span></td>
+                                            </tr>`;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>`;
+                }
+            } else {
+                const recent = (db.deals || []).slice(0, 6);
+                const objs = db.objects || [];
+                if (recent.length === 0) {
+                    bottomHost.innerHTML = `<div style="padding:22px; text-align:center; color:var(--text-muted); font-size:0.82rem;">Заявок пока нет. Нажмите «+ Заявка» в шапке.</div>`;
+                } else {
+                    bottomHost.innerHTML = `
+                        <div class="table-wrap">
+                            <table class="crm-table">
+                                <thead><tr><th>Дата</th><th>Заявка / Партнёр</th><th>Контакт</th><th>Статус</th><th>Канал</th><th></th></tr></thead>
+                                <tbody>
+                                    ${recent.map(d => {
+                                        const due = getDueBadge(d);
+                                        const isHot = due.key === 'today' || due.key === 'overdue';
+                                        const hasObj = objs.some(o => o.sourceDealId === d.id);
+                                        return `
+                                            <tr>
+                                                <td style="white-space:nowrap; color:var(--text-muted);">
+                                                    <span style="display:inline-flex; align-items:center; gap:6px;">
+                                                        ${isHot ? '<span class="dot-live"></span>' : ''}${esc(formatShortDate(d.createdAt || d.nextDate))}
+                                                    </span>
+                                                </td>
+                                                <td><b style="color:var(--text-strong);">${esc(d.title)}</b>${hasObj ? ' <span class="badge badge-done" style="font-size:0.65rem;">🔗 Объект</span>' : ''}</td>
+                                                <td style="color:var(--text-muted);">${esc(d.contactName || d.telegram || d.phone || '—')}</td>
+                                                <td><span class="badge ${due.cls}">${esc(due.text)}</span></td>
+                                                <td style="color:var(--text-muted);">${esc(d.channel)}</td>
+                                                <td style="text-align:right; white-space:nowrap;">
+                                                    <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.openDealModal('${esc(d.id)}')">Открыть</button>
+                                                </td>
+                                            </tr>`;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>`;
                 }
             }
-            const totalForDonut = topChannels.reduce((s, c) => s + (c.touches || c.leads), 0);
-            if (totalForDonut === 0) {
-                donutHost.innerHTML = `<div style="padding:40px; text-align:center; color:var(--text-muted); font-size:0.84rem;">Добавьте касания или заявки</div>`;
-            } else {
-                const R = 56;
-                const C = 2 * Math.PI * R;
-                let offset = 0;
-                const segs = topChannels.map(ch => {
-                    const val = ch.touches || ch.leads;
-                    const len = (val / totalForDonut) * C;
-                    const seg = `<circle cx="75" cy="75" r="${R}" fill="transparent" stroke="${ch.color}" stroke-width="18" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="-${offset.toFixed(2)}" transform="rotate(-90 75 75)" />`;
-                    offset += len;
-                    return seg;
-                }).join('');
-
-                const legend = topChannels.map(ch => {
-                    const val = ch.touches || ch.leads;
-                    const pct = Math.round((val / totalForDonut) * 100);
-                    return `
-                        <div class="legend-item">
-                            <span class="legend-left"><span class="legend-dot" style="background:${ch.color};"></span>${esc(ch.id)}</span>
-                            <b style="color:var(--text-strong);">${pct}%</b>
-                        </div>`;
-                }).join('');
-
-                donutHost.innerHTML = `
-                    <div class="donut-wrap">
-                        <svg width="150" height="150" viewBox="0 0 150 150">
-                            ${segs}
-                            <text x="75" y="72" text-anchor="middle" fill="var(--text-strong)" font-size="18" font-weight="800" font-family="Unbounded, sans-serif">${totalForDonut}</text>
-                            <text x="75" y="90" text-anchor="middle" fill="var(--text-muted)" font-size="11">касаний</text>
-                        </svg>
-                        <div class="donut-legend">${legend}</div>
-                    </div>`;
-            }
         }
 
-        // 3. Таблица сравнения каналов
-        const chTbody = document.getElementById('dash-channels-body');
-        if (chTbody) {
-            if (stats.channels.length === 0) {
-                chTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--text-muted);">Нет записей</td></tr>`;
-            } else {
-                chTbody.innerHTML = stats.channels.map(c => {
-                    const pillCls = c.conv >= 10 ? 'badge-done' : c.conv >= 5 ? 'badge-future' : 'badge-today';
-                    return `
-                        <tr>
-                            <td><span class="legend-dot" style="background:${c.color}; display:inline-block; margin-right:8px;"></span><b>${esc(c.label)}</b></td>
-                            <td>${c.touches.toLocaleString('ru-RU')}</td>
-                            <td><b>${c.leads}</b></td>
-                            <td>${c.closedAmount.toLocaleString('ru-RU')} ₽</td>
-                            <td><span class="badge ${pillCls}">${c.conv.toFixed(1).replace('.', ',')} %</span></td>
-                        </tr>`;
-                }).join('');
-            }
+        // 3. Правая колонка, виджет 1: «Объекты в работе» (в стиле карточки Instagram со скрина)
+        const objWidget = document.getElementById('rail-objects-widget');
+        if (objWidget) {
+            const os = stats.objectsSummary;
+            const R = 20;
+            const C = 2 * Math.PI * R;
+            const dash = (os.avgProgress / 100) * C;
+            const previewObjs = (db.objects || []).slice(0, 3);
+            objWidget.innerHTML = `
+                <div class="rail-head">
+                    <span class="rail-title">Объекты в работе</span>
+                    <span class="rail-pill">${os.count} шт.</span>
+                </div>
+                <div class="rail-highlight">
+                    <div>
+                        <div class="rail-sub-label">Средний прогресс</div>
+                        <div class="rail-big-num">${os.avgProgress}%</div>
+                    </div>
+                    <svg width="50" height="50" viewBox="0 0 50 50">
+                        <circle cx="25" cy="25" r="${R}" fill="transparent" stroke="rgba(148,163,184,0.16)" stroke-width="4.5" />
+                        <circle cx="25" cy="25" r="${R}" fill="transparent" stroke="#4F8BFF" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 25 25)" />
+                    </svg>
+                </div>
+                <div class="rail-rows" style="margin-bottom:8px;">
+                    <div class="rail-row"><span class="rail-row-label">Выполнено</span><span class="rail-row-val">${os.totalDone.toLocaleString('ru-RU')} ₽</span></div>
+                    <div class="rail-row"><span class="rail-row-label">Оплачено</span><span class="rail-row-val" style="color:var(--accent-emerald);">${os.totalPaid.toLocaleString('ru-RU')} ₽</span></div>
+                    <div class="rail-row"><span class="rail-row-label">К доплате</span><span class="rail-row-val" style="color:${os.totalDebt > 0 ? 'var(--warning)' : 'var(--accent-emerald)'};">${os.totalDebt.toLocaleString('ru-RU')} ₽</span></div>
+                </div>
+                ${previewObjs.length > 0 ? `<div style="border-top:1px solid var(--border-light); padding-top:8px;">
+                    ${previewObjs.map(o => `<button type="button" class="rail-obj-item" onclick="VG_CRM_SALES.openObjectFromOverview('${esc(o.id)}')">
+                        <div class="rail-obj-top"><span class="rail-obj-name">${esc(o.name)}</span><span style="font-size:0.71rem; color:var(--accent-blue-soft); font-weight:600;">→</span></div>
+                        <div class="rail-obj-meta"><span>${esc(o.stage || 'В работе')}</span><span>${Number(o.progress) || 0}%</span></div>
+                    </button>`).join('')}
+                </div>` : ''}
+                <button type="button" class="btn btn-outline btn-sm" style="width:100%; margin-top:8px;" onclick="VG_CRM_SALES.switchView('objects')">Открыть все объекты</button>`;
+        }
+
+        // 4. Правая колонка, виджет 2: «Активность · 7Д» (в стиле карточки X.com со скрина)
+        const actWidget = document.getElementById('rail-activity-widget');
+        if (actWidget) {
+            const d7 = stats.last7Days || [];
+            const sum7 = d7.reduce((s, d) => s + d.touches, 0);
+            const max7 = Math.max(1, ...d7.map(d => d.touches));
+            const bars = d7.map((d, idx) => {
+                const h = d.touches > 0 ? Math.max(6, (d.touches / max7) * 54) : 4;
+                const x = idx * 36 + 6;
+                const y = 60 - h;
+                const fill = idx === d7.length - 1 ? '#4F8BFF' : 'rgba(79, 139, 255, 0.55)';
+                return `<rect x="${x}" y="${y.toFixed(1)}" width="22" height="${h.toFixed(1)}" rx="4" fill="${fill}" />
+                        <text x="${x + 11}" y="74" text-anchor="middle" fill="var(--text-subtle)" font-size="9">${esc(d.date.slice(-2))}</text>`;
+            }).join('');
+            const topCh = stats.channels.slice(0, 3);
+            actWidget.innerHTML = `
+                <div class="rail-head">
+                    <span class="rail-title">Активность</span>
+                    <span class="rail-pill">7Д</span>
+                </div>
+                <div class="rail-sub-label">Касания за 7 дней</div>
+                <div class="rail-big-num" style="margin-bottom:10px;">${sum7.toLocaleString('ru-RU')}</div>
+                <svg viewBox="0 0 256 80" style="width:100%; height:auto; display:block; margin-bottom:10px;">${bars}</svg>
+                <div class="rail-rows" style="margin-bottom:10px;">
+                    ${topCh.length > 0 ? topCh.map(c => `<div class="rail-row">
+                        <span class="rail-row-label"><span class="legend-dot" style="background:${c.color}; display:inline-block; margin-right:6px;"></span>${esc(c.id)}</span>
+                        <span class="rail-row-val">${c.leads} з. · <span style="color:var(--accent-emerald);">${c.conv.toFixed(0)}%</span></span>
+                    </div>`).join('') : `<div style="font-size:0.76rem; color:var(--text-muted); padding:4px 0;">Нет касаний за период</div>`}
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="VG_CRM_SALES.openDailyMetricModal()">+ Записать день</button>`;
         }
     }
 
@@ -1259,6 +1648,11 @@
         switchView,
         toggleTheme,
         applyTheme,
+        setOverviewTab,
+        toggleTrendMode,
+        setPipelineFilter,
+        filterByChannel,
+        openObjectFromOverview,
         setChartMetric(metric) {
             state.chartMetric = metric === 'leads' ? 'leads' : 'touches';
             document.querySelectorAll('[data-chart-metric]').forEach(btn => {
