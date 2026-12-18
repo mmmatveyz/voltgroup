@@ -169,6 +169,16 @@
 
 ## 6. Журнал сессий
 
+### 2026-12-18 — Добавлено редактирование объектов и двусторонняя связка «Заявки ↔ Объекты» в CRM
+
+**Что сделано:**
+1. **`crm/index.html`:** добавлена кнопка `✏️ Редактировать` (`openEditObjectModal()`), переиспользуемая модалка `#modal-new-object` с полями этапа (`STAGES`), сметы (`totalSum`), прогресса (`progress`) и опцией привязки к Воронке, кнопка `+ В Воронку` / `🔗 Открыть в Воронке` (`openOrLinkObjectDeal()`), чекбокс «Вести также как объект» в модалке заявки `#modal-deal`, синхронный пересчёт `obj.paidSum` в `savePayment()`/`deletePayment()`, версия скрипта обновлена до `crm-sales.js?v=1.3`.
+2. **`static/js/crm-sales.js`:** реализованы `syncObjectFromDeal()`, `syncDealFromObject()`, `focusDeal()`; автосоздание/обновление объекта при перетаскивании B2C-заявки на доске в `work`/`closed` и при сохранении заявки с включённым чекбоксом; отображение бейджа `🔗 Объект` в таблице заявок и карточке сделки.
+
+**Как проверено:**
+- `node --check static/js/crm-sales.js` и `vm.Script` для `crm/index.html` + юнит-тест `syncObjectFromDeal`/`syncDealFromObject` → `CRM_EDIT_AND_BIDIR_SYNC_TESTS_OK`.
+- `python tools/check.py` → 74/74 PASS.
+
 ### 2026-12-18 — Развёртывание на собственном VPS (`api.voltgroup-spb.ru:8443`), миграция в SQLite и настройка автобэкапа
 
 **Что сделано:**

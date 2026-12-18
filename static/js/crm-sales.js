@@ -566,11 +566,13 @@
                 const due = getDueBadge(sel);
                 const stageObj = STAGES.find(s => s.id === sel.stage) || STAGES[0];
                 const healthLabel = sel.health === 'green' ? '🟢 Green' : sel.health === 'yellow' ? '🟡 Yellow' : '🔴 Red';
+                const linkedObj = (db.objects || []).find(o => o.sourceDealId === sel.id);
+                const objBtnLabel = linkedObj ? 'Открыть объект →' : '→ В объекты';
                 detailEl.innerHTML = `
                     <div class="detail-panel-head">
                         <div>
                             <div style="font-family:var(--font-heading); font-size:0.95rem; font-weight:700; color:var(--text-strong);">Карточка · ${esc(sel.title)}</div>
-                            <div style="font-size:0.77rem; color:var(--text-muted); margin-top:3px;">${esc(sel.type)} · ${esc(sel.channel)} · Этап: <b>${esc(stageObj.title)}</b></div>
+                            <div style="font-size:0.77rem; color:var(--text-muted); margin-top:3px;">${esc(sel.type)} · ${esc(sel.channel)} · Этап: <b>${esc(stageObj.title)}</b>${linkedObj ? ' · <span style="color:var(--accent-emerald);">🔗 Есть объект</span>' : ''}</div>
                         </div>
                         <span class="badge ${due.cls}">${esc(due.text)}</span>
                     </div>
@@ -589,7 +591,7 @@
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
                             <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.copyDealUtm('${esc(sel.id)}')">Копировать UTM</button>
                             <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.openDealModal('${esc(sel.id)}')">Изменить</button>
-                            <button type="button" class="btn btn-emerald btn-sm" onclick="VG_CRM_SALES.convertDealToObject('${esc(sel.id)}')">→ В объекты</button>
+                            <button type="button" class="btn btn-emerald btn-sm" onclick="VG_CRM_SALES.convertDealToObject('${esc(sel.id)}')">${objBtnLabel}</button>
                         </div>
                     </div>`;
             }
@@ -629,9 +631,26 @@
                 if (deal && deal.stage !== newStage) {
                     deal.stage = newStage;
                     if (newStage === 'closed') deal.nextDone = true;
+
+                    const linkedBefore = (db.objects || []).find(o => o.sourceDealId === deal.id);
+                    const shouldSyncObj = Boolean(linkedBefore) || (deal.type === 'B2C' && (newStage === 'work' || newStage === 'closed'));
+                    if (shouldSyncObj) {
+                        syncObjectFromDeal(db, deal);
+                    }
+
                     persistHostDb(db);
-                    renderAllSalesViews();
-                    showToast('Этап обновлён');
+                    if (shouldSyncObj && typeof root.initApp === 'function') {
+                        root.initApp();
+                    } else {
+                        renderAllSalesViews();
+                    }
+                    if (!linkedBefore && shouldSyncObj) {
+                        showToast('Этап обновлён · объект создан в «Объекты и смены»');
+                    } else if (linkedBefore) {
+                        showToast('Этап и объект обновлены');
+                    } else {
+                        showToast('Этап обновлён');
+                    }
                 }
                 state.dragDealId = null;
             });
@@ -664,16 +683,17 @@
         tbody.innerHTML = filtered.map(d => {
             const st = STAGES.find(s => s.id === d.stage) || STAGES[0];
             const due = getDueBadge(d);
+            const linkedObj = (db.objects || []).find(o => o.sourceDealId === d.id);
             return `
                 <tr>
-                    <td><b>${esc(d.title)}</b><div style="font-size:0.74rem; color:var(--text-muted);">${esc(d.contactName)} · ${esc(d.telegram || d.phone || '')}</div></td>
+                    <td><b>${esc(d.title)}</b>${linkedObj ? ' <span class="badge badge-done" title="Синхронизирован с разделом Объекты и смены">🔗 Объект</span>' : ''}<div style="font-size:0.74rem; color:var(--text-muted);">${esc(d.contactName)} · ${esc(d.telegram || d.phone || '')}</div></td>
                     <td><span class="badge badge-neutral">${esc(d.type)} · ${esc(d.channel)}</span></td>
                     <td>${esc(st.title)}</td>
                     <td style="font-family:var(--font-heading); font-weight:700;">${(Number(d.amount) || 0).toLocaleString('ru-RU')} ₽</td>
                     <td><span class="badge ${due.cls}">${esc(due.text)}</span> <span style="font-size:0.76rem; color:var(--text-muted);">${esc(d.nextAction)}</span></td>
                     <td>${esc(d.commissionModel)}</td>
                     <td style="white-space:nowrap;">
-                        <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.openDealModal('${esc(d.id)}')">Ред.</button>
+                        ${linkedObj ? `<button type="button" class="btn btn-emerald btn-sm" onclick="VG_CRM_SALES.convertDealToObject('${esc(d.id)}')" title="Открыть объект">Объект</button> ` : ''}<button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.openDealModal('${esc(d.id)}')">Ред.</button>
                     </td>
                 </tr>`;
         }).join('');
@@ -825,6 +845,105 @@
     }
 
     // Модальное окно создания / редактирования сделки
+    function syncObjectFromDeal(db, deal) {
+        if (!db || !deal) return null;
+        if (!Array.isArray(db.objects)) db.objects = [];
+        let obj = db.objects.find(o => o.sourceDealId === deal.id);
+        const targetStage = deal.stage === 'closed' ? 'Сдача объекта / Акт' : 'Завоз материалов';
+        const phoneVal = deal.phone || deal.telegram || '';
+        const amountVal = Number(deal.amount) || 0;
+
+        if (obj) {
+            obj.name = deal.title || obj.name;
+            obj.client = deal.contactName || '';
+            obj.phone = phoneVal;
+            if (!Array.isArray(obj.tasks) || obj.tasks.length === 0) {
+                obj.totalSum = amountVal;
+            }
+            if (deal.stage === 'closed' && obj.stage !== 'Сдача объекта / Акт') {
+                obj.stage = 'Сдача объекта / Акт';
+            }
+        } else {
+            obj = {
+                id: 'obj_' + Date.now(),
+                sourceDealId: deal.id,
+                name: deal.title || 'Новый объект',
+                client: deal.contactName || '',
+                phone: phoneVal,
+                stage: targetStage,
+                totalSum: amountVal,
+                progress: 0,
+                tasks: [],
+                payments: [],
+                isDemo: false
+            };
+            db.objects.unshift(obj);
+            db.crmMeta = Object.assign({}, db.crmMeta, { objectsCleared: false });
+        }
+        return obj;
+    }
+
+    function syncDealFromObject(db, obj, channel) {
+        if (!db || !obj) return null;
+        if (!Array.isArray(db.deals)) db.deals = [];
+        let deal = obj.sourceDealId ? db.deals.find(d => d.id === obj.sourceDealId) : null;
+
+        let computedAmount = Number(obj.totalSum) || 0;
+        if (Array.isArray(obj.tasks) && obj.tasks.length > 0) {
+            let pSum = 0;
+            let dSum = 0;
+            obj.tasks.forEach(t => {
+                pSum += (Number(t.price) || 0) * (Number(t.plan) || 0);
+                dSum += (Number(t.price) || 0) * (Number(t.done) || 0);
+            });
+            computedAmount = Math.max(pSum, dSum);
+        }
+
+        const mappedStage = obj.stage === 'Сдача объекта / Акт' ? 'closed' : 'work';
+
+        if (deal) {
+            deal.title = obj.name || deal.title;
+            deal.contactName = obj.client || '';
+            deal.phone = obj.phone || deal.phone || '';
+            if (computedAmount > 0) deal.amount = computedAmount;
+            deal.stage = mappedStage;
+            if (mappedStage === 'closed') deal.nextDone = true;
+            if (channel) deal.channel = channel;
+            deal.nextAction = obj.stage || deal.nextAction;
+            obj.sourceDealId = deal.id;
+        } else {
+            deal = {
+                id: 'deal_' + Date.now(),
+                title: obj.name || 'Объект',
+                contactName: obj.client || '',
+                phone: obj.phone || '',
+                telegram: '',
+                type: 'B2C',
+                channel: channel || 'Авито',
+                stage: mappedStage,
+                amount: computedAmount,
+                commissionModel: 'Прямой клиент',
+                meddpicc: 0,
+                health: 'green',
+                utmSlug: '',
+                nextAction: obj.stage || 'В работе',
+                nextDate: todayIso(),
+                nextDone: mappedStage === 'closed',
+                notes: '',
+                createdAt: todayIso(),
+                isDemo: false
+            };
+            db.deals.unshift(deal);
+            obj.sourceDealId = deal.id;
+        }
+        return deal;
+    }
+
+    function focusDeal(dealId) {
+        state.selectedDealId = dealId;
+        switchView('pipeline');
+    }
+
     function openDealModal(dealId) {
         const db = getHostDb();
         const deal = dealId ? db.deals.find(d => d.id === dealId) : null;
@@ -846,6 +965,19 @@
         document.getElementById('deal-next-action-input').value = deal ? deal.nextAction : '';
         document.getElementById('deal-next-date-input').value = deal ? (deal.nextDate || todayIso()) : todayIso();
         document.getElementById('deal-notes-input').value = deal ? deal.notes : '';
+
+        const linkedObj = deal ? (db.objects || []).find(o => o.sourceDealId === deal.id) : null;
+        const syncCb = document.getElementById('deal-sync-object');
+        const syncHint = document.getElementById('deal-sync-object-hint');
+        if (syncCb) {
+            delete syncCb.dataset.userTouched;
+            syncCb.checked = Boolean(linkedObj);
+        }
+        if (syncHint) {
+            syncHint.textContent = linkedObj
+                ? `Уже связан с объектом «${linkedObj.name}» — изменения обновят его автоматически.`
+                : 'Создаст объект в «Объекты и смены» сразу при сохранении, без повторного ввода.';
+        }
 
         const delBtn = document.getElementById('deal-delete-btn');
         if (delBtn) delBtn.style.display = deal ? 'inline-flex' : 'none';
@@ -885,17 +1017,35 @@
             isDemo: false
         };
 
+        let targetDeal;
         if (existing) {
             Object.assign(existing, payload);
+            targetDeal = existing;
         } else {
             db.deals.unshift(payload);
             state.selectedDealId = payload.id;
+            targetDeal = payload;
+        }
+
+        const linkedBefore = Boolean((db.objects || []).find(o => o.sourceDealId === targetDeal.id));
+        const syncChecked = Boolean(document.getElementById('deal-sync-object')?.checked);
+        const didSyncObj = syncChecked || linkedBefore;
+        if (didSyncObj) {
+            syncObjectFromDeal(db, targetDeal);
         }
 
         persistHostDb(db);
         document.getElementById('modal-deal').classList.remove('active');
-        renderAllSalesViews();
-        showToast(existing ? 'Заявка обновлена' : 'Новая заявка добавлена');
+        if (didSyncObj && typeof root.initApp === 'function') {
+            root.initApp();
+        } else {
+            renderAllSalesViews();
+        }
+        if (didSyncObj && !linkedBefore) {
+            showToast(existing ? 'Заявка обновлена · создан объект' : 'Заявка и объект созданы');
+        } else {
+            showToast(existing ? 'Заявка обновлена' : 'Новая заявка добавлена');
+        }
     }
 
     function deleteCurrentDeal() {
@@ -966,37 +1116,23 @@
         const deal = db.deals.find(d => d.id === dealId);
         if (!deal) return;
 
-        const already = db.objects.find(o => o.sourceDealId === deal.id);
-        let objId;
-        if (already) {
-            objId = already.id;
-        } else {
-            const newObj = {
-                id: 'obj_' + Date.now(),
-                sourceDealId: deal.id,
-                name: deal.title,
-                client: deal.contactName || '',
-                phone: deal.phone || deal.telegram || '',
-                stage: 'В работе',
-                tasks: [],
-                payments: []
-            };
-            db.objects.unshift(newObj);
-            objId = newObj.id;
+        const existedBefore = Boolean((db.objects || []).find(o => o.sourceDealId === deal.id));
+        const obj = syncObjectFromDeal(db, deal);
+        const objId = obj ? obj.id : null;
+        if (!existedBefore) {
             deal.stage = 'closed';
             deal.nextDone = true;
-            db.crmMeta = Object.assign({}, db.crmMeta, { objectsCleared: false });
             persistHostDb(db);
         }
 
         if (typeof root.initApp === 'function') {
-            if (typeof root.switchObject === 'function') {
+            if (typeof root.switchObject === 'function' && objId) {
                 root.initApp();
                 root.switchObject(objId);
             }
         }
         switchView('objects');
-        showToast('Объект создан и открыт в сменах');
+        showToast(existedBefore ? 'Открыт связанный объект' : 'Объект создан и открыт в сменах');
     }
 
     function downloadTextFile(filename, content, mime) {
@@ -1094,6 +1230,19 @@
                 renderDashboard(getHostDb());
             });
         }
+
+        // Авто-выбор синхронизации с объектом при создании B2C-заявки в работе/закрытой
+        const syncAutoHandler = () => {
+            const idInp = document.getElementById('deal-id-input');
+            const syncCb = document.getElementById('deal-sync-object');
+            const typeEl = document.getElementById('deal-type-input');
+            const stageEl = document.getElementById('deal-stage-input');
+            if (!idInp || !syncCb || !typeEl || !stageEl) return;
+            if (idInp.value.trim() || syncCb.dataset.userTouched) return;
+            syncCb.checked = (typeEl.value === 'B2C' && (stageEl.value === 'work' || stageEl.value === 'closed'));
+        };
+        document.getElementById('deal-type-input')?.addEventListener('change', syncAutoHandler);
+        document.getElementById('deal-stage-input')?.addEventListener('change', syncAutoHandler);
     }
 
     root.VG_CRM_SALES = {
@@ -1125,6 +1274,9 @@
         saveDailyMetric,
         copyDealUtm,
         convertDealToObject,
+        syncObjectFromDeal,
+        syncDealFromObject,
+        focusDeal,
         exportDealsCsv,
         exportDashboardCsv,
         clearDemoData,

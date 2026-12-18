@@ -23,7 +23,7 @@
     <!-- Telegram WebApp SDK + Конфигурация API + Модуль продаж -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="../static/js/config.js"></script>
-    <script src="../static/js/crm-sales.js?v=1.2"></script>
+    <script src="../static/js/crm-sales.js?v=1.3"></script>
 </head>
 <body>
 
@@ -365,7 +365,7 @@
                             </table>
                         </div>
                         <div class="status-banner-ok">
-                            ✓ Данные касаний и заявок сопоставлены по дате и каналу. Автосохранение в облаке Render (/api/crm/data).
+                            ✓ Данные касаний и заявок сопоставлены по дате и каналу. Автосохранение на VPS в SQLite (/api/crm/data).
                         </div>
                     </div>
                 </section>
@@ -407,6 +407,8 @@
                             <button type="button" class="btn btn-primary btn-sm" onclick="openAddTaskModal()" style="flex: 1;">+ Добавить задачу</button>
                             <button type="button" class="btn btn-volt btn-sm" onclick="openPaymentModal()" style="flex: 1;">+ Внести оплату</button>
                             <button type="button" class="btn btn-outline btn-sm" onclick="openHistoryModal()">История оплат</button>
+                            <button type="button" id="btn-edit-object" class="btn btn-outline btn-sm" onclick="openEditObjectModal()">✏️ Редактировать</button>
+                            <button type="button" id="btn-object-deal-link" class="btn btn-outline btn-sm" onclick="openOrLinkObjectDeal()">🔗 В Воронке</button>
                             <button type="button" id="btn-copy-client-link" class="btn btn-outline btn-sm" onclick="copyClientCabinetLink()">🔗 Ссылка заказчику</button>
                             <button type="button" id="btn-delete-object" class="btn btn-danger btn-sm" onclick="deleteCurrentObject()">Удалить объект</button>
                         </div>
@@ -603,6 +605,16 @@
                 <textarea id="deal-notes-input" class="form-textarea" placeholder="Детали объекта, требования по срокам, договорённости..."></textarea>
             </div>
 
+            <div style="margin-bottom: 14px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--bg-surface);">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.84rem; font-weight: 600; color: var(--text-strong);">
+                    <input type="checkbox" id="deal-sync-object" onchange="this.dataset.userTouched='1'">
+                    <span>Вести также как объект в «Объекты и смены» (и в Telegram-боте)</span>
+                </label>
+                <div id="deal-sync-object-hint" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">
+                    Создаст или обновит карточку объекта автоматически, без повторного ввода.
+                </div>
+            </div>
+
             <div style="display: flex; gap: 8px;">
                 <button type="button" id="deal-delete-btn" class="btn btn-danger" onclick="VG_CRM_SALES.deleteCurrentDeal()" style="display: none;">Удалить</button>
                 <button type="button" class="btn btn-emerald" style="flex: 1; padding: 11px;" onclick="VG_CRM_SALES.saveDealForm()">Сохранить заявку</button>
@@ -694,24 +706,67 @@
     <div class="modal" id="modal-new-object">
         <div class="modal-sheet">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h3 style="font-family: var(--font-heading); font-size: 1.05rem; color: var(--text-strong);">+ Новый объект</h3>
+                <h3 id="obj-modal-title" style="font-family: var(--font-heading); font-size: 1.05rem; color: var(--text-strong);">+ Новый объект</h3>
                 <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-new-object')">✕</button>
             </div>
-            <div style="margin-bottom: 14px;">
+            <input type="hidden" id="edit-obj-id">
+            <div style="margin-bottom: 12px;">
                 <label class="form-label">Адрес / ЖК / Название:</label>
                 <input type="text" id="new-obj-name" class="form-input" placeholder="Мурино, ЖК Авиатор, кв. 42">
             </div>
-            <div class="form-grid-2" style="margin-bottom: 14px;">
+            <div class="form-grid-2" style="margin-bottom: 12px;">
                 <div>
                     <label class="form-label">Имя клиента:</label>
                     <input type="text" id="new-obj-client" class="form-input" placeholder="Иван">
                 </div>
                 <div>
-                    <label class="form-label">Телефон:</label>
-                    <input type="tel" id="new-obj-phone" class="form-input" placeholder="+7 999 000-00-00">
+                    <label class="form-label">Телефон / Telegram:</label>
+                    <input type="text" id="new-obj-phone" class="form-input" placeholder="+7 999 000-00-00">
                 </div>
             </div>
-            <button type="button" class="btn btn-primary" style="width: 100%; padding: 12px;" onclick="createNewObject()">Создать объект</button>
+            <div style="margin-bottom: 12px;">
+                <label class="form-label">Этап работ (виден клиенту и в Telegram-боте):</label>
+                <select id="new-obj-stage" class="form-select">
+                    <option value="Завоз материалов">Завоз материалов</option>
+                    <option value="Штробление и кабель">Штробление и кабель</option>
+                    <option value="Сборка электрощита">Сборка электрощита</option>
+                    <option value="Чистовой монтаж">Чистовой монтаж</option>
+                    <option value="Сдача объекта / Акт">Сдача объекта / Акт</option>
+                    <option value="Черновой монтаж">Черновой монтаж</option>
+                    <option value="В работе">В работе</option>
+                </select>
+            </div>
+            <div class="form-grid-2" style="margin-bottom: 6px;">
+                <div>
+                    <label class="form-label">Сумма сметы (₽):</label>
+                    <input type="number" id="new-obj-total" class="form-input" min="0" placeholder="42000">
+                </div>
+                <div>
+                    <label class="form-label">Прогресс (%):</label>
+                    <input type="number" id="new-obj-progress" class="form-input" min="0" max="100" placeholder="0">
+                </div>
+            </div>
+            <div id="obj-tasks-auto-hint" style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 12px;">
+                При добавленных задачах из прайса сумма и прогресс пересчитываются автоматически.
+            </div>
+            <div style="margin-bottom: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--bg-surface);">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.84rem; font-weight: 600; color: var(--text-strong); margin-bottom: 8px;">
+                    <input type="checkbox" id="new-obj-sync-deal" checked>
+                    <span>Отображать также в Воронке и Дашборде</span>
+                </label>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 0.78rem; color: var(--text-muted); white-space: nowrap;">Канал заявки:</span>
+                    <select id="new-obj-channel" class="form-select" style="padding: 6px 10px; font-size: 0.82rem;">
+                        <option value="Авито">Авито</option>
+                        <option value="Сайт">Сайт</option>
+                        <option value="Кухни">Кухни</option>
+                        <option value="Дизайнеры">Дизайнеры</option>
+                        <option value="Потолки/Прорабы">Потолки/Прорабы</option>
+                        <option value="Чаты ЖК">Чаты ЖК</option>
+                    </select>
+                </div>
+            </div>
+            <button type="button" id="obj-modal-submit" class="btn btn-primary" style="width: 100%; padding: 12px;" onclick="saveObjectForm()">Создать объект</button>
         </div>
     </div>
 
@@ -1147,7 +1202,7 @@
                 db.objects.forEach(obj => {
                     const opt = document.createElement('option');
                     opt.value = obj.id;
-                    opt.textContent = `${obj.name} (${obj.client})`;
+                    opt.textContent = obj.client ? `${obj.name} (${obj.client})` : obj.name;
                     selector.appendChild(opt);
                 });
                 if (!currentObjId || !db.objects.find(o => o.id === currentObjId)) {
@@ -1177,6 +1232,8 @@
 
             const deleteBtn = document.getElementById('btn-delete-object');
             const linkBtn = document.getElementById('btn-copy-client-link');
+            const editBtn = document.getElementById('btn-edit-object');
+            const dealLinkBtn = document.getElementById('btn-object-deal-link');
             if (!obj) {
                 document.getElementById('current-obj-title').textContent = 'Нет выбранного объекта';
                 document.getElementById('current-obj-address').textContent = 'Создайте новый объект кнопкой выше или перенесите сделку из Воронки';
@@ -1190,17 +1247,36 @@
                 document.getElementById('shift-total-amount').textContent = '0';
                 if (deleteBtn) deleteBtn.style.display = 'none';
                 if (linkBtn) linkBtn.style.display = 'none';
+                if (editBtn) editBtn.style.display = 'none';
+                if (dealLinkBtn) dealLinkBtn.style.display = 'none';
                 tasksList.innerHTML = '';
                 placeholder.style.display = 'block';
                 return;
             }
             if (deleteBtn) deleteBtn.style.display = 'inline-flex';
             if (linkBtn) linkBtn.style.display = 'inline-flex';
+            if (editBtn) editBtn.style.display = 'inline-flex';
+            if (dealLinkBtn) {
+                const hasLinkedDeal = Boolean(obj.sourceDealId && (db.deals || []).find(d => d.id === obj.sourceDealId));
+                dealLinkBtn.style.display = 'inline-flex';
+                dealLinkBtn.textContent = hasLinkedDeal ? '🔗 Открыть в Воронке' : '+ В Воронку';
+            }
+
+            let objProgress = Number(obj.progress) || 0;
+            if (obj.tasks && obj.tasks.length > 0) {
+                let pSum = 0;
+                let dSum = 0;
+                obj.tasks.forEach(t => {
+                    pSum += (Number(t.price) || 0) * (Number(t.plan) || 0);
+                    dSum += (Number(t.price) || 0) * (Number(t.done) || 0);
+                });
+                if (pSum > 0) objProgress = Math.min(100, Math.round((dSum / pSum) * 100));
+            }
 
             document.getElementById('current-obj-title').textContent = obj.name;
             document.getElementById('current-obj-address').textContent = obj.client ? `Заказчик: ${obj.client}` : '';
             document.getElementById('current-obj-phone').textContent = obj.phone || '';
-            document.getElementById('obj-stage-badge').textContent = obj.stage || 'В работе';
+            document.getElementById('obj-stage-badge').textContent = `${obj.stage || 'В работе'} · ${objProgress}%`;
 
             let tasksDoneSum = 0;
             (obj.tasks || []).forEach(t => {
@@ -1427,6 +1503,7 @@
                 sum,
                 note
             });
+            obj.paidSum = obj.payments.reduce((s, p) => s + (Number(p.sum) || 0), 0);
 
             saveDb(db);
             closeModal('modal-payment');
@@ -1435,10 +1512,16 @@
             document.getElementById('payment-note-input').value = '';
         }
 
-        function createNewObject() {
+        function saveObjectForm() {
+            const editId = (document.getElementById('edit-obj-id').value || '').trim();
             const name = document.getElementById('new-obj-name').value.trim();
             const client = document.getElementById('new-obj-client').value.trim();
             const phone = document.getElementById('new-obj-phone').value.trim();
+            const stage = document.getElementById('new-obj-stage').value || 'Завоз материалов';
+            const totalSum = Math.max(0, Number(document.getElementById('new-obj-total').value) || 0);
+            const progress = Math.max(0, Math.min(100, Math.round(Number(document.getElementById('new-obj-progress').value) || 0)));
+            const syncDeal = Boolean(document.getElementById('new-obj-sync-deal')?.checked);
+            const channel = document.getElementById('new-obj-channel')?.value || 'Авито';
 
             if (!name) {
                 alert('Введите адрес или название объекта');
@@ -1446,23 +1529,71 @@
             }
 
             const db = getDb();
-            const newObj = {
-                id: 'obj_' + Date.now(),
-                name,
-                client,
-                phone,
-                stage: 'В работе',
-                tasks: [],
-                payments: []
-            };
+            let targetObj = null;
 
-            db.objects.push(newObj);
-            db.crmMeta = Object.assign({}, db.crmMeta, { objectsCleared: false });
+            if (editId) {
+                targetObj = db.objects.find(o => o.id === editId);
+                if (!targetObj) return;
+                targetObj.name = name;
+                targetObj.client = client;
+                targetObj.phone = phone;
+                targetObj.stage = stage;
+                if (!targetObj.tasks || targetObj.tasks.length === 0) {
+                    targetObj.totalSum = totalSum;
+                    targetObj.progress = progress;
+                }
+            } else {
+                targetObj = {
+                    id: 'obj_' + Date.now(),
+                    name,
+                    client,
+                    phone,
+                    stage,
+                    totalSum,
+                    progress,
+                    tasks: [],
+                    payments: [],
+                    isDemo: false
+                };
+                db.objects.unshift(targetObj);
+                db.crmMeta = Object.assign({}, db.crmMeta, { objectsCleared: false });
+            }
+
+            if (syncDeal && window.VG_CRM_SALES && typeof window.VG_CRM_SALES.syncDealFromObject === 'function') {
+                window.VG_CRM_SALES.syncDealFromObject(db, targetObj, channel);
+            }
+
             saveDb(db);
             closeModal('modal-new-object');
-            currentObjId = newObj.id;
+            currentObjId = targetObj.id;
             initApp();
-            if (window.VG_CRM_SALES) window.VG_CRM_SALES.switchView('objects');
+            if (window.VG_CRM_SALES) {
+                if (!editId) window.VG_CRM_SALES.switchView('objects');
+                if (typeof window.VG_CRM_SALES.showToast === 'function') {
+                    window.VG_CRM_SALES.showToast(editId ? 'Объект обновлён' : 'Объект создан');
+                }
+            }
+        }
+
+        function createNewObject() {
+            saveObjectForm();
+        }
+
+        function openOrLinkObjectDeal() {
+            const db = getDb();
+            const obj = db.objects.find(o => o.id === currentObjId);
+            if (!obj || !window.VG_CRM_SALES) return;
+
+            let deal = obj.sourceDealId ? (db.deals || []).find(d => d.id === obj.sourceDealId) : null;
+            if (!deal) {
+                deal = window.VG_CRM_SALES.syncDealFromObject(db, obj, 'Авито');
+                saveDb(db);
+                initApp();
+                if (typeof window.VG_CRM_SALES.showToast === 'function') {
+                    window.VG_CRM_SALES.showToast('Заявка создана в Воронке и связана с объектом');
+                }
+            }
+            window.VG_CRM_SALES.focusDeal(deal.id);
         }
 
         function deleteCurrentObject() {
@@ -1512,7 +1643,75 @@
 
         function openAddTaskModal() { document.getElementById('modal-add-task').classList.add('active'); }
         function openPaymentModal() { document.getElementById('modal-payment').classList.add('active'); }
-        function openNewObjectModal() { document.getElementById('modal-new-object').classList.add('active'); }
+        function openNewObjectModal() {
+            document.getElementById('edit-obj-id').value = '';
+            document.getElementById('obj-modal-title').textContent = '+ Новый объект';
+            document.getElementById('obj-modal-submit').textContent = 'Создать объект';
+            document.getElementById('new-obj-name').value = '';
+            document.getElementById('new-obj-client').value = '';
+            document.getElementById('new-obj-phone').value = '';
+            document.getElementById('new-obj-stage').value = 'Завоз материалов';
+            document.getElementById('new-obj-total').value = '';
+            document.getElementById('new-obj-progress').value = '0';
+            document.getElementById('new-obj-total').disabled = false;
+            document.getElementById('new-obj-progress').disabled = false;
+            document.getElementById('obj-tasks-auto-hint').textContent = 'При добавленных задачах из прайса сумма и прогресс пересчитываются автоматически.';
+            const syncCb = document.getElementById('new-obj-sync-deal');
+            if (syncCb) syncCb.checked = true;
+            document.getElementById('new-obj-channel').value = 'Авито';
+            document.getElementById('modal-new-object').classList.add('active');
+        }
+        function openEditObjectModal() {
+            const db = getDb();
+            const obj = db.objects.find(o => o.id === currentObjId);
+            if (!obj) return;
+
+            document.getElementById('edit-obj-id').value = obj.id;
+            document.getElementById('obj-modal-title').textContent = 'Редактировать объект';
+            document.getElementById('obj-modal-submit').textContent = 'Сохранить изменения';
+            document.getElementById('new-obj-name').value = obj.name || '';
+            document.getElementById('new-obj-client').value = obj.client || '';
+            document.getElementById('new-obj-phone').value = obj.phone || '';
+
+            const stageSel = document.getElementById('new-obj-stage');
+            const objStage = obj.stage || 'Завоз материалов';
+            if (!Array.from(stageSel.options).some(opt => opt.value === objStage)) {
+                const extraOpt = document.createElement('option');
+                extraOpt.value = objStage;
+                extraOpt.textContent = objStage;
+                stageSel.appendChild(extraOpt);
+            }
+            stageSel.value = objStage;
+
+            const hasTasks = Array.isArray(obj.tasks) && obj.tasks.length > 0;
+            const totalInp = document.getElementById('new-obj-total');
+            const progInp = document.getElementById('new-obj-progress');
+            if (hasTasks) {
+                let pSum = 0;
+                let dSum = 0;
+                obj.tasks.forEach(t => {
+                    pSum += (Number(t.price) || 0) * (Number(t.plan) || 0);
+                    dSum += (Number(t.price) || 0) * (Number(t.done) || 0);
+                });
+                totalInp.value = Math.max(pSum, dSum);
+                progInp.value = pSum > 0 ? Math.min(100, Math.round((dSum / pSum) * 100)) : (Number(obj.progress) || 0);
+                totalInp.disabled = true;
+                progInp.disabled = true;
+                document.getElementById('obj-tasks-auto-hint').textContent = 'Сумма и прогресс сейчас рассчитываются из добавленных задач по прайсу.';
+            } else {
+                totalInp.value = Number(obj.totalSum) || 0;
+                progInp.value = Number(obj.progress) || 0;
+                totalInp.disabled = false;
+                progInp.disabled = false;
+                document.getElementById('obj-tasks-auto-hint').textContent = 'При добавленных задачах из прайса сумма и прогресс пересчитываются автоматически.';
+            }
+
+            const linkedDeal = obj.sourceDealId ? (db.deals || []).find(d => d.id === obj.sourceDealId) : null;
+            const syncCb = document.getElementById('new-obj-sync-deal');
+            if (syncCb) syncCb.checked = Boolean(linkedDeal);
+            document.getElementById('new-obj-channel').value = (linkedDeal && linkedDeal.channel) ? linkedDeal.channel : 'Авито';
+            document.getElementById('modal-new-object').classList.add('active');
+        }
         function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 
         function deleteTask(taskId) {
@@ -1532,6 +1731,7 @@
             const obj = db.objects.find(o => o.id === currentObjId);
             if (!obj || !obj.payments) return;
             obj.payments = obj.payments.filter(p => p.id !== pid);
+            obj.paidSum = obj.payments.reduce((s, p) => s + (Number(p.sum) || 0), 0);
             saveDb(db);
             renderCurrentObject();
             openHistoryModal();
