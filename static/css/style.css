@@ -4157,3 +4157,218 @@ main>.container:first-child,
     border: 0;
 }
 
+/* ==========================================================================
+   MODERN INTERACTION POLISH (v=4.9) — SPA-переходы, Spotlight, Scroll-FX
+   ========================================================================== */
+
+/* 1. Плавные переходы между страницами (View Transitions API, без JS) */
+@view-transition {
+    navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 0.24s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 2. Неоновый индикатор прокрутки по верхнему краю (только CSS) */
+@supports (animation-timeline: scroll()) {
+    body::after {
+        content: "";
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        z-index: 1100;
+        pointer-events: none;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, var(--primary-install) 0%, var(--primary-eng) 55%, var(--volt-yellow) 100%);
+        animation: vgScrollProgress linear both;
+        animation-timeline: scroll(root);
+    }
+
+    @keyframes vgScrollProgress {
+        from { transform: scaleX(0); }
+        to   { transform: scaleX(1); }
+    }
+}
+
+/* 3. Мягкая глубина фона (CSP-безопасные световые пятна поверх сетки) */
+body::before {
+    background-image:
+        radial-gradient(680px 420px at 14% 8%, rgba(0, 229, 255, 0.055), transparent 72%),
+        radial-gradient(640px 420px at 88% 18%, rgba(123, 97, 255, 0.055), transparent 72%),
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+}
+
+/* 4. Более упругое появление блоков (spring-like easing) */
+.fade-in {
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fade-in.visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+/* 5. Прорисовка линии этапов «Как мы работаем» при появлении блока */
+.process-track-container .process-track-line {
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+}
+
+.process-track-container.visible .process-track-line {
+    transform: scaleX(1);
+}
+
+.process-track-container .process-track-node {
+    opacity: 0;
+    transform: scale(0.75);
+    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                color 0.25s ease,
+                background-color 0.25s ease,
+                border-color 0.25s ease;
+}
+
+.process-track-container.visible .process-track-node {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.process-track-container.visible .process-track-step:nth-child(2) .process-track-node { transition-delay: 0.15s, 0.15s, 0s, 0s, 0s; }
+.process-track-container.visible .process-track-step:nth-child(3) .process-track-node { transition-delay: 0.30s, 0.30s, 0s, 0s, 0s; }
+.process-track-container.visible .process-track-step:nth-child(4) .process-track-node { transition-delay: 0.45s, 0.45s, 0s, 0s, 0s; }
+.process-track-container.visible .process-track-step:nth-child(5) .process-track-node { transition-delay: 0.60s, 0.60s, 0s, 0s, 0s; }
+
+/* 6. Spotlight-подсветка карточек, следующая за курсором (Linear / Vercel style) */
+@media (hover: hover) and (pointer: fine) {
+    .bento-card,
+    .why-card,
+    .dossier-card,
+    .review-card {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .bento-card::before,
+    .why-card::before,
+    .dossier-card::before,
+    .review-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        background: radial-gradient(
+            420px circle at var(--mx, 50%) var(--my, 50%),
+            rgba(0, 229, 255, 0.10),
+            transparent 65%
+        );
+        z-index: 0;
+    }
+
+    .bento-card.bento-eng::before {
+        background: radial-gradient(
+            420px circle at var(--mx, 50%) var(--my, 50%),
+            rgba(123, 97, 255, 0.14),
+            transparent 65%
+        );
+    }
+
+    .bento-card.bento-calc::before {
+        background: radial-gradient(
+            420px circle at var(--mx, 50%) var(--my, 50%),
+            rgba(255, 214, 10, 0.10),
+            transparent 65%
+        );
+    }
+
+    .bento-card:hover::before,
+    .why-card:hover::before,
+    .dossier-card:hover::before,
+    .review-card:hover::before {
+        opacity: 1;
+    }
+
+    .bento-card > *,
+    .why-card > *,
+    .dossier-card > *,
+    .review-card > * {
+        position: relative;
+        z-index: 1;
+    }
+}
+
+/* 7. Тактильный отклик и световой блик на главных кнопках */
+.btn-primary,
+.btn-volt,
+.btn-secondary {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.25s ease,
+                background-color 0.25s ease,
+                filter 0.25s ease;
+}
+
+.btn-primary::after,
+.btn-volt::after,
+.btn-secondary::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(120deg, transparent 0%, rgba(255, 255, 255, 0.28) 50%, transparent 100%);
+    transform: skewX(-20deg);
+    transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover::after,
+    .btn-volt:hover::after,
+    .btn-secondary:hover::after {
+        left: 140%;
+    }
+}
+
+.btn-primary:active,
+.btn-volt:active,
+.btn-secondary:active {
+    transform: scale(0.97);
+}
+
+/* 8. Уважение к настройке уменьшения движения */
+@media (prefers-reduced-motion: reduce) {
+    body::after { display: none; }
+    .fade-in,
+    .process-track-container .process-track-line,
+    .process-track-container .process-track-node {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+    .btn-primary::after,
+    .btn-volt::after,
+    .btn-secondary::after {
+        display: none;
+    }
+}
+

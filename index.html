@@ -209,7 +209,7 @@
         href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap"
         rel="stylesheet">
 
-    <link rel="stylesheet" href="./static/css/style.css?v=4.8">
+    <link rel="stylesheet" href="./static/css/style.css?v=4.9">
 
     <style>
         /* Локальные стили адаптивности Hero под малые дисплеи */
@@ -1598,6 +1598,23 @@
             });
         }, { threshold: 0.1 });
         document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+        // Spotlight-подсветка карточек, следующая за курсором (только десктоп с мышью)
+        if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+            document.querySelectorAll('.bento-card, .why-card, .dossier-card, .review-card').forEach(card => {
+                let raf = null;
+                card.addEventListener('pointermove', (e) => {
+                    if (raf) return;
+                    const { clientX, clientY } = e;
+                    raf = requestAnimationFrame(() => {
+                        const rect = card.getBoundingClientRect();
+                        card.style.setProperty('--mx', `${clientX - rect.left}px`);
+                        card.style.setProperty('--my', `${clientY - rect.top}px`);
+                        raf = null;
+                    });
+                }, { passive: true });
+            });
+        }
     </script>
 
     <!-- Модальное окно мастера -->
