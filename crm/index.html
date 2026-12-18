@@ -23,7 +23,7 @@
     <!-- Telegram WebApp SDK + Конфигурация API + Модуль продаж -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="../static/js/config.js"></script>
-    <script src="../static/js/crm-sales.js?v=2.1"></script>
+    <script src="../static/js/crm-sales.js?v=2.2"></script>
 </head>
 <body>
 
@@ -99,7 +99,7 @@
             <button type="button" class="nav-item" data-view="contacts" onclick="VG_CRM_SALES.switchView('contacts')">
                 <span class="nav-item-left">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                    <span>Контакты B2B</span>
+                    <span>Партнёры B2B</span>
                 </span>
                 <span class="nav-count" id="nav-count-contacts">0</span>
             </button>
@@ -166,7 +166,7 @@
                     </div>
                 </div>
                 <div class="header-actions">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="VG_CRM_SALES.openDealModal(null, 'B2C')">+ <span class="btn-text-hide-sm">Заявка</span></button>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="VG_CRM_SALES.openDealModal()">+ <span class="btn-text-hide-sm">Заявка</span></button>
                     <button type="button" class="btn btn-outline btn-sm" onclick="openNewObjectModal()">+ <span class="btn-text-hide-sm">Объект</span></button>
                     <button type="button" class="icon-btn" title="Обновить данные с сервера" onclick="syncWithServer().then(() => { initApp(); if(window.VG_CRM_SALES) VG_CRM_SALES.showToast('Данные обновлены'); })">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
@@ -183,7 +183,7 @@
                 <button type="button" class="mobile-nav-btn" data-view="pipeline" onclick="VG_CRM_SALES.switchView('pipeline')">Воронка</button>
                 <button type="button" class="mobile-nav-btn" data-view="objects" onclick="VG_CRM_SALES.switchView('objects')">Объекты</button>
                 <button type="button" class="mobile-nav-btn" data-view="deals" onclick="VG_CRM_SALES.switchView('deals')">Заявки</button>
-                <button type="button" class="mobile-nav-btn" data-view="contacts" onclick="VG_CRM_SALES.switchView('contacts')">B2B</button>
+                <button type="button" class="mobile-nav-btn" data-view="contacts" onclick="VG_CRM_SALES.switchView('contacts')">Партнёры</button>
                 <button type="button" class="mobile-nav-btn" data-view="export" onclick="VG_CRM_SALES.switchView('export')">Экспорт</button>
                 <button type="button" class="mobile-nav-btn" data-view="settings" onclick="VG_CRM_SALES.switchView('settings')">Настройки</button>
             </nav>
@@ -309,8 +309,8 @@
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
                         <div class="filter-pills">
                             <button type="button" class="filter-pill active" data-pipeline-filter="all" onclick="VG_CRM_SALES.setPipelineFilter('all')">Все</button>
-                            <button type="button" class="filter-pill" data-pipeline-filter="B2B" onclick="VG_CRM_SALES.setPipelineFilter('B2B')">B2B</button>
-                            <button type="button" class="filter-pill" data-pipeline-filter="B2C" onclick="VG_CRM_SALES.setPipelineFilter('B2C')">B2C</button>
+                            <button type="button" class="filter-pill" data-pipeline-filter="direct" onclick="VG_CRM_SALES.setPipelineFilter('direct')">Прямые</button>
+                            <button type="button" class="filter-pill" data-pipeline-filter="partner" onclick="VG_CRM_SALES.setPipelineFilter('partner')">От партнёров</button>
                             <button type="button" class="filter-pill" data-pipeline-filter="linked" onclick="VG_CRM_SALES.setPipelineFilter('linked')">С объектом</button>
                         </div>
                         <span style="font-size: 0.74rem; color: var(--text-subtle);">Перетащите карточку для смены этапа</span>
@@ -473,12 +473,12 @@
                             <table class="crm-table">
                                 <thead>
                                     <tr>
-                                        <th>Объект / Партнёр</th>
+                                        <th>Объект / Клиент</th>
                                         <th>Канал</th>
                                         <th>Этап</th>
                                         <th>Бюджет</th>
                                         <th>Следующий шаг</th>
-                                        <th>Модель</th>
+                                        <th>Источник</th>
                                         <th></th>
                                     </tr>
                                 </thead>
@@ -488,34 +488,34 @@
                     </div>
                 </section>
 
-                <!-- 5. КОНТАКТЫ B2B -->
+                <!-- 5. ПАРТНЁРЫ B2B -->
                 <section id="view-contacts" class="crm-view">
                     <div class="kestrel-kpi-strip cols-4" style="margin-bottom: 14px;">
                         <div class="kestrel-kpi-cell">
-                            <div class="kestrel-kpi-label">Всего B2B</div>
-                            <div class="kestrel-kpi-val" id="b2b-kpi-total">0</div>
+                            <div class="kestrel-kpi-label">Всего партнёров</div>
+                            <div class="kestrel-kpi-val" id="partner-kpi-total">0</div>
                         </div>
                         <div class="kestrel-kpi-cell">
-                            <div class="kestrel-kpi-label">Green-партнёры</div>
-                            <div class="kestrel-kpi-val" id="b2b-kpi-green" style="color: var(--accent-emerald);">0</div>
+                            <div class="kestrel-kpi-label">Активных</div>
+                            <div class="kestrel-kpi-val" id="partner-kpi-active" style="color: var(--accent-emerald);">0</div>
                         </div>
                         <div class="kestrel-kpi-cell">
-                            <div class="kestrel-kpi-label">Средний MEDDPICC</div>
-                            <div class="kestrel-kpi-val" id="b2b-kpi-meddpicc">0/40</div>
+                            <div class="kestrel-kpi-label">Приведено заявок</div>
+                            <div class="kestrel-kpi-val" id="partner-kpi-leads">0</div>
                         </div>
                         <div class="kestrel-kpi-cell">
-                            <div class="kestrel-kpi-label">Закрыто B2B</div>
-                            <div class="kestrel-kpi-val" id="b2b-kpi-closed">0 ₽</div>
+                            <div class="kestrel-kpi-label">Выручка от партнёров</div>
+                            <div class="kestrel-kpi-val" id="partner-kpi-revenue">0 ₽</div>
                         </div>
                     </div>
 
                     <div class="card card-flush">
                         <div class="card-pad-head" style="border-bottom: 1px solid var(--border-light);">
                             <div>
-                                <div class="chart-title">B2B-партнёры (Кухни, Дизайнеры, Потолки, Прорабы)</div>
-                                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">Цель: 2–4 активных Green-партнёра под лимит 3 комплексных объекта в месяц</div>
+                                <div class="chart-title">Справочник партнёров B2B</div>
+                                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">Партнёры хранятся только здесь и не попадают в воронку заявок, «Все заявки» и KPI «Обзора»</div>
                             </div>
-                            <button type="button" class="btn btn-primary btn-sm" onclick="VG_CRM_SALES.openDealModal(null, 'B2B')">+ Партнёр</button>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="VG_CRM_SALES.openPartnerModal()">+ Партнёр</button>
                         </div>
                         <div class="table-wrap">
                             <table class="crm-table">
@@ -524,9 +524,8 @@
                                         <th>Партнёр и контакт</th>
                                         <th>Сегмент</th>
                                         <th>Условия</th>
-                                        <th>MEDDPICC</th>
                                         <th>Привёл заявок</th>
-                                        <th>Здоровье</th>
+                                        <th>Статус</th>
                                         <th></th>
                                     </tr>
                                 </thead>
@@ -540,8 +539,8 @@
                 <section id="view-export" class="crm-view">
                     <div class="export-grid">
                         <div class="card" style="margin-bottom: 0;">
-                            <div class="export-card-title">Заявки и партнёры (CSV)</div>
-                            <div class="export-card-desc">Реестр воронки, контакты, этапы, суммы, MEDDPICC и UTM в кодировке UTF-8 BOM для Excel.</div>
+                            <div class="export-card-title">Заявки клиентов (CSV)</div>
+                            <div class="export-card-desc">Реестр воронки, контакты, канал, партнёр-источник, этапы и суммы в кодировке UTF-8 BOM для Excel.</div>
                             <div class="export-card-stat" id="exp-deals-count">0</div>
                             <button type="button" class="btn btn-primary btn-sm" onclick="VG_CRM_SALES.exportDealsCsv()">Скачать заявки (CSV)</button>
                         </div>
@@ -611,52 +610,46 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО: НОВАЯ / РЕДАКТИРОВАНИЕ ЗАЯВКИ -->
+    <!-- МОДАЛЬНОЕ ОКНО: НОВАЯ / РЕДАКТИРОВАНИЕ ЗАЯВКИ КЛИЕНТА -->
     <div class="modal" id="modal-deal">
         <div class="modal-sheet">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-                <h3 id="deal-modal-title" style="font-family: var(--font-heading); font-size: 1.05rem; color: var(--text-strong);">+ Новая заявка / партнёр</h3>
+                <h3 id="deal-modal-title" style="font-family: var(--font-heading); font-size: 1.05rem; color: var(--text-strong);">+ Новая заявка</h3>
                 <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-deal')">✕</button>
             </div>
             <input type="hidden" id="deal-id-input">
 
             <div style="margin-bottom: 10px;">
-                <label class="form-label">Название объекта / компании партнёра:</label>
-                <input type="text" id="deal-title-input" class="form-input" placeholder="Салон «НордКухни» или ЖК Авиатор, кв. 42">
+                <label class="form-label">Объект / адрес:</label>
+                <input type="text" id="deal-title-input" class="form-input" placeholder="ЖК Авиатор, 1-к, кв. 42">
             </div>
 
             <div class="form-grid-2" style="margin-bottom: 10px;">
                 <div>
-                    <label class="form-label">Имя контакта:</label>
-                    <input type="text" id="deal-contact-input" class="form-input" placeholder="Анна">
+                    <label class="form-label">Имя клиента:</label>
+                    <input type="text" id="deal-contact-input" class="form-input" placeholder="Павел">
                 </div>
                 <div>
-                    <label class="form-label">Telegram / Телефон:</label>
+                    <label class="form-label">Telegram:</label>
                     <input type="text" id="deal-tg-input" class="form-input" placeholder="@username">
                 </div>
             </div>
 
             <div class="form-grid-2" style="margin-bottom: 10px;">
                 <div>
-                    <label class="form-label">Телефон (дополнительно):</label>
+                    <label class="form-label">Телефон:</label>
                     <input type="tel" id="deal-phone-input" class="form-input" placeholder="+7 921 ...">
                 </div>
                 <div>
-                    <label class="form-label">Тип / Канал:</label>
-                    <div style="display: flex; gap: 6px;">
-                        <select id="deal-type-input" class="form-select" style="width: 42%;" onchange="VG_CRM_SALES.syncDealModalFields()">
-                            <option value="B2C">B2C</option>
-                            <option value="B2B">B2B</option>
-                        </select>
-                        <select id="deal-channel-input" class="form-select" style="width: 58%;">
-                            <option value="Кухни">Кухни</option>
-                            <option value="Дизайнеры">Дизайнеры</option>
-                            <option value="Потолки/Прорабы">Потолки/Прорабы</option>
-                            <option value="Авито">Авито</option>
-                            <option value="Чаты ЖК">Чаты ЖК</option>
-                            <option value="Сайт">Сайт</option>
-                        </select>
-                    </div>
+                    <label class="form-label">Канал обращения:</label>
+                    <select id="deal-channel-input" class="form-select">
+                        <option value="Авито">Авито</option>
+                        <option value="Сайт">Сайт</option>
+                        <option value="Чаты ЖК">Чаты ЖК</option>
+                        <option value="Кухни">Кухни</option>
+                        <option value="Дизайнеры">Дизайнеры</option>
+                        <option value="Потолки/Прорабы">Потолки/Прорабы</option>
+                    </select>
                 </div>
             </div>
 
@@ -676,41 +669,11 @@
                 </div>
             </div>
 
-            <div id="deal-b2c-partner-wrap" style="margin-bottom: 10px;">
+            <div style="margin-bottom: 10px;">
                 <label class="form-label" for="deal-partner-input">От какого партнёра пришёл клиент?</label>
                 <select id="deal-partner-input" class="form-select">
                     <option value="">Прямой клиент (без партнёра)</option>
                 </select>
-            </div>
-
-            <div id="deal-b2b-fields" style="display: none;">
-                <div class="form-grid-2" style="margin-bottom: 10px;">
-                    <div>
-                        <label class="form-label">Модель партнёрства:</label>
-                        <select id="deal-model-input" class="form-select">
-                            <option value="10% комиссия">10% комиссия</option>
-                            <option value="Обмен 1-к-1">Обмен 1-к-1</option>
-                            <option value="Бонус -3000">Бонус -3000</option>
-                            <option value="Прямой клиент">Прямой клиент</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="form-label">MEDDPICC (0–40) / Здоровье:</label>
-                        <div style="display: flex; gap: 6px;">
-                            <input type="number" id="deal-meddpicc-input" class="form-input" min="0" max="40" value="28" style="width: 45%;">
-                            <select id="deal-health-input" class="form-select" style="width: 55%;">
-                                <option value="green">Green</option>
-                                <option value="yellow">Yellow</option>
-                                <option value="red">Red</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <div style="margin-bottom: 10px;">
-                    <label class="form-label">UTM Slug (utm_source для партнёра):</label>
-                    <input type="text" id="deal-utm-input" class="form-input" placeholder="p_kuhni_01">
-                </div>
             </div>
 
             <div class="form-grid-2" style="margin-bottom: 10px;">
@@ -725,7 +688,7 @@
             </div>
 
             <div style="margin-bottom: 14px;">
-                <label class="form-label">Заметки по проекту / боли партнёра:</label>
+                <label class="form-label">Заметки по заявке:</label>
                 <textarea id="deal-notes-input" class="form-textarea" placeholder="Детали объекта, требования по срокам, договорённости..."></textarea>
             </div>
 
@@ -742,6 +705,83 @@
             <div style="display: flex; gap: 8px;">
                 <button type="button" id="deal-delete-btn" class="btn btn-danger" onclick="VG_CRM_SALES.deleteCurrentDeal()" style="display: none;">Удалить</button>
                 <button type="button" id="deal-submit-btn" class="btn btn-emerald" style="flex: 1; padding: 11px;" onclick="VG_CRM_SALES.saveDealForm()">Сохранить заявку</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ДОБАВЛЕНИЕ / РЕДАКТИРОВАНИЕ ПАРТНЁРА B2B -->
+    <div class="modal" id="modal-partner">
+        <div class="modal-sheet">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <h3 id="partner-modal-title" style="font-family: var(--font-heading); font-size: 1.05rem; color: var(--text-strong);">+ Новый партнёр B2B</h3>
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-partner')">✕</button>
+            </div>
+            <input type="hidden" id="partner-id-input">
+
+            <div style="margin-bottom: 10px;">
+                <label class="form-label">Название компании / партнёра:</label>
+                <input type="text" id="partner-name-input" class="form-input" placeholder="Салон «НордКухни» или Прораб Алексей">
+            </div>
+
+            <div class="form-grid-2" style="margin-bottom: 10px;">
+                <div>
+                    <label class="form-label">Контактное лицо:</label>
+                    <input type="text" id="partner-contact-input" class="form-input" placeholder="Анна">
+                </div>
+                <div>
+                    <label class="form-label">Telegram:</label>
+                    <input type="text" id="partner-tg-input" class="form-input" placeholder="@username">
+                </div>
+            </div>
+
+            <div class="form-grid-2" style="margin-bottom: 10px;">
+                <div>
+                    <label class="form-label">Телефон:</label>
+                    <input type="tel" id="partner-phone-input" class="form-input" placeholder="+7 921 ...">
+                </div>
+                <div>
+                    <label class="form-label">Сегмент:</label>
+                    <select id="partner-segment-input" class="form-select">
+                        <option value="Кухни">Кухни</option>
+                        <option value="Дизайнеры">Дизайнеры</option>
+                        <option value="Потолки/Прорабы">Потолки/Прорабы</option>
+                        <option value="Другое">Другое</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-grid-2" style="margin-bottom: 10px;">
+                <div>
+                    <label class="form-label">Условия:</label>
+                    <select id="partner-model-input" class="form-select">
+                        <option value="10% комиссия">10% комиссия</option>
+                        <option value="Обмен 1-к-1">Обмен 1-к-1</option>
+                        <option value="Бонус -3000">Бонус -3000</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Статус:</label>
+                    <select id="partner-status-input" class="form-select">
+                        <option value="active">Активен</option>
+                        <option value="negotiation">Переговоры</option>
+                        <option value="paused">Пауза</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 10px;">
+                <label class="form-label">UTM Slug (для персональной ссылки):</label>
+                <input type="text" id="partner-utm-input" class="form-input" placeholder="p_kuhni_01">
+            </div>
+
+            <div style="margin-bottom: 14px;">
+                <label class="form-label">Заметки по условиям и контакту:</label>
+                <textarea id="partner-notes-input" class="form-textarea" placeholder="Когда удобно звонить, какие объекты передают, как рассчитываемся..."></textarea>
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+                <button type="button" id="partner-delete-btn" class="btn btn-danger" onclick="VG_CRM_SALES.deleteCurrentPartner()" style="display: none;">Удалить</button>
+                <button type="button" id="partner-submit-btn" class="btn btn-primary" style="flex: 1; padding: 11px;" onclick="VG_CRM_SALES.savePartnerForm()">Сохранить партнёра</button>
             </div>
         </div>
     </div>
@@ -1194,10 +1234,14 @@
                     const json = await res.json();
                     const localDb = getDb();
                     if (json.status === 'success' && json.data && json.data.objects) {
+                        const hadLegacyB2b = Array.isArray(json.data.deals) && json.data.deals.some(d => d && d.type === 'B2B');
                         const merged = window.VG_CRM_SALES
                             ? window.VG_CRM_SALES.mergeServerDb(localDb, json.data)
                             : json.data;
                         localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+                        if (hadLegacyB2b) {
+                            await pushToServer(merged);
+                        }
                     } else if (localDb.objects && localDb.objects.length > 0) {
                         await pushToServer(localDb);
                     }
@@ -1298,8 +1342,10 @@
 
             if (window.VG_CRM_SALES) {
                 const hadDeals = Array.isArray(db.deals);
+                const hadPartners = Array.isArray(db.partners);
+                const hadLegacyB2b = hadDeals && db.deals.some(d => d && d.type === 'B2B');
                 db = window.VG_CRM_SALES.ensureSalesData(db);
-                if (!hadDeals) modified = true;
+                if (!hadDeals || !hadPartners || hadLegacyB2b) modified = true;
             }
 
             if (modified || !raw) {

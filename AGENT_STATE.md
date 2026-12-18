@@ -169,6 +169,33 @@
 
 ## 6. Журнал сессий
 
+### 2026-12-19 — B2B-партнёры выделены в отдельный справочник вне воронки заявок (`crm-sales.js?v=2.2`)
+
+**Что сделано:**
+1. **`static/js/crm-sales.js`:**
+   - Партнёры вынесены из `db.deals` в отдельный массив `db.partners` (зеркалируется в `db.crmMeta.partners` → автоматически сохраняется в таблице SQLite `crm_meta` на VPS без пересборки бэкенда).
+   - В `ensureSalesData()` добавлена авто-миграция legacy-записей `d.type === 'B2B'` из `db.deals` в `db.partners` с сохранением `id` (ссылки `referredByPartnerId` не ломаются).
+   - `createDemoSeed()` разделён на `partners` (3 демо-партнёра) и клиентские `deals` (3 B2C-заявки); `clearDemoData()` и `loadDemoData()` обновлены под `db.partners`.
+   - `mergeServerDb()` и `persistHostDb()` синхронизируют `db.partners` ↔ `db.crmMeta.partners`.
+   - Добавлены функции CRUD для партнёров: `openPartnerModal`, `savePartnerForm` (обновляет имя в привязанных заявках при переименовании), `deleteCurrentPartner` (сбрасывает привязку в заявках), `copyPartnerUtm`.
+   - Из `openDealModal` / `saveDealForm` удалена логика B2B/MEDDPICC/UTM; в списке «От какого партнёра пришёл клиент?» теперь выводятся записи из `db.partners`, при выборе партнёра сегмент подставляется в канал.
+   - Фильтры «Воронки» заменены на `Все | Прямые | От партнёров | С объектом`. Таблица «Партнёры B2B» (`renderContactsView`) читает строго из `db.partners` и показывает 4 KPI (`Всего партнёров`, `Активных`, `Приведено заявок`, `Выручка от партнёров`). В «Обзоре», «Воронке» и «Всех заявках» остались только реальные заявки клиентов.
+   - `buildDealsCsv()` обновлён под клиентские заявки (колонка «Партнёр» вместо `Тип`/`Модель`/`MEDDPICC`/`Здоровье`/`UTM Slug`).
+2. **`crm/index.html`:**
+   - Версия скрипта повышена до `crm-sales.js?v=2.2`.
+   - Раздел «Контакты B2B» переименован в «Партнёры B2B» (в мобильной навигации — «Партнёры»), вызов в шапке обновлён на `openDealModal()`, кнопка `+ Партнёр` вызывает `VG_CRM_SALES.openPartnerModal()`.
+   - Обновлены фильтры `#view-pipeline`, колонки `#view-deals` и `#view-contacts` (KPI `#partner-kpi-*`, 6 колонок).
+   - Из `#modal-deal` удалены `#deal-type-input` и `#deal-b2b-fields`; добавлено отдельное модальное окно `#modal-partner`.
+   - В `syncWithServer()` при обнаружении legacy `type === 'B2B'` выполняется авто-пуш мигрированных данных на сервер; в `getDb()` отмечено `modified = true` при отсутствии `db.partners` или наличии legacy `B2B`.
+
+**Как проверено:**
+- `node --check static/js/crm-sales.js` → `NODE_CHECK_OK`.
+- Песочница Node (`vm.runInNewContext` + `vm.Script` для `crm/index.html`, проверка авто-миграции `B2B → partners/crmMeta.partners`, `mergeServerDb`, KPI без загрязнения партнёрами, проверка наличия новых ID и отсутствия устаревших) → `PARTNER_SEPARATION_TESTS_OK`.
+- `python tools/check.py` → **74/74 проверок PASS (Ошибок: 0)**.
+
+**Где остановился:** правки готовы к коммиту и выкладке в `main`.
+**Что осталось:** проверить в браузере на `https://voltgroup-spb.ru/crm/` (с `Ctrl+F5`).
+
 ### 2026-12-18 — Современный слой взаимодействий без переделки вёрстки (`style.css?v=4.9`)
 
 **Что сделано:**

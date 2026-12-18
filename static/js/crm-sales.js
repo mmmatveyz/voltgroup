@@ -102,72 +102,54 @@
 
     function createDemoSeed(refIso) {
         const t = refIso || todayIso();
-        const demoDeals = [
+        const demoPartners = [
             {
-                id: 'deal_demo_1',
-                title: 'Студия «СеверДизайн»',
+                id: 'partner_demo_1',
+                name: 'Студия «СеверДизайн»',
                 contactName: 'Мария К.',
                 phone: '+7 (921) 310-44-12',
                 telegram: '@sever_design_spb',
-                type: 'B2B',
-                channel: 'Дизайнеры',
-                stage: 'new',
-                amount: 65000,
+                segment: 'Дизайнеры',
                 commissionModel: 'Бонус -3000',
-                meddpicc: 29,
-                health: 'green',
+                status: 'negotiation',
                 utmSlug: 'p_design_01',
-                nextAction: 'Сделать ревизию плана электрики 2-к (ПУЭ-7)',
-                nextDate: isoOffset(t, 1),
-                nextDone: false,
-                notes: 'Прислали план в ArchiCAD по ЖК Приморский. Нужен щит 36 мод., треки и ниша под БП 24В.',
-                createdAt: isoOffset(t, -1),
+                notes: 'Работают по ЖК Приморский. Нужен щит 36 мод., треки и ниша под БП 24В.',
+                createdAt: isoOffset(t, -5),
                 isDemo: true
             },
             {
-                id: 'deal_demo_2',
-                title: 'Салон «НордКухни» (Мурино)',
+                id: 'partner_demo_2',
+                name: 'Салон «НордКухни» (Мурино)',
                 contactName: 'Анна',
                 phone: '+7 (911) 540-18-90',
                 telegram: '@nordkuhni_spb',
-                type: 'B2B',
-                channel: 'Кухни',
-                stage: 'work',
-                amount: 42000,
+                segment: 'Кухни',
                 commissionModel: '10% комиссия',
-                meddpicc: 32,
-                health: 'green',
+                status: 'active',
                 utmSlug: 'p_kuhni_01',
-                nextAction: 'Созвониться в 14:00 (тихий час) по схеме замера',
-                nextDate: t,
-                nextDone: false,
                 notes: 'Менеджеры выдают схему розеток клиентам за 2 мес. до сборки. Хотят экспресс-окно 48 ч.',
-                createdAt: isoOffset(t, -3),
+                createdAt: isoOffset(t, -6),
                 isDemo: true
             },
             {
-                id: 'deal_demo_3',
-                title: 'Бригада «EuroKRAAB СПб»',
-                contactName: 'Денис С.',
-                phone: '+7 (952) 201-77-31',
-                telegram: '@kraab_spb',
-                type: 'B2B',
-                channel: 'Потолки/Прорабы',
-                stage: 'work',
-                amount: 42000,
-                commissionModel: 'Обмен 1-к-1',
-                meddpicc: 26,
-                health: 'yellow',
-                utmSlug: 'p_ceiling_01',
-                nextAction: 'Отправить пример фототрасс из кабинета клиента',
-                nextDate: isoOffset(t, -2),
-                nextDone: false,
-                notes: 'Световые линии и парящие потолки. Договорились не лезть в монтаж треков — мы готовим черновые трассы и БП.',
-                createdAt: isoOffset(t, -4),
+                id: 'partner_demo_3',
+                name: 'Прораб Алексей (Кудрово)',
+                contactName: 'Алексей В.',
+                phone: '+7 (904) 615-33-08',
+                telegram: '@prorab_kudrovo',
+                segment: 'Потолки/Прорабы',
+                commissionModel: '10% комиссия',
+                status: 'active',
+                utmSlug: 'p_prorab_01',
+                notes: 'Постоянные объекты под ключ. Чек ФНС НПД 6%, выплата 10% после акта.',
+                createdAt: isoOffset(t, -8),
                 isDemo: true
-            },
+            }
+        ];
+
+        const demoDeals = [
             {
-                id: 'deal_demo_4',
+                id: 'deal_demo_1',
                 title: 'ЖК «Авиатор», 1-к 41 м²',
                 contactName: 'Павел',
                 phone: '+7 (921) 884-12-09',
@@ -177,9 +159,11 @@
                 stage: 'proposal',
                 amount: 42000,
                 commissionModel: 'Прямой клиент',
+                referredByPartnerId: '',
+                referredByPartnerName: '',
                 meddpicc: 0,
                 health: 'green',
-                utmSlug: 'avito_spb',
+                utmSlug: '',
                 nextAction: 'Согласовать дату замера щитка и линий под кухню',
                 nextDate: isoOffset(t, 2),
                 nextDone: false,
@@ -188,23 +172,48 @@
                 isDemo: true
             },
             {
-                id: 'deal_demo_5',
-                title: 'Прораб Алексей (Кудрово)',
-                contactName: 'Алексей В.',
-                phone: '+7 (904) 615-33-08',
-                telegram: '@prorab_kudrovo',
-                type: 'B2B',
+                id: 'deal_demo_2',
+                title: 'ЖК «Приморский», 2-к 58 м²',
+                contactName: 'Екатерина',
+                phone: '+7 (911) 702-14-33',
+                telegram: '@katya_prim',
+                type: 'B2C',
+                channel: 'Дизайнеры',
+                stage: 'work',
+                amount: 65000,
+                commissionModel: 'От партнёра: Студия «СеверДизайн»',
+                referredByPartnerId: 'partner_demo_1',
+                referredByPartnerName: 'Студия «СеверДизайн»',
+                meddpicc: 0,
+                health: 'green',
+                utmSlug: '',
+                nextAction: 'Проверить нишу под БП 24В и трассы по потолку',
+                nextDate: t,
+                nextDone: false,
+                notes: 'Передали план в ArchiCAD. Нужно согласовать высоту розеток на кухне.',
+                createdAt: isoOffset(t, -1),
+                isDemo: true
+            },
+            {
+                id: 'deal_demo_3',
+                title: 'Кудрово, Европейский 14, кв. 88',
+                contactName: 'Сергей',
+                phone: '+7 (904) 511-90-42',
+                telegram: '@sergey_kudrovo',
+                type: 'B2C',
                 channel: 'Потолки/Прорабы',
                 stage: 'closed',
                 amount: 48000,
-                commissionModel: '10% комиссия',
-                meddpicc: 35,
+                commissionModel: 'От партнёра: Прораб Алексей (Кудрово)',
+                referredByPartnerId: 'partner_demo_3',
+                referredByPartnerName: 'Прораб Алексей (Кудрово)',
+                meddpicc: 0,
                 health: 'green',
-                utmSlug: 'p_prorab_01',
+                utmSlug: '',
                 nextAction: 'Сдача и чек НПД 6% переданы',
                 nextDate: isoOffset(t, -1),
                 nextDone: true,
-                notes: 'Сдали черновую и щит без пыли. Чек ФНС выдан, выплачено 10% (4 800 ₽), запрошен 2-й объект.',
+                notes: 'Сдали черновую и щит без пыли. Чек ФНС выдан, комиссия 10% (4 800 ₽) партнёру.',
                 createdAt: isoOffset(t, -5),
                 isDemo: true
             }
@@ -219,26 +228,65 @@
             { date: t, touches: { 'Кухни': 4, 'Дизайнеры': 4, 'Потолки/Прорабы': 3, 'Авито': 14, 'Чаты ЖК': 10, 'Сайт': 21 }, isDemo: true }
         ];
 
-        return { deals: demoDeals, dailyMetrics: demoMetrics };
+        return { deals: demoDeals, partners: demoPartners, dailyMetrics: demoMetrics };
     }
 
     function ensureSalesData(db, refIso) {
         if (!db || typeof db !== 'object') db = { objects: [] };
         if (!Array.isArray(db.objects)) db.objects = [];
-        if (!db.crmMeta || typeof db.crmMeta !== 'object') {
-            db.crmMeta = { demoCleared: false };
-        }
+        db.crmMeta = Object.assign({ demoCleared: false }, db.crmMeta && typeof db.crmMeta === 'object' ? db.crmMeta : {});
+
         const hasDeals = Array.isArray(db.deals);
         const hasMetrics = Array.isArray(db.dailyMetrics);
+        const initialPartners = Array.isArray(db.partners)
+            ? db.partners
+            : (Array.isArray(db.crmMeta.partners) ? db.crmMeta.partners : null);
 
         if (!hasDeals && !db.crmMeta.demoCleared) {
             const seed = createDemoSeed(refIso);
             db.deals = seed.deals;
+            db.partners = initialPartners !== null ? initialPartners : seed.partners;
             if (!hasMetrics) db.dailyMetrics = seed.dailyMetrics;
         } else {
             if (!hasDeals) db.deals = [];
+            db.partners = initialPartners !== null ? initialPartners : [];
             if (!hasMetrics) db.dailyMetrics = [];
         }
+
+        // Авто-миграция legacy-партнёров (d.type === 'B2B') из воронки заявок в отдельный справочник db.partners
+        const existingPartnerIds = new Set(db.partners.map(p => p && p.id).filter(Boolean));
+        const remainingDeals = [];
+        db.deals.forEach(d => {
+            if (d && d.type === 'B2B') {
+                if (!existingPartnerIds.has(d.id)) {
+                    const model = (d.commissionModel && d.commissionModel !== 'Прямой клиент')
+                        ? d.commissionModel
+                        : '10% комиссия';
+                    const status = d.health === 'red' ? 'paused' : (d.stage === 'new' ? 'negotiation' : 'active');
+                    db.partners.push({
+                        id: d.id,
+                        name: d.title || 'Партнёр',
+                        contactName: d.contactName || '',
+                        phone: d.phone || '',
+                        telegram: d.telegram || '',
+                        segment: d.channel || 'Кухни',
+                        commissionModel: model,
+                        status,
+                        utmSlug: d.utmSlug || '',
+                        notes: d.notes || '',
+                        createdAt: d.createdAt || todayIso(refIso ? new Date(refIso + 'T12:00:00') : undefined),
+                        isDemo: Boolean(d.isDemo)
+                    });
+                    existingPartnerIds.add(d.id);
+                }
+            } else if (d) {
+                remainingDeals.push(d);
+            }
+        });
+        db.deals = remainingDeals;
+
+        // Зеркалируем в crmMeta.partners, чтобы SQLite crm_meta на VPS хранил справочник без пересборки бэкенда
+        db.crmMeta.partners = db.partners;
         return db;
     }
 
@@ -250,13 +298,18 @@
         const acceptEmptyServerObjects = Boolean(serverMeta && serverMeta.objectsCleared === true && Array.isArray(serverDb.objects));
         const localHasOnlyDemo = (localNorm.objects || []).every(o => o && (o.isDemo || o.id === 'obj_1'));
 
+        const serverPartners = Array.isArray(serverDb.partners)
+            ? serverDb.partners
+            : (serverMeta && Array.isArray(serverMeta.partners) ? serverMeta.partners : localNorm.partners);
+
         const merged = {
             objects: (Array.isArray(serverDb.objects) && (serverDb.objects.length > 0 || acceptEmptyServerObjects || localHasOnlyDemo))
                 ? serverDb.objects
                 : localNorm.objects,
             deals: Array.isArray(serverDb.deals) ? serverDb.deals : localNorm.deals,
+            partners: serverPartners,
             dailyMetrics: Array.isArray(serverDb.dailyMetrics) ? serverDb.dailyMetrics : localNorm.dailyMetrics,
-            crmMeta: serverMeta
+            crmMeta: Object.assign({}, serverMeta, { partners: serverPartners })
         };
         return ensureSalesData(merged, refIso);
     }
@@ -425,13 +478,13 @@
     }
 
     function buildDealsCsv(deals) {
-        const header = ['ID', 'Название / ЖК', 'Контакт', 'Телефон', 'Telegram', 'Тип', 'Канал', 'Этап', 'Бюджет (₽)', 'Модель расчёта', 'MEDDPICC', 'Здоровье', 'UTM Slug', 'Следующий шаг', 'Дата шага', 'Заметки'];
+        const header = ['ID', 'Объект / Клиент', 'Контакт', 'Телефон', 'Telegram', 'Канал', 'Партнёр', 'Этап', 'Бюджет (₽)', 'Следующий шаг', 'Дата шага', 'Заметки'];
         const rows = [header.map(csvCell).join(';')];
         (deals || []).forEach(d => {
             rows.push([
-                d.id, d.title, d.contactName, d.phone, d.telegram, d.type, d.channel,
-                d.stage, d.amount, d.commissionModel, d.meddpicc, d.health,
-                d.utmSlug, d.nextAction, d.nextDate, d.notes
+                d.id, d.title, d.contactName, d.phone, d.telegram, d.channel,
+                d.referredByPartnerName || 'Прямой клиент', d.stage, d.amount,
+                d.nextAction, d.nextDate, d.notes
             ].map(csvCell).join(';'));
         });
         return '\uFEFF' + rows.join('\r\n');
@@ -458,7 +511,7 @@
         periodDays: '14',
         overviewTab: 'leads',   // 'leads' | 'days' | 'channels'
         trendViewMode: 'chart', // 'chart' | 'table'
-        pipelineFilter: 'all',  // 'all' | 'B2B' | 'B2C' | 'linked'
+        pipelineFilter: 'all',  // 'all' | 'direct' | 'partner' | 'linked'
         dragDealId: null
     };
 
@@ -466,7 +519,7 @@
         dashboard: ['Обзор', 'Сводка по каналам, воронке и объектам'],
         pipeline: ['Воронка', 'Канбан сделок и ближайшие контакты'],
         deals: ['Все заявки', 'Реестр обращений с фильтрацией'],
-        contacts: ['Контакты B2B', 'MEDDPICC, здоровье и UTM-ссылки'],
+        contacts: ['Партнёры B2B', 'Справочник партнёров, условия и приведённые клиенты'],
         objects: ['Объекты и смены', 'Трекинг работ на объекте, расчёт смены и оплаты'],
         export: ['Экспорт / Бэкап', 'Выгрузка CSV в Excel и JSON-бэкап базы'],
         settings: ['Настройки', 'Тема оформления, сессии Telegram и данные']
@@ -481,6 +534,11 @@
     }
 
     function persistHostDb(db) {
+        if (db && typeof db === 'object') {
+            db.crmMeta = Object.assign({}, db.crmMeta, {
+                partners: Array.isArray(db.partners) ? db.partners : []
+            });
+        }
         if (typeof root.saveDb === 'function') {
             root.saveDb(db);
         }
@@ -556,7 +614,7 @@
         const oCount = document.getElementById('nav-count-objects');
         if (pCount) pCount.textContent = deals.filter(d => d.stage !== 'closed').length;
         if (dCount) dCount.textContent = deals.length;
-        if (b2bCount) b2bCount.textContent = deals.filter(d => d.type === 'B2B').length;
+        if (b2bCount) b2bCount.textContent = (db.partners || []).length;
         if (oCount) oCount.textContent = objects.length;
 
         const expDeals = document.getElementById('exp-deals-count');
@@ -583,7 +641,7 @@
     }
 
     function setPipelineFilter(filter) {
-        state.pipelineFilter = ['all', 'B2B', 'B2C', 'linked'].includes(filter) ? filter : 'all';
+        state.pipelineFilter = ['all', 'direct', 'partner', 'linked'].includes(filter) ? filter : 'all';
         document.querySelectorAll('[data-pipeline-filter]').forEach(btn => {
             btn.classList.toggle('active', btn.getAttribute('data-pipeline-filter') === state.pipelineFilter);
         });
@@ -625,8 +683,8 @@
 
         const pf = state.pipelineFilter || 'all';
         const deals = allDeals.filter(d => {
-            if (pf === 'B2B') return d.type === 'B2B';
-            if (pf === 'B2C') return d.type === 'B2C';
+            if (pf === 'direct') return !d.referredByPartnerId;
+            if (pf === 'partner') return Boolean(d.referredByPartnerId);
             if (pf === 'linked') return allObjects.some(o => o.sourceDealId === d.id);
             return true;
         });
@@ -647,7 +705,7 @@
                         const due = getDueBadge(d);
                         const isSel = d.id === state.selectedDealId;
                         const hasObj = allObjects.some(o => o.sourceDealId === d.id);
-                        const refPartner = d.type === 'B2C' && d.referredByPartnerName ? d.referredByPartnerName : '';
+                        const refPartner = d.referredByPartnerName || '';
                         return `
                             <div class="deal-card ${isSel ? 'selected' : ''}" draggable="true" data-deal-id="${esc(d.id)}">
                                 <div class="deal-card-title">${esc(d.title)}</div>
@@ -659,7 +717,8 @@
                                 <div class="deal-card-foot">
                                     <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; min-width:0;">
                                         <span class="avatar-initials" title="${esc(d.contactName)}">${esc(getInitials(d.contactName, d.title))}</span>
-                                        ${hasObj ? `<span class="badge badge-done" style="padding:1px 6px; font-size:0.65rem;">🔗 Объект</span>` : refPartner ? `<span class="badge badge-future" style="padding:1px 6px; font-size:0.65rem;" title="От партнёра">🤝 ${esc(refPartner)}</span>` : `<span style="font-size:0.68rem; color:var(--text-subtle);">${esc(d.channel)}</span>`}
+                                        ${hasObj ? `<span class="badge badge-done" style="padding:1px 6px; font-size:0.65rem;">🔗 Объект</span>` : ''}
+                                        ${refPartner ? `<span class="badge badge-future" style="padding:1px 6px; font-size:0.65rem;" title="От партнёра">🤝 ${esc(refPartner)}</span>` : (!hasObj ? `<span style="font-size:0.68rem; color:var(--text-subtle);">${esc(d.channel)}</span>` : '')}
                                     </div>
                                     <span class="link-open">Открыть →</span>
                                 </div>
@@ -720,27 +779,22 @@
             } else {
                 const due = getDueBadge(sel);
                 const stageObj = STAGES.find(s => s.id === sel.stage) || STAGES[0];
-                const healthLabel = sel.health === 'green' ? '🟢 Green' : sel.health === 'yellow' ? '🟡 Yellow' : '🔴 Red';
                 const linkedObj = (db.objects || []).find(o => o.sourceDealId === sel.id);
                 const objBtnLabel = linkedObj ? 'Открыть объект →' : '→ В объекты';
                 detailEl.innerHTML = `
                     <div class="detail-panel-head">
                         <div>
                             <div style="font-family:var(--font-heading); font-size:0.95rem; font-weight:700; color:var(--text-strong);">Карточка · ${esc(sel.title)}</div>
-                            <div style="font-size:0.77rem; color:var(--text-muted); margin-top:3px;">${esc(sel.type)} · ${esc(sel.channel)} · Этап: <b>${esc(stageObj.title)}</b>${linkedObj ? ' · <span style="color:var(--accent-emerald);">🔗 Есть объект</span>' : ''}</div>
+                            <div style="font-size:0.77rem; color:var(--text-muted); margin-top:3px;">${esc(sel.channel)} · Этап: <b>${esc(stageObj.title)}</b>${linkedObj ? ' · <span style="color:var(--accent-emerald);">🔗 Есть объект</span>' : ''}</div>
                         </div>
                         <span class="badge ${due.cls}">${esc(due.text)}</span>
                     </div>
                     <div class="detail-notes">${esc(sel.notes || 'Заметки пока не добавлены.')}</div>
                     <div class="detail-info-grid">
                         <div class="detail-info-cell"><span>Контакт и связь</span><b>${esc(sel.contactName || '—')}</b> · ${esc(sel.telegram || sel.phone || '—')}</div>
-                        <div class="detail-info-cell"><span>Модель / Бюджет</span><b>${(Number(sel.amount) || 0).toLocaleString('ru-RU')} ₽</b> · ${esc(sel.commissionModel)}</div>
-                        ${sel.type === 'B2B'
-                            ? `<div class="detail-info-cell"><span>MEDDPICC / Здоровье</span><b>${Number(sel.meddpicc) || 0}/40</b> · ${healthLabel}</div>
-                               <div class="detail-info-cell"><span>UTM-метка</span><code>${esc(sel.utmSlug || '—')}</code></div>`
-                            : `<div class="detail-info-cell"><span>Источник / Партнёр</span>${sel.referredByPartnerName ? `🤝 <b>${esc(sel.referredByPartnerName)}</b>` : 'Прямой клиент'}</div>
-                               <div class="detail-info-cell"><span>Канал</span>${esc(sel.channel)}</div>`
-                        }
+                        <div class="detail-info-cell"><span>Бюджет</span><b>${(Number(sel.amount) || 0).toLocaleString('ru-RU')} ₽</b></div>
+                        <div class="detail-info-cell"><span>Источник / Партнёр</span>${sel.referredByPartnerName ? `🤝 <b>${esc(sel.referredByPartnerName)}</b>` : 'Прямой клиент'}</div>
+                        <div class="detail-info-cell"><span>Канал</span>${esc(sel.channel)}</div>
                     </div>
                     <div class="detail-next-box">
                         <div>
@@ -748,7 +802,6 @@
                             <div style="font-size:0.84rem; font-weight:600; color:var(--text-strong); margin-top:2px;">${esc(sel.nextAction || 'Не задан')} (${esc(formatShortDate(sel.nextDate) || '—')})</div>
                         </div>
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                            <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.copyDealUtm('${esc(sel.id)}')">Копировать UTM</button>
                             <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.openDealModal('${esc(sel.id)}')">Изменить</button>
                             <button type="button" class="btn btn-emerald btn-sm" onclick="VG_CRM_SALES.convertDealToObject('${esc(sel.id)}')">${objBtnLabel}</button>
                         </div>
@@ -792,7 +845,7 @@
                     if (newStage === 'closed') deal.nextDone = true;
 
                     const linkedBefore = (db.objects || []).find(o => o.sourceDealId === deal.id);
-                    const shouldSyncObj = Boolean(linkedBefore) || (deal.type === 'B2C' && (newStage === 'work' || newStage === 'closed'));
+                    const shouldSyncObj = Boolean(linkedBefore) || (newStage === 'work' || newStage === 'closed');
                     if (shouldSyncObj) {
                         syncObjectFromDeal(db, deal);
                     }
@@ -829,7 +882,7 @@
             if (stFilter !== 'all' && d.stage !== stFilter) return false;
             if (chFilter !== 'all' && d.channel !== chFilter) return false;
             if (q) {
-                const hay = `${d.title} ${d.contactName} ${d.notes} ${d.telegram} ${d.phone}`.toLowerCase();
+                const hay = `${d.title} ${d.contactName} ${d.notes} ${d.telegram} ${d.phone} ${d.referredByPartnerName || ''}`.toLowerCase();
                 if (!hay.includes(q)) return false;
             }
             return true;
@@ -858,9 +911,12 @@
             const due = getDueBadge(d);
             const linkedObj = allObjects.find(o => o.sourceDealId === d.id);
             const isHot = due.key === 'today' || due.key === 'overdue';
-            const refBadge = d.type === 'B2C' && d.referredByPartnerName
+            const refBadge = d.referredByPartnerName
                 ? ` <span class="badge badge-future" title="Пришёл от партнёра">🤝 ${esc(d.referredByPartnerName)}</span>`
                 : '';
+            const sourceCell = d.referredByPartnerName
+                ? `🤝 ${esc(d.referredByPartnerName)}`
+                : 'Прямой клиент';
             return `
                 <tr>
                     <td>
@@ -871,11 +927,11 @@
                         </div>
                         <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">${esc(d.contactName)} · ${esc(d.telegram || d.phone || '—')}</div>
                     </td>
-                    <td><span class="badge badge-neutral">${esc(d.type)} · ${esc(d.channel)}</span></td>
+                    <td><span class="badge badge-neutral">${esc(d.channel)}</span></td>
                     <td style="color:var(--text-main);">${esc(st.title)}</td>
                     <td style="font-weight:600; color:var(--text-strong);">${(Number(d.amount) || 0).toLocaleString('ru-RU')} ₽</td>
                     <td><span class="badge ${due.cls}">${esc(due.text)}</span> <span style="font-size:0.75rem; color:var(--text-muted);">${esc(d.nextAction)}</span></td>
-                    <td style="color:var(--text-muted);">${esc(d.commissionModel)}</td>
+                    <td style="color:var(--text-muted);">${sourceCell}</td>
                     <td style="white-space:nowrap; text-align:right;">
                         ${linkedObj ? `<button type="button" class="btn btn-emerald btn-sm" onclick="VG_CRM_SALES.convertDealToObject('${esc(d.id)}')" title="Открыть объект">Объект</button> ` : ''}<button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.openDealModal('${esc(d.id)}')">Ред.</button>
                     </td>
@@ -887,56 +943,53 @@
         const tbody = document.getElementById('contacts-table-body');
         if (!tbody) return;
 
-        const partners = (db.deals || []).filter(d => d.type === 'B2B');
-        const greenCount = partners.filter(d => d.health === 'green').length;
-        const avgMedd = partners.length > 0
-            ? Math.round(partners.reduce((s, d) => s + (Number(d.meddpicc) || 0), 0) / partners.length)
-            : 0;
-        const closedB2b = partners.filter(d => d.stage === 'closed').reduce((s, d) => s + (Number(d.amount) || 0), 0);
+        const partners = Array.isArray(db.partners) ? db.partners : [];
+        const allDeals = db.deals || [];
+        const activeCount = partners.filter(p => (p.status || 'active') === 'active').length;
+        const partnerDeals = allDeals.filter(x => Boolean(x.referredByPartnerId));
+        const partnerRevenue = partnerDeals.reduce((s, x) => s + (Number(x.amount) || 0), 0);
 
-        const eBT = document.getElementById('b2b-kpi-total');
-        const eBG = document.getElementById('b2b-kpi-green');
-        const eBM = document.getElementById('b2b-kpi-meddpicc');
-        const eBC = document.getElementById('b2b-kpi-closed');
-        if (eBT) eBT.textContent = partners.length;
-        if (eBG) eBG.textContent = greenCount;
-        if (eBM) eBM.textContent = `${avgMedd}/40`;
-        if (eBC) eBC.textContent = closedB2b.toLocaleString('ru-RU') + ' ₽';
+        const ePT = document.getElementById('partner-kpi-total');
+        const ePA = document.getElementById('partner-kpi-active');
+        const ePL = document.getElementById('partner-kpi-leads');
+        const ePR = document.getElementById('partner-kpi-revenue');
+        if (ePT) ePT.textContent = partners.length;
+        if (ePA) ePA.textContent = activeCount;
+        if (ePL) ePL.textContent = partnerDeals.length;
+        if (ePR) ePR.textContent = partnerRevenue.toLocaleString('ru-RU') + ' ₽';
 
         if (partners.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:26px; color:var(--text-muted);">Пока нет B2B-партнёров. Нажмите «+ Партнёр».</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:26px; color:var(--text-muted);">Пока нет партнёров. Нажмите «+ Партнёр» — они хранятся только здесь и не попадают в воронку заявок.</td></tr>`;
             return;
         }
 
-        const allDeals = db.deals || [];
-        tbody.innerHTML = partners.map(d => {
-            const healthCls = d.health === 'green' ? 'badge-done' : d.health === 'yellow' ? 'badge-today' : 'badge-overdue';
-            const healthText = d.health === 'green' ? 'Green' : d.health === 'yellow' ? 'Yellow' : 'Red';
-            const score = Math.max(0, Math.min(40, Number(d.meddpicc) || 0));
-            const pct = Math.round((score / 40) * 100);
-            const barCls = score >= 30 ? 'green' : score >= 20 ? '' : 'amber';
-            const refDeals = allDeals.filter(x => x.referredByPartnerId === d.id);
+        const STATUS_MAP = {
+            active: { text: 'Активен', cls: 'badge-done' },
+            negotiation: { text: 'Переговоры', cls: 'badge-today' },
+            paused: { text: 'Пауза', cls: 'badge-neutral' }
+        };
+
+        tbody.innerHTML = partners.map(p => {
+            const st = STATUS_MAP[p.status] || STATUS_MAP.active;
+            const refDeals = allDeals.filter(x => x.referredByPartnerId === p.id);
             const refSum = refDeals.reduce((s, x) => s + (Number(x.amount) || 0), 0);
             const refHtml = refDeals.length > 0
                 ? `<b style="color:var(--text-strong);">${refDeals.length} шт.</b><div style="font-size:0.72rem; color:var(--accent-emerald);">${refSum.toLocaleString('ru-RU')} ₽</div>`
                 : `<span style="color:var(--text-subtle);">0</span>`;
+            const contactLine = [p.contactName, p.telegram || p.phone].filter(Boolean).join(' · ') || '—';
             return `
                 <tr>
-                    <td><b style="color:var(--text-strong);">${esc(d.title)}</b><div style="font-size:0.74rem; color:var(--text-muted);">${esc(d.contactName)} · ${esc(d.telegram || d.phone || '—')}</div></td>
-                    <td><span class="badge badge-neutral">${esc(d.channel)}</span></td>
-                    <td style="color:var(--text-muted);">${esc(d.commissionModel)}</td>
-                    <td style="min-width:120px;">
-                        <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.75rem; margin-bottom:4px;">
-                            <b style="color:var(--text-strong);">${score}/40</b>
-                            <span style="color:var(--text-subtle);">${pct}%</span>
-                        </div>
-                        <div class="mini-bar"><div class="mini-bar-fill ${barCls}" style="width:${pct}%;"></div></div>
+                    <td>
+                        <b style="color:var(--text-strong);">${esc(p.name)}</b>
+                        <div style="font-size:0.74rem; color:var(--text-muted);">${esc(contactLine)}</div>
                     </td>
+                    <td><span class="badge badge-neutral">${esc(p.segment || 'Кухни')}</span></td>
+                    <td style="color:var(--text-muted);">${esc(p.commissionModel || '10% комиссия')}</td>
                     <td>${refHtml}</td>
-                    <td><span class="badge ${healthCls}">${healthText}</span></td>
+                    <td><span class="badge ${st.cls}">${st.text}</span></td>
                     <td style="white-space:nowrap; text-align:right;">
-                        <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.copyDealUtm('${esc(d.id)}')">UTM</button>
-                        <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.openDealModal('${esc(d.id)}')">Открыть</button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.copyPartnerUtm('${esc(p.id)}')">UTM</button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.openPartnerModal('${esc(p.id)}')">Ред.</button>
                     </td>
                 </tr>`;
         }).join('');
@@ -1149,12 +1202,13 @@
                     bottomHost.innerHTML = `
                         <div class="table-wrap">
                             <table class="crm-table">
-                                <thead><tr><th>Дата</th><th>Заявка / Партнёр</th><th>Контакт</th><th>Статус</th><th>Канал</th><th></th></tr></thead>
+                                <thead><tr><th>Дата</th><th>Заявка</th><th>Контакт</th><th>Статус</th><th>Канал</th><th></th></tr></thead>
                                 <tbody>
                                     ${recent.map(d => {
                                         const due = getDueBadge(d);
                                         const isHot = due.key === 'today' || due.key === 'overdue';
                                         const hasObj = objs.some(o => o.sourceDealId === d.id);
+                                        const refBadge = d.referredByPartnerName ? ` <span class="badge badge-future" style="font-size:0.65rem;" title="От партнёра: ${esc(d.referredByPartnerName)}">🤝 ${esc(d.referredByPartnerName)}</span>` : '';
                                         return `
                                             <tr>
                                                 <td style="white-space:nowrap; color:var(--text-muted);">
@@ -1162,7 +1216,7 @@
                                                         ${isHot ? '<span class="dot-live"></span>' : ''}${esc(formatShortDate(d.createdAt || d.nextDate))}
                                                     </span>
                                                 </td>
-                                                <td><b style="color:var(--text-strong);">${esc(d.title)}</b>${hasObj ? ' <span class="badge badge-done" style="font-size:0.65rem;">🔗 Объект</span>' : ''}</td>
+                                                <td><b style="color:var(--text-strong);">${esc(d.title)}</b>${hasObj ? ' <span class="badge badge-done" style="font-size:0.65rem;">🔗 Объект</span>' : ''}${refBadge}</td>
                                                 <td style="color:var(--text-muted);">${esc(d.contactName || d.telegram || d.phone || '—')}</td>
                                                 <td><span class="badge ${due.cls}">${esc(due.text)}</span></td>
                                                 <td style="color:var(--text-muted);">${esc(d.channel)}</td>
@@ -1348,56 +1402,28 @@
         switchView('pipeline');
     }
 
-    function syncDealModalFields() {
-        const typeEl = document.getElementById('deal-type-input');
-        const idEl = document.getElementById('deal-id-input');
-        const b2bBox = document.getElementById('deal-b2b-fields');
-        const b2cPartnerBox = document.getElementById('deal-b2c-partner-wrap');
-        const titleEl = document.getElementById('deal-modal-title');
-        const submitEl = document.getElementById('deal-submit-btn');
-
-        const isB2B = typeEl ? typeEl.value === 'B2B' : false;
-        const isEdit = Boolean(idEl && idEl.value.trim());
-
-        if (b2bBox) b2bBox.style.display = isB2B ? 'block' : 'none';
-        if (b2cPartnerBox) b2cPartnerBox.style.display = isB2B ? 'none' : 'block';
-        if (titleEl) {
-            if (isEdit) titleEl.textContent = isB2B ? 'Редактировать партнёра B2B' : 'Редактировать заявку';
-            else titleEl.textContent = isB2B ? '+ Новый B2B-партнёр' : '+ Новая заявка';
-        }
-        if (submitEl) {
-            submitEl.textContent = isB2B ? 'Сохранить партнёра' : 'Сохранить заявку';
-        }
-    }
-
-    function openDealModal(dealId, presetType) {
+    function openDealModal(dealId) {
         const db = getHostDb();
         const deal = dealId ? db.deals.find(d => d.id === dealId) : null;
-        const targetType = deal ? (deal.type === 'B2B' ? 'B2B' : 'B2C') : (presetType === 'B2B' ? 'B2B' : 'B2C');
 
         document.getElementById('deal-id-input').value = deal ? deal.id : '';
         document.getElementById('deal-title-input').value = deal ? deal.title : '';
         document.getElementById('deal-contact-input').value = deal ? deal.contactName : '';
         document.getElementById('deal-phone-input').value = deal ? deal.phone : '';
         document.getElementById('deal-tg-input').value = deal ? deal.telegram : '';
-        document.getElementById('deal-type-input').value = targetType;
-        document.getElementById('deal-channel-input').value = deal ? deal.channel : (targetType === 'B2B' ? 'Кухни' : 'Авито');
+        document.getElementById('deal-channel-input').value = deal ? deal.channel : 'Авито';
         document.getElementById('deal-stage-input').value = deal ? deal.stage : 'new';
         document.getElementById('deal-amount-input').value = deal ? deal.amount : 42000;
-        document.getElementById('deal-model-input').value = deal ? deal.commissionModel : (targetType === 'B2B' ? '10% комиссия' : 'Прямой клиент');
-        document.getElementById('deal-meddpicc-input').value = deal ? (deal.meddpicc || 0) : (targetType === 'B2B' ? 28 : 0);
-        document.getElementById('deal-health-input').value = deal ? deal.health : 'green';
-        document.getElementById('deal-utm-input').value = deal ? deal.utmSlug : '';
         document.getElementById('deal-next-action-input').value = deal ? deal.nextAction : '';
         document.getElementById('deal-next-date-input').value = deal ? (deal.nextDate || todayIso()) : todayIso();
         document.getElementById('deal-notes-input').value = deal ? deal.notes : '';
 
-        // Наполняем список B2B-партнёров для поля «От какого партнёра пришёл клиент?»
+        // Наполняем список B2B-партнёров из отдельного справочника db.partners
         const partnerSel = document.getElementById('deal-partner-input');
         if (partnerSel) {
-            const b2bPartners = (db.deals || []).filter(p => p.type === 'B2B' && (!deal || p.id !== deal.id));
+            const partners = Array.isArray(db.partners) ? db.partners : [];
             partnerSel.innerHTML = `<option value="">Прямой клиент (без партнёра)</option>` +
-                b2bPartners.map(p => `<option value="${esc(p.id)}">${esc(p.title)}${p.channel ? ' (' + esc(p.channel) + ')' : ''}</option>`).join('');
+                partners.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.segment ? ' (' + esc(p.segment) + ')' : ''}</option>`).join('');
             partnerSel.value = deal ? (deal.referredByPartnerId || '') : '';
         }
 
@@ -1414,39 +1440,30 @@
                 : 'Создаст объект в «Объекты и смены» сразу при сохранении, без повторного ввода.';
         }
 
+        const titleEl = document.getElementById('deal-modal-title');
+        if (titleEl) titleEl.textContent = deal ? 'Редактировать заявку' : '+ Новая заявка';
+
         const delBtn = document.getElementById('deal-delete-btn');
         if (delBtn) delBtn.style.display = deal ? 'inline-flex' : 'none';
 
-        syncDealModalFields();
         document.getElementById('modal-deal').classList.add('active');
     }
 
     function saveDealForm() {
         const title = document.getElementById('deal-title-input').value.trim();
         if (!title) {
-            alert('Укажите название объекта или партнёра');
+            alert('Укажите название объекта или адрес');
             return;
         }
         const id = document.getElementById('deal-id-input').value.trim();
         const db = getHostDb();
         const existing = id ? db.deals.find(d => d.id === id) : null;
-        const dealType = document.getElementById('deal-type-input').value === 'B2B' ? 'B2B' : 'B2C';
-        const isB2B = dealType === 'B2B';
 
-        let refPartnerId = '';
-        let refPartnerName = '';
-        let commissionModel = document.getElementById('deal-model-input').value;
-        let meddpicc = Math.max(0, Math.min(40, Number(document.getElementById('deal-meddpicc-input').value) || 0));
-        let utmSlug = document.getElementById('deal-utm-input').value.trim();
-
-        if (!isB2B) {
-            refPartnerId = document.getElementById('deal-partner-input')?.value || '';
-            const partnerObj = refPartnerId ? (db.deals || []).find(p => p.id === refPartnerId) : null;
-            refPartnerName = partnerObj ? partnerObj.title : '';
-            commissionModel = partnerObj ? (`От партнёра: ${partnerObj.title}`) : 'Прямой клиент';
-            meddpicc = 0;
-            utmSlug = '';
-        }
+        const refPartnerId = document.getElementById('deal-partner-input')?.value || '';
+        const partnerObj = refPartnerId ? (db.partners || []).find(p => p.id === refPartnerId) : null;
+        const refPartnerName = partnerObj ? partnerObj.name : '';
+        const commissionModel = partnerObj ? (`От партнёра: ${partnerObj.name}`) : 'Прямой клиент';
+        const stageVal = document.getElementById('deal-stage-input').value;
 
         const payload = {
             id: existing ? existing.id : ('deal_' + Date.now()),
@@ -1454,19 +1471,19 @@
             contactName: document.getElementById('deal-contact-input').value.trim(),
             phone: document.getElementById('deal-phone-input').value.trim(),
             telegram: document.getElementById('deal-tg-input').value.trim(),
-            type: dealType,
+            type: 'B2C',
             channel: document.getElementById('deal-channel-input').value,
-            stage: document.getElementById('deal-stage-input').value,
+            stage: stageVal,
             amount: Number(document.getElementById('deal-amount-input').value) || 0,
             commissionModel,
-            meddpicc,
-            health: document.getElementById('deal-health-input').value,
-            utmSlug,
+            meddpicc: 0,
+            health: 'green',
+            utmSlug: '',
             referredByPartnerId: refPartnerId,
             referredByPartnerName: refPartnerName,
             nextAction: document.getElementById('deal-next-action-input').value.trim(),
             nextDate: document.getElementById('deal-next-date-input').value,
-            nextDone: existing ? (document.getElementById('deal-stage-input').value === 'closed' ? true : existing.nextDone) : false,
+            nextDone: existing ? (stageVal === 'closed' ? true : existing.nextDone) : (stageVal === 'closed'),
             notes: document.getElementById('deal-notes-input').value.trim(),
             createdAt: existing ? existing.createdAt : todayIso(),
             isDemo: false
@@ -1500,6 +1517,106 @@
             showToast(existing ? 'Заявка обновлена · создан объект' : 'Заявка и объект созданы');
         } else {
             showToast(existing ? 'Заявка обновлена' : 'Новая заявка добавлена');
+        }
+    }
+
+    function openPartnerModal(partnerId) {
+        const db = getHostDb();
+        const partner = partnerId ? (db.partners || []).find(p => p.id === partnerId) : null;
+
+        document.getElementById('partner-id-input').value = partner ? partner.id : '';
+        document.getElementById('partner-name-input').value = partner ? partner.name : '';
+        document.getElementById('partner-contact-input').value = partner ? partner.contactName : '';
+        document.getElementById('partner-phone-input').value = partner ? partner.phone : '';
+        document.getElementById('partner-tg-input').value = partner ? partner.telegram : '';
+        document.getElementById('partner-segment-input').value = partner ? (partner.segment || 'Кухни') : 'Кухни';
+        document.getElementById('partner-model-input').value = partner ? (partner.commissionModel || '10% комиссия') : '10% комиссия';
+        document.getElementById('partner-status-input').value = partner ? (partner.status || 'active') : 'active';
+        document.getElementById('partner-utm-input').value = partner ? (partner.utmSlug || '') : '';
+        document.getElementById('partner-notes-input').value = partner ? (partner.notes || '') : '';
+
+        const titleEl = document.getElementById('partner-modal-title');
+        if (titleEl) titleEl.textContent = partner ? 'Редактировать партнёра' : '+ Новый партнёр B2B';
+
+        const delBtn = document.getElementById('partner-delete-btn');
+        if (delBtn) delBtn.style.display = partner ? 'inline-flex' : 'none';
+
+        document.getElementById('modal-partner').classList.add('active');
+    }
+
+    function savePartnerForm() {
+        const name = document.getElementById('partner-name-input').value.trim();
+        if (!name) {
+            alert('Укажите название компании или имя партнёра');
+            return;
+        }
+        const id = document.getElementById('partner-id-input').value.trim();
+        const db = getHostDb();
+        if (!Array.isArray(db.partners)) db.partners = [];
+        const existing = id ? db.partners.find(p => p.id === id) : null;
+
+        const payload = {
+            id: existing ? existing.id : ('partner_' + Date.now()),
+            name,
+            contactName: document.getElementById('partner-contact-input').value.trim(),
+            phone: document.getElementById('partner-phone-input').value.trim(),
+            telegram: document.getElementById('partner-tg-input').value.trim(),
+            segment: document.getElementById('partner-segment-input').value,
+            commissionModel: document.getElementById('partner-model-input').value,
+            status: document.getElementById('partner-status-input').value,
+            utmSlug: document.getElementById('partner-utm-input').value.trim(),
+            notes: document.getElementById('partner-notes-input').value.trim(),
+            createdAt: existing ? existing.createdAt : todayIso(),
+            isDemo: false
+        };
+
+        if (existing) {
+            Object.assign(existing, payload);
+            // Обновляем отображаемое имя партнёра в привязанных заявках клиентов
+            (db.deals || []).forEach(d => {
+                if (d.referredByPartnerId === payload.id) {
+                    d.referredByPartnerName = payload.name;
+                    d.commissionModel = `От партнёра: ${payload.name}`;
+                }
+            });
+        } else {
+            db.partners.unshift(payload);
+        }
+
+        persistHostDb(db);
+        document.getElementById('modal-partner').classList.remove('active');
+        renderAllSalesViews();
+        showToast(existing ? 'Партнёр обновлён' : 'Партнёр добавлен в справочник');
+    }
+
+    function deleteCurrentPartner() {
+        const id = document.getElementById('partner-id-input').value.trim();
+        if (!id || !confirm('Удалить этого партнёра из справочника? Заявки клиентов останутся.')) return;
+        const db = getHostDb();
+        db.partners = (db.partners || []).filter(p => p.id !== id);
+        (db.deals || []).forEach(d => {
+            if (d.referredByPartnerId === id) {
+                d.referredByPartnerId = '';
+                d.referredByPartnerName = '';
+                d.commissionModel = 'Прямой клиент';
+            }
+        });
+        persistHostDb(db);
+        document.getElementById('modal-partner').classList.remove('active');
+        renderAllSalesViews();
+        showToast('Партнёр удалён');
+    }
+
+    function copyPartnerUtm(partnerId) {
+        const db = getHostDb();
+        const partner = (db.partners || []).find(p => p.id === partnerId);
+        if (!partner) return;
+        const url = buildUtmUrl(partner);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(() => showToast('UTM-ссылка партнёра скопирована'))
+                .catch(() => prompt('Скопируйте ссылку:', url));
+        } else {
+            prompt('Скопируйте ссылку:', url);
         }
     }
 
@@ -1555,7 +1672,12 @@
 
     function copyDealUtm(dealId) {
         const db = getHostDb();
-        const deal = db.deals.find(d => d.id === dealId);
+        const partner = (db.partners || []).find(p => p.id === dealId);
+        if (partner) {
+            copyPartnerUtm(partner.id);
+            return;
+        }
+        const deal = (db.deals || []).find(d => d.id === dealId);
         if (!deal) return;
         const url = buildUtmUrl(deal);
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1616,14 +1738,16 @@
     }
 
     function clearDemoData() {
-        if (!confirm('Удалить все демо-карточки, тестовый объект и тестовую статистику? Ваши реальные объекты и заявки останутся.')) return;
+        if (!confirm('Удалить все демо-карточки, демо-партнёров, тестовый объект и тестовую статистику? Ваши реальные данные останутся.')) return;
         const db = getHostDb();
         db.objects = (db.objects || []).filter(o => !o.isDemo && o.id !== 'obj_1');
         db.deals = (db.deals || []).filter(d => !d.isDemo);
+        db.partners = (db.partners || []).filter(p => !p.isDemo);
         db.dailyMetrics = (db.dailyMetrics || []).filter(m => !m.isDemo);
         db.crmMeta = Object.assign({}, db.crmMeta, {
             demoCleared: true,
-            objectsCleared: db.objects.length === 0
+            objectsCleared: db.objects.length === 0,
+            partners: db.partners
         });
         state.selectedDealId = null;
         persistHostDb(db);
@@ -1643,9 +1767,12 @@
         const seed = createDemoSeed();
         const existDealIds = new Set(db.deals.map(d => d.id));
         seed.deals.forEach(d => { if (!existDealIds.has(d.id)) db.deals.push(d); });
+        if (!Array.isArray(db.partners)) db.partners = [];
+        const existPartnerIds = new Set(db.partners.map(p => p.id));
+        seed.partners.forEach(p => { if (!existPartnerIds.has(p.id)) db.partners.push(p); });
         const existMetricDates = new Set(db.dailyMetrics.map(m => m.date));
         seed.dailyMetrics.forEach(m => { if (!existMetricDates.has(m.date)) db.dailyMetrics.push(m); });
-        db.crmMeta = Object.assign({}, db.crmMeta, { demoCleared: false });
+        db.crmMeta = Object.assign({}, db.crmMeta, { demoCleared: false, partners: db.partners });
         persistHostDb(db);
         renderAllSalesViews();
         showToast('Демо-данные загружены');
@@ -1686,18 +1813,28 @@
             });
         }
 
-        // Авто-выбор синхронизации с объектом при создании B2C-заявки в работе/закрытой
+        // Авто-выбор синхронизации с объектом при создании заявки в работе/закрытой
         const syncAutoHandler = () => {
             const idInp = document.getElementById('deal-id-input');
             const syncCb = document.getElementById('deal-sync-object');
-            const typeEl = document.getElementById('deal-type-input');
             const stageEl = document.getElementById('deal-stage-input');
-            if (!idInp || !syncCb || !typeEl || !stageEl) return;
+            if (!idInp || !syncCb || !stageEl) return;
             if (idInp.value.trim() || syncCb.dataset.userTouched) return;
-            syncCb.checked = (typeEl.value === 'B2C' && (stageEl.value === 'work' || stageEl.value === 'closed'));
+            syncCb.checked = (stageEl.value === 'work' || stageEl.value === 'closed');
         };
-        document.getElementById('deal-type-input')?.addEventListener('change', syncAutoHandler);
         document.getElementById('deal-stage-input')?.addEventListener('change', syncAutoHandler);
+
+        // При выборе партнёра в заявке подставляем его сегмент в канал
+        document.getElementById('deal-partner-input')?.addEventListener('change', e => {
+            const pid = e.target.value;
+            if (!pid) return;
+            const db = getHostDb();
+            const partner = (db.partners || []).find(p => p.id === pid);
+            const chEl = document.getElementById('deal-channel-input');
+            if (partner && chEl && ['Кухни', 'Дизайнеры', 'Потолки/Прорабы'].includes(partner.segment)) {
+                chEl.value = partner.segment;
+            }
+        });
     }
 
     root.VG_CRM_SALES = {
@@ -1728,9 +1865,12 @@
         },
         renderAllSalesViews,
         openDealModal,
-        syncDealModalFields,
         saveDealForm,
         deleteCurrentDeal,
+        openPartnerModal,
+        savePartnerForm,
+        deleteCurrentPartner,
+        copyPartnerUtm,
         openDailyMetricModal,
         saveDailyMetric,
         copyDealUtm,
