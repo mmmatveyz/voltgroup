@@ -88,7 +88,7 @@
      */
     function getPolicyUrl() {
         const path = window.location.pathname || '';
-        if (path.includes('/install/') || path.includes('/engineering/') || path.includes('/contacts/') || path.includes('/client/')) {
+        if (path.includes('/install/') || path.includes('/commercial/') || path.includes('/engineering/') || path.includes('/contacts/') || path.includes('/client/')) {
             return '../cookies.html';
         }
         return './cookies.html';

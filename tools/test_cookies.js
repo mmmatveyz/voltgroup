@@ -51,7 +51,7 @@ const htmlFiles = [
     { file: 'cookies.html', scriptRel: './static/js/cookies.js' },
     { file: '404.html', scriptRel: './static/js/cookies.js' },
     { file: 'install/index.html', scriptRel: '../static/js/cookies.js' },
-    { file: 'engineering/index.html', scriptRel: '../static/js/cookies.js' },
+    { file: 'commercial/index.html', scriptRel: '../static/js/cookies.js' },
     { file: 'contacts/index.html', scriptRel: '../static/js/cookies.js' },
 ];
 

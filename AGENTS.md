@@ -131,7 +131,7 @@
 
 - **Без сборки.** Не вводить npm, webpack, TypeScript, фреймворки. Только обычные `.html`, `.css`, `.js`, подключаемые тегами.
 - **Без внешних CDN**, кроме уже используемых: Google Fonts, Яндекс.Метрика, виджет Яндекс.Справки. Всё остальное — локально.
-- **Кэш-бэстинг:** при любой правке [static/css/style.css](static/css/style.css) обязательно синхронно обновлять версию `?v=` **на всех 12 страницах** проекта (актуальная: `v=4.8`, отсутствие рассинхрона проверяется автоматически в `tools/check.py`).
+- **Кэш-бэстинг:** при любой правке [static/css/style.css](static/css/style.css) обязательно синхронно обновлять версию `?v=` **на всех 12 страницах** проекта (актуальная: `v=4.9`, отсутствие рассинхрона проверяется автоматически в `tools/check.py`).
 - **Инлайновые скрипты и стили допустимы** (так устроен проект), но помнить: из-за них CSP содержит `'unsafe-inline'` и не может быть ужесточён без выноса кода в файлы.
 - **Пользовательские данные — только через `textContent`** либо `escapeHtml()`. Никогда не собирать HTML конкатенацией неэкранированных значений.
 - **Доступность:** сохранять `focus-visible`, `aria-*`, `prefers-reduced-motion` — они добавлены осознанно.
@@ -142,7 +142,7 @@
 - **Комментарии — на русском**, по делу, без пересказа кода.
 - **Изменения делать атомарно** — одна задача, один логичный набор правок. Не смешивать исправление бага и рефакторинг.
 - **Не создавать новые файлы**, если задачу решает правка существующего. Исключение — файлы, прямо требуемые аудитом (`render.yaml`, `.env.example`, `static/js/config.js`).
-- **Большие файлы не переписывать целиком.** [static/css/style.css](static/css/style.css) — 4159 строк, [static/js/documents.js](static/js/documents.js) — 939, [static/js/estimate.js](static/js/estimate.js) — 1546. Использовать точечные правки. После разбиения `estimate.html` (задача 018) держать модульность и не возвращать логику обратно в HTML.
+- **Большие файлы не переписывать целиком.** [static/css/style.css](static/css/style.css) — 4374 строки, [static/js/documents.js](static/js/documents.js) — 939, [static/js/estimate.js](static/js/estimate.js) — 1669. Использовать точечные правки. После разбиения `estimate.html` (задача 018) держать модульность и не возвращать логику обратно в HTML.
 
 ---
 
@@ -182,19 +182,20 @@ voltgroup/
 ├── tasks/                  ← 55 карточек задач + индекс (реализация по ним)
 ├── README.md               ← описание проекта; актуализировано 06.10.2026 (пункт № 4 закрыт)
 │
-├── index.html              лендинг, 1613 строк; интерактивный щит, мини-опросник в TG/VK, галерея, прайс, команда
-├── estimate.html           разметка калькулятора, 597 строк; логика вынесена в static/js/
+├── index.html              лендинг, 1629 строк; интерактивный щит, мини-опросник в TG/VK, галерея, прайс, команда
+├── estimate.html           разметка калькулятора, 598 строк; логика вынесена в static/js/
 ├── works.html              портфолио, 615 строк; изображения через `<img loading="lazy">`
 ├── 404.html, privacy.html, offer.html, cookies.html    юридические и служебные
-├── install/index.html      раздел «Электромонтаж»
-├── engineering/index.html  раздел «Пром. автоматизация»
+├── install/index.html      раздел «Квартиры и дома»
+├── commercial/index.html   раздел «Для бизнеса» (коммерческий электромонтаж), 455 строк
+├── engineering/index.html  заглушка-редирект (noindex) на /commercial/, 20 строк
 ├── elektromontazh-murino/index.html, elektromontazh-bugry/index.html   районные страницы (ЛО)
 ├── contacts/index.html     контакты
 ├── client/index.html       кабинет заказчика; параметр ?id= (не ?code=!)
 ├── crm/index.html          веб-панель мастера / CRM (Telegram WebApp), 1285 строк
 │
-├── static/css/style.css    все стили, 4159 строк, 156 × !important
-├── static/data/prices.json единственный источник цен (install + engineering, 81 позиция)
+├── static/css/style.css    все стили, 4374 строки, 156 × !important
+├── static/data/prices.json единственный источник цен (install + commercial, 98 позиций)
 ├── static/js/              модули: config.js, cookies.js, money.js, estimate.js, documents.js
 ├── tools/                  check.py (обязательная проверка), serve.cmd/sh, тесты JS
 ├── gallery/                gallery-config.json + 16 .webp (1,91 MB; JPEG-дубли удалены)

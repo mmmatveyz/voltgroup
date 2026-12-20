@@ -10,18 +10,12 @@
 
 ## 1. Текущий фокус
 
-**Дата:** 2026-12-18
-**Задача:** Завершён перевод бэкенда, Telegram-бота, веб-CRM и кабинета заказчика на собственный VPS с единой SQLite БД и Telegram-авторизацией (`https://api.voltgroup-spb.ru:8443`):
-1. **Единая CRM-платформа мастера ([crm/index.html](crm/index.html), [static/css/crm-app.css](static/css/crm-app.css), [static/js/crm-sales.js](static/js/crm-sales.js)):**
-   - Встроен раздел **«Воронка» (Мини-CRM)**, **«Все заявки»**, **«Контакты B2B»**, **«Дашборд показателей»**, **«Экспорт / Бэкап»**, **«Настройки»**, а также **«Объекты и смены»** с удалением объектов и кнопкой `🔗 Ссылка заказчику`.
-   - Зашитый PIN-код полностью удалён: вход с телефона — по `Telegram.WebApp.initData` (HMAC-SHA256), с ПК — по одноразовому 6-значному коду в Telegram-бот.
-2. **Единая база SQLite ([db.py](db.py), [server.py](server.py)) и деплой (`Docker` + `Caddy` на порту `8443`):**
-   - Бэкенд развёрнут в Docker (`voltgroup-api` + `voltgroup-caddy` с авто-SSL Let's Encrypt на `https://api.voltgroup-spb.ru:8443`, порт `443` не задействован).
-   - Объекты из Google Таблицы перенесены в SQLite (`tools/migrate_sheets_to_sqlite.py`), Google-ключи удалены с прода, настроены Telegram Webhook и ежедневный автобэкап SQLite в Telegram (`03:30`).
-**Статус:** ✅ Завершено, развёрнуто на VPS и отправлено в `main` (2026-12-18).
-**Точка остановки:** Сервер работает в проде на `https://api.voltgroup-spb.ru:8443`, `voltgroup-spb.ru` переключён на новый API; старый сервис Render можно отключать.
-**Следующий шаг:** при переходе на боевые данные нажать «Очистить демо-данные» в Настройках CRM (13 JS-целей в Яндекс.Метрике `108492681` уже заведены `2026-12-08`).
-> ℹ️ **Справка по метрикам (замер 08.12.2026):** `static/css/style.css` — `4159` строк (`156` `!important`, `18` `@media`), `832` инлайн-стиля по 15 HTML-файлам, `static/js/config.js` — `670` строк, `static/js/estimate.js` — `1546` строк, `index.html` — `1613` строк, `estimate.html` — `597` строк, актуальная версия CSS — `?v=4.8`.
+**Дата:** 2026-12-20
+**Задача:** Перепозиционирование VoltGroup на коммерческий электромонтаж (офисы, склады, СТО, кафе, магазины) с уходом от станков с ЧПУ и промавтоматики (`/engineering/` → редирект на `/commercial/`).
+**Статус:** 🔄 в работе (код проверен автотестами и в браузере, подготовка публикации в `origin/main` и обновления карточки Яндекс Бизнеса).
+**Точка остановки:** созданы [commercial/index.html](commercial/index.html), редирект [engineering/index.html](engineering/index.html), секция `commercial` в [static/data/prices.json](static/data/prices.json) (25 позиций по медианам `electro-price-parser`, без ВРУ/АВР), обновлены главная, опросник, калькулятор, меню, `sitemap.xml`, `tools/check.py` и `tools/test_cookies.js`.
+**Следующий шаг:** выполнить коммит и `git push origin main`, затем обновить карточку `VoltGroup` (`ID 98496429753`) в Яндекс Бизнесе (убрать «Автоматизация производств», добавить коммерческий электромонтаж, ссылку на `/commercial/` и перевыгрузить прайс из `prices.json` без ВРУ/АВР).
+> ℹ️ **Справка по метрикам (замер 20.12.2026):** `static/css/style.css` — `4374` строки, `static/js/config.js` — `672` строки, `static/js/estimate.js` — `1669` строк, `index.html` — `1629` строк, `commercial/index.html` — `455` строк, `engineering/index.html` — `20` строк (редирект), `estimate.html` — `598` строк, `prices.json` — `install` (`73` поз.) + `commercial` (`25` поз.), актуальная версия CSS — `?v=4.9`.
 
 > 🔴 **Статус обхода:** Google Search Console обработал `sitemap.xml` на 100%: **все 11 страниц сайта успешно проиндексированы** (очередь «Обнаружена, не проиндексирована» упала до 0). Единственный неканонический URL `index.html` корректно исключён Google в пользу корневого домена. Яндекс: задержка переобхода связана с инфраструктурными сбоями/атаками на сервисы Яндекса (задача 044 ожидает стабилизации на стороне Яндекса).
 
@@ -168,6 +162,31 @@
 ---
 
 ## 6. Журнал сессий
+
+### 2026-12-20 — Перепозиционирование на коммерческий электромонтаж (`/commercial/`)
+
+**Сделано:**
+- В [static/data/prices.json](static/data/prices.json) секция `engineering` заменена на `commercial` (`4` категории, `25` позиций без ВРУ/АВР); базовые расценки сверены с медианами СПб из проекта `electro-price-parser` (17 совпавших позиций, 4–15 источников: Ремэлль, ПетроЭлектроМонтаж, Ленремонт, Profi.ru, Яндекс.Услуги).
+- Создана посадочная страница [commercial/index.html](commercial/index.html) (офисы, склады, СТО, кафе, магазины; «Договор, смета, закрывающие документы»; динамический прайс из `prices.json`; мини-опросник `data-context="commercial"`).
+- [engineering/index.html](engineering/index.html) заменён на лёгкий редирект `noindex, follow` (`meta refresh` + `location.replace('../commercial/')`), исключён из меню, футеров и `sitemap.xml`.
+- Обновлена главная ([index.html](index.html)): акцент Hero и 1-й карточки на коммерческий электромонтаж, квартиры и дома — вторым направлением, отфильтрована витрина работ на главной (без архивных станков и промавтоматики).
+- Обновлены пресеты опросника ([static/js/config.js](static/js/config.js)), калькулятор ([estimate.html](estimate.html), [static/js/estimate.js](static/js/estimate.js) с поддержкой `?section=commercial`), путь к cookies-политике ([static/js/cookies.js](static/js/cookies.js)), метатеги [works.html](works.html), навигация/футеры на всех остальных публичных страницах, [sitemap.xml](sitemap.xml), [tools/check.py](tools/check.py) и [tools/test_cookies.js](tools/test_cookies.js).
+
+**Изменённые файлы:**
+- `static/data/prices.json`, `commercial/index.html`, `engineering/index.html`, `index.html`, `estimate.html`, `works.html`, `install/index.html`, `contacts/index.html`, `elektromontazh-murino/index.html`, `elektromontazh-bugry/index.html`, `404.html`, `cookies.html`, `offer.html`, `privacy.html`, `static/js/config.js`, `static/js/estimate.js`, `static/js/cookies.js`, `sitemap.xml`, `tools/check.py`, `tools/test_cookies.js`, `AGENTS.md`, `AGENT_STATE.md`.
+
+**Проверено:**
+- `python tools/check.py` → `ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ УСПЕШНО! (Пройдено: 74, Ошибок: 0)` (`?v=4.9` на 12 страницах, `install` + `commercial` в `prices.json`).
+- `xml.dom.minidom.parse('sitemap.xml')` → `sitemap URLs: 11`.
+- Локальный браузер `http://127.0.0.1:8765` (`1440×900` и `390×844`): главная, `/commercial/` (все 4 категории, 25 позиций, 0 упоминаний ВРУ/АВР, опросник работает, ширина контента `375px` в `390px` без горизонтального скролла), редирект `/engineering/` → `/commercial/`, `/estimate.html?section=commercial` (вкладка активна автоматически), `0` ошибок консоли на всех страницах.
+
+**Замеры:** Python-скрипт (2026-12-20) → `commercial/index.html: 455 lines`, `engineering/index.html: 20 lines`, `index.html: 1629 lines`, `estimate.html: 598 lines`, `static/js/config.js: 672 lines`, `static/js/estimate.js: 1669 lines`, `static/css/style.css: 4374 lines`, `prices.install: 9 cats, 73 items`, `prices.commercial: 4 cats, 25 items`.
+
+**Где остановился:** Все правки проверены, готовятся к коммиту, пушу в `origin/main` и обновлению карточки Яндекс Бизнеса.
+
+**Что осталось:**
+1. Закоммитить и запушить изменения в `origin/main`.
+2. Обновить карточку `VoltGroup` (`ID 98496429753`) в Яндекс Бизнесе (категории, описание, ссылка `/commercial/`, прайс XLSX без ВРУ/АВР).
 
 ### 2026-12-19 — Выбор целевого объекта при импорте сметы (`crm/index.html`)
 

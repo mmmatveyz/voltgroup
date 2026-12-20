@@ -80,7 +80,7 @@
             transition: var(--transition); font-size: 0.95rem; font-family: var(--font-heading);
         }
         .section-selector button.active { border-color: var(--primary-install); color: #050914; background: var(--primary-install); }
-        .section-selector button#btn-eng.active { border-color: var(--primary-eng); color: #ffffff; background: var(--primary-eng); }
+        .section-selector button#btn-commercial.active { border-color: var(--primary-eng); color: #ffffff; background: var(--primary-eng); }
 
         .qty-wrapper { display: flex; align-items: center; justify-content: center; gap: 6px; }
         .qty-btn {
@@ -313,8 +313,8 @@
         </a>
         <button class="mobile-toggle" aria-label="Открыть меню" aria-expanded="false" aria-controls="mainNav" type="button">☰</button>
         <nav class="nav-links" id="mainNav">
-            <a href="./install/">Install</a>
-            <a href="./engineering/">Engineering</a>
+            <a href="./commercial/">Для бизнеса</a>
+            <a href="./install/">Квартиры и дома</a>
             <a href="./estimate.html" class="active">Калькулятор</a>
             <a href="./works.html">Работы</a>
             <a href="./#reviews">Отзывы</a>
@@ -393,8 +393,8 @@
 
         <div class="card" style="padding: 16px; margin-bottom: 25px;">
             <div class="section-selector">
-                <button id="btn-install" type="button" class="active" onclick="switchSection('install')">Install (Электромонтаж и щиты)</button>
-                <button id="btn-eng" type="button" onclick="switchSection('engineering')">Промышленная автоматика</button>
+                <button id="btn-install" type="button" class="active" onclick="switchSection('install')">Квартиры и дома</button>
+                <button id="btn-commercial" type="button" onclick="switchSection('commercial')">Коммерция / для бизнеса</button>
             </div>
         </div>
 
@@ -524,8 +524,8 @@
             </div>
             <div class="footer-links">
                 <h4>Навигация</h4>
-                <a href="./install/">Install</a>
-                <a href="./engineering/">Engineering</a>
+                <a href="./commercial/">Для бизнеса</a>
+                <a href="./install/">Квартиры и дома</a>
                 <a href="./estimate.html">Калькулятор</a>
                 <a href="./works.html">Работы</a>
                 <a href="./contacts/">Контакты</a>

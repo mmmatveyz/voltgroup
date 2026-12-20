@@ -73,7 +73,7 @@
             })
             .then(data => {
                 window.allServices = [];
-                ['install', 'engineering'].forEach(section => {
+                ['install', 'commercial'].forEach(section => {
                     if (data[section] && data[section].categories) {
                         data[section].categories.forEach(cat => {
                             if (cat.items && Array.isArray(cat.items)) {
@@ -193,10 +193,19 @@
         if (dateInput && !dateInput.value) {
             dateInput.valueAsDate = new Date();
         }
-        window.currentSection = 'install';
+        let initialSection = 'install';
+        try {
+            const params = new URLSearchParams(window.location.search || '');
+            if (params.get('section') === 'commercial') initialSection = 'commercial';
+        } catch (e) {}
+        window.currentSection = initialSection;
         window.currentCategory = 'all';
-        const btnInstall = document.getElementById('btn-install');
-        if (btnInstall) btnInstall.classList.add('active');
+        document.querySelectorAll('.section-selector button').forEach(btn => btn.classList.remove('active'));
+        if (initialSection === 'commercial') {
+            document.getElementById('btn-commercial')?.classList.add('active');
+        } else {
+            document.getElementById('btn-install')?.classList.add('active');
+        }
 
         const phoneInput = document.getElementById('client-phone');
         if (phoneInput) {
@@ -234,15 +243,16 @@
     }
 
     /**
-     * Переключение разделов (Электромонтаж / Автоматизация)
+     * Переключение разделов (Квартиры и дома / Коммерция)
      */
     function switchSection(section) {
-        window.currentSection = section;
+        const normalized = section === 'commercial' ? 'commercial' : 'install';
+        window.currentSection = normalized;
         document.querySelectorAll('.section-selector button').forEach(btn => btn.classList.remove('active'));
-        if (section === 'install') {
+        if (normalized === 'install') {
             document.getElementById('btn-install')?.classList.add('active');
         } else {
-            document.getElementById('btn-eng')?.classList.add('active');
+            document.getElementById('btn-commercial')?.classList.add('active');
         }
         updateCategoryOptions();
         const catSelect = document.getElementById('category-select');

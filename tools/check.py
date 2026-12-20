@@ -101,10 +101,10 @@ def check_json_configs():
 
             # Дополнительные проверки структуры для ключевых файлов
             if jpath.name == "prices.json":
-                if "install" in data and "engineering" in data:
-                    report_pass(f"{rel_path}: присутствуют секции install и engineering")
+                if "install" in data and "commercial" in data:
+                    report_pass(f"{rel_path}: присутствуют секции install и commercial")
                 else:
-                    report_fail(f"{rel_path}: отсутствуют обязательные секции install/engineering")
+                    report_fail(f"{rel_path}: отсутствуют обязательные секции install/commercial")
             elif jpath.name == "reviews.json":
                 if isinstance(data, list) and len(data) >= 3:
                     report_pass(f"{rel_path}: содержит {len(data)} проверенных отзывов")
@@ -797,7 +797,7 @@ def check_css_version_consistency():
         ROOT_DIR / "privacy.html",
         ROOT_DIR / "404.html",
         ROOT_DIR / "install" / "index.html",
-        ROOT_DIR / "engineering" / "index.html",
+        ROOT_DIR / "commercial" / "index.html",
         ROOT_DIR / "contacts" / "index.html",
         ROOT_DIR / "elektromontazh-murino" / "index.html",
         ROOT_DIR / "elektromontazh-bugry" / "index.html",
