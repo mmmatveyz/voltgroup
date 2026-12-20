@@ -163,6 +163,33 @@
 
 ## 6. Журнал сессий
 
+### 2026-12-21 — Установка скилов (`seo-audit`, `cro`, `playwright-cli`) и SEO/CRO-правки
+
+**Сделано:**
+- Установлены глобально (`-g -y`): `coreyhaines31/marketingskills@seo-audit`, `coreyhaines31/marketingskills@cro` (объединённый `page-cro`), `microsoft/playwright-cli@playwright-cli`.
+- Проведён SEO- и CRO-аудит публичных страниц; внесены точечные правки в 6 HTML-файлов:
+  - `index.html`: сокращён `meta description` (173 → 144 симв.); в JSON-LD `OfferCatalog` название обновлено на «Услуги электромонтажа для бизнеса и жилья», позиция «Ремонт и диагностика промышленного оборудования» заменена на «Коммерческий электромонтаж офисов, складов, СТО, кафе и магазинов»; слоган в футере обновлён на «Коммерческий и жилой электромонтаж в СПб и ЛО.».
+  - `404.html`: добавлен `<meta name="robots" content="noindex, follow">`, убран self-`canonical`, в JSON-LD обновлено описание.
+  - `commercial/index.html`: сокращены `title` (76 → 49 симв.) и `meta description` (196 → 137 симв.); в Hero CTA усилена главная кнопка («Получить расчёт сметы» → `../estimate.html?section=commercial`), добавлена строка телефона (`+7 (905) 208-42-84`) и соцдоказательство (`★ 5.0 по отзывам · Ответ в день обращения`) на первом экране; проставлены `width`/`height` на 5 изображениях галереи.
+  - `install/index.html`: проставлены `width`/`height` на 5 изображениях галереи.
+  - `elektromontazh-murino/index.html`: сокращены `title` (82 → 46 симв.) и `meta description` (206 → 152 симв.); проставлены `width`/`height` на 3 изображениях галереи.
+  - `elektromontazh-bugry/index.html`: сокращены `title` (85 → 43 симв.) и `meta description` (231 → 140 симв.); проставлены `width`/`height` на 3 изображениях галереи.
+
+**Изменённые файлы:**
+- `index.html`, `404.html`, `commercial/index.html`, `install/index.html`, `elektromontazh-murino/index.html`, `elektromontazh-bugry/index.html`, `README.md`, `AGENT_STATE.md`.
+
+**Проверено:**
+- `python tools/check.py` → `ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ УСПЕШНО! (Пройдено: 74, Ошибок: 0)`.
+- Python-проверка SEO/JSON-LD/размеров `<img>` → на всех 6 страницах `jsonld_ok=True`, `imgs_no_wh=0`, `404.html` (`robots=noindex, follow`, `canon=no`).
+- ⚠️ Браузерная проверка через `playwright-cli` **не выполнена**: в системе не установлен бинарник `playwright-cli`/`playwright` (`NO_PLAYWRIGHT_BIN`).
+
+**Где остановился:** Все правки применены локально и прошли `tools/check.py`; коммит и пуш в `main` не выполнялись (ожидает проверки/подтверждения заказчика).
+
+**Что осталось:**
+1. При необходимости визуально проверить `/commercial/` (десктоп и мобильный первый экран) перед коммитом/пушем в `main`.
+2. Сверить актуальный домен API в `AGENTS.md`/`AGENT_STATE.md` (`voltgroup-bot.onrender.com` vs `api.voltgroup-spb.ru:8443` в CSP).
+3. Закоммитить и отправить изменения в `origin/main` (публикация на GitHub Pages).
+
 ### 2026-12-20 — Перепозиционирование на коммерческий электромонтаж (`/commercial/`)
 
 **Сделано:**
