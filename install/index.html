@@ -89,7 +89,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="../static/css/style.css?v=4.9">
+    <link rel="stylesheet" href="../static/css/style.css?v=5.0">
 
     <!-- Управление cookies и отложенная инициализация Яндекс.Метрики (152-ФЗ) -->
     <script src="../static/js/cookies.js" defer></script>
@@ -116,47 +116,88 @@
 </header>
 
 <main>
-    <section class="hero hero-centered container fade-in">
-        <div class="hero-center-content">
-            <div class="hero-badge-wrap">
-                <span class="badge-status">
-                    <span class="dot"></span> 7 лет опыта · Электромонтаж по ПУЭ-7 · СПб и ЛО
-                </span>
-            </div>
-            <h1 class="hero-title hero-title-centered">
-                <span class="title-fit">Электромонтаж квартир</span><br>
-                и домов <span style="color: var(--primary-install);">под ключ</span>
+    <section class="hero hero-elastic container fade-in">
+        <div class="hero-elastic-copy">
+            <span class="badge-status">
+                <span class="dot"></span> 7 лет опыта · Электромонтаж по ПУЭ-7 · СПб и ЛО
+            </span>
+            <h1 class="hero-elastic-title">
+                Квартиры и дома<br>
+                <span class="hero-accent-cyan">под ключ</span>
             </h1>
-            <p class="hero-subtitle hero-subtitle-centered">
-                Инженерный электромонтаж по стандартам ПУЭ и ГОСТ в Санкт-Петербурге и ЛО.
-                Фиксированная смета, беспылевое штробление, опрессовка гильзами ГМЛ и официальная гарантия 12 месяцев.
+            <p class="hero-elastic-subtitle">
+                Инженерный электромонтаж по стандартам ПУЭ и ГОСТ в Санкт-Петербурге и ЛО. Фиксированная смета, беспылевое штробление, опрессовка гильзами ГМЛ и гарантия 12 месяцев.
             </p>
-            <div class="hero-actions hero-actions-centered">
+            <div class="hero-elastic-actions">
                 <a href="../estimate.html" class="btn btn-primary">Рассчитать смету</a>
-                <a href="#contact" class="btn btn-outline">Оставить заявку</a>
+                <a href="#contact" class="btn btn-outline">Обсудить объект</a>
+            </div>
+            <div class="hero-elastic-facts">
+                <div class="hero-fact-item">
+                    <span class="hero-fact-num">7+ лет</span>
+                    <span class="hero-fact-label">Опыт монтажа в СПб</span>
+                </div>
+                <div class="hero-fact-item">
+                    <span class="hero-fact-num">ПУЭ-7 &amp; ГОСТ</span>
+                    <span class="hero-fact-label">Негорючий кабель LS</span>
+                </div>
+                <div class="hero-fact-item">
+                    <span class="hero-fact-num">100% без пыли</span>
+                    <span class="hero-fact-label">Штроборез с пылесосом</span>
+                </div>
+                <div class="hero-fact-item">
+                    <span class="hero-fact-num">12 месяцев</span>
+                    <span class="hero-fact-label">Гарантия по договору</span>
+                </div>
             </div>
         </div>
 
-        <div class="hero-stats-bar">
-            <div class="hero-stat-item">
-                <span class="hero-stat-num">7+ лет</span>
-                <span class="hero-stat-label">Опыт монтажа в СПб</span>
-            </div>
-            <div class="hero-stat-divider" aria-hidden="true"></div>
-            <div class="hero-stat-item">
-                <span class="hero-stat-num">ПУЭ-7 & ГОСТ</span>
-                <span class="hero-stat-label">Негорючий кабель LS</span>
-            </div>
-            <div class="hero-stat-divider" aria-hidden="true"></div>
-            <div class="hero-stat-item">
-                <span class="hero-stat-num">100% без пыли</span>
-                <span class="hero-stat-label">Штроборез с пылесосом</span>
-            </div>
-            <div class="hero-stat-divider" aria-hidden="true"></div>
-            <div class="hero-stat-item">
-                <span class="hero-stat-num">12 месяцев</span>
-                <span class="hero-stat-label">Гарантия по договору</span>
-            </div>
+        <div class="elastic-gallery" role="region" aria-label="Примеры жилых объектов VoltGroup">
+            <button type="button" class="elastic-item is-active" aria-pressed="true">
+                <span class="elastic-index">01</span>
+                <img src="../gallery/panel-wiring-07.webp" alt="Сборка распределительного щита с маркировкой" loading="eager">
+                <span class="elastic-caption">
+                    <span class="elastic-tag">Электрощит</span>
+                    <span class="elastic-title">Сборка щита с маркировкой</span>
+                    <span class="elastic-meta">Аккуратная трассировка и защита линий</span>
+                </span>
+            </button>
+            <button type="button" class="elastic-item" aria-pressed="false">
+                <span class="elastic-index">02</span>
+                <img src="../gallery/design-light-01.webp" alt="Монтаж дизайнерской световой композиции" loading="lazy">
+                <span class="elastic-caption">
+                    <span class="elastic-tag">Освещение</span>
+                    <span class="elastic-title">Дизайнерский свет</span>
+                    <span class="elastic-meta">Световые сценарии и точная геометрия</span>
+                </span>
+            </button>
+            <button type="button" class="elastic-item" aria-pressed="false">
+                <span class="elastic-index">03</span>
+                <img src="../gallery/junction-box-09.webp" alt="Распределительная коробка: надёжность в деталях" loading="lazy">
+                <span class="elastic-caption">
+                    <span class="elastic-tag">Надёжность</span>
+                    <span class="elastic-title">Коммутация коробок</span>
+                    <span class="elastic-meta">Опрессовка гильзами ГМЛ и термоусадка</span>
+                </span>
+            </button>
+            <button type="button" class="elastic-item" aria-pressed="false">
+                <span class="elastic-index">04</span>
+                <img src="../gallery/kitchen-relocation-collage.webp" alt="Перенос электроточек и силовая линия для плиты" loading="lazy">
+                <span class="elastic-caption">
+                    <span class="elastic-tag">Кухня</span>
+                    <span class="elastic-title">Перенос розеток под проект</span>
+                    <span class="elastic-meta">Выделенные линии под варочную и технику</span>
+                </span>
+            </button>
+            <button type="button" class="elastic-item" aria-pressed="false">
+                <span class="elastic-index">05</span>
+                <img src="../gallery/cottage-electrics-stabilizers-15.webp" alt="Чистовой электромонтаж в загородном доме" loading="lazy">
+                <span class="elastic-caption">
+                    <span class="elastic-tag">Дома</span>
+                    <span class="elastic-title">Электрика загородного дома</span>
+                    <span class="elastic-meta">Стабилизаторы, чистовой монтаж и проверка</span>
+                </span>
+            </button>
         </div>
 
         <a href="#specialization" class="hero-scroll-cue" aria-label="Листать к услугам">

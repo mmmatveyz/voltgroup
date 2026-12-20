@@ -4372,3 +4372,286 @@ body::before {
     }
 }
 
+/* ===== Elastic Gallery Hero (commercial/ и install/) ===== */
+.hero.hero-elastic {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    align-items: center;
+    gap: 44px;
+    min-height: calc(100vh - 80px);
+    padding-top: 56px;
+    padding-bottom: 64px;
+    position: relative;
+}
+
+.hero-elastic-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+}
+
+.hero-elastic-title {
+    font-family: var(--font-heading);
+    font-size: clamp(1.72rem, 3.5vw, 3.15rem);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    margin: 18px 0 18px;
+    color: var(--text-main);
+}
+
+.hero-accent-cyan {
+    color: var(--primary-install);
+}
+
+.hero-accent-eng {
+    color: var(--primary-eng);
+}
+
+.hero-elastic-subtitle {
+    color: var(--text-muted);
+    font-size: 1rem;
+    line-height: 1.62;
+    max-width: 540px;
+    margin: 0 0 28px;
+}
+
+.hero-elastic-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 30px;
+}
+
+.hero-elastic-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 24px;
+    width: 100%;
+    max-width: 520px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border-light);
+}
+
+.hero-fact-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.hero-fact-num {
+    font-family: var(--font-heading);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--primary-install);
+}
+
+.hero-theme-eng .hero-fact-num {
+    color: var(--primary-eng);
+}
+
+.hero-fact-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+}
+
+/* Раскрывающаяся эластичная галерея карточек */
+.elastic-gallery {
+    display: flex;
+    gap: 10px;
+    height: 460px;
+    width: 100%;
+    min-width: 0;
+}
+
+.elastic-item {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 52px;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: #090d16;
+    cursor: pointer;
+    padding: 0;
+    text-align: left;
+    transition:
+        flex-grow 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.35s ease,
+        box-shadow 0.35s ease,
+        transform 0.35s ease;
+}
+
+.elastic-item.is-active {
+    flex-grow: 4.8;
+    border-color: rgba(0, 229, 255, 0.48);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 28px rgba(0, 229, 255, 0.12);
+}
+
+.hero-theme-eng .elastic-item.is-active {
+    border-color: rgba(123, 97, 255, 0.58);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 28px rgba(123, 97, 255, 0.18);
+}
+
+.elastic-item:focus-visible {
+    outline: 2px solid var(--primary-install);
+    outline-offset: 2px;
+}
+
+.elastic-item img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.04);
+    filter: brightness(0.58) saturate(0.85);
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+    pointer-events: none;
+}
+
+.elastic-item.is-active img {
+    transform: scale(1);
+    filter: brightness(0.95) saturate(1.05);
+}
+
+.elastic-item::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(5, 9, 20, 0.08) 0%, rgba(5, 9, 20, 0.18) 50%, rgba(5, 9, 20, 0.88) 100%);
+    pointer-events: none;
+}
+
+.elastic-caption {
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    bottom: 18px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.35s ease 0.14s, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
+    pointer-events: none;
+}
+
+.elastic-item.is-active .elastic-caption {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.elastic-tag {
+    display: inline-flex;
+    align-self: flex-start;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: #050914;
+    background: var(--primary-install);
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+.hero-theme-eng .elastic-tag {
+    color: #fff;
+    background: var(--primary-eng);
+}
+
+.elastic-title {
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.28;
+    color: #f8fafc;
+}
+
+.elastic-meta {
+    font-size: 0.8rem;
+    color: rgba(226, 232, 240, 0.85);
+}
+
+.elastic-index {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    font-family: var(--font-heading);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: rgba(248, 250, 252, 0.78);
+    background: rgba(5, 9, 20, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 4px 9px;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+}
+
+.elastic-item.is-active .elastic-index {
+    opacity: 0;
+}
+
+.hero.hero-elastic .hero-scroll-cue {
+    position: static;
+    transform: none;
+    grid-column: 1 / -1;
+    justify-self: center;
+    margin-top: 8px;
+}
+
+@media (max-width: 1024px) {
+    .hero.hero-elastic {
+        grid-template-columns: 1fr;
+        gap: 32px;
+        min-height: auto;
+        padding-top: 36px;
+        padding-bottom: 48px;
+    }
+    .elastic-gallery {
+        height: 360px;
+    }
+}
+
+@media (max-width: 640px) {
+    .elastic-gallery {
+        flex-direction: column;
+        height: 430px;
+        gap: 8px;
+    }
+    .elastic-item {
+        min-width: 0;
+        min-height: 48px;
+    }
+    .elastic-item.is-active {
+        flex-grow: 4.5;
+    }
+    .elastic-index {
+        top: 50%;
+        left: 14px;
+        transform: translateY(-50%);
+    }
+    .elastic-caption {
+        left: 14px;
+        right: 14px;
+        bottom: 14px;
+    }
+    .elastic-title {
+        font-size: 0.92rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .elastic-item,
+    .elastic-item img,
+    .elastic-caption {
+        transition: none;
+    }
+}
+
+

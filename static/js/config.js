@@ -643,9 +643,45 @@
     }
     root.VG_INIT_GOAL_TRACKING = initGoalTracking;
 
+    /**
+     * Инициализация эластичной галереи в Hero (.elastic-gallery)
+     */
+    function initElasticGalleries() {
+        if (typeof document === 'undefined') return;
+        const galleries = document.querySelectorAll('.elastic-gallery');
+        if (!galleries.length) return;
+
+        galleries.forEach((gallery) => {
+            if (gallery.dataset.elasticInit === '1') return;
+            gallery.dataset.elasticInit = '1';
+
+            const items = Array.from(gallery.querySelectorAll('.elastic-item'));
+            if (!items.length) return;
+
+            function setActive(targetIdx) {
+                items.forEach((el, idx) => {
+                    const active = idx === targetIdx;
+                    el.classList.toggle('is-active', active);
+                    el.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+            }
+
+            const hasHover = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(hover: hover)').matches;
+            items.forEach((item, idx) => {
+                item.addEventListener('click', () => setActive(idx));
+                item.addEventListener('focus', () => setActive(idx));
+                if (hasHover) {
+                    item.addEventListener('mouseenter', () => setActive(idx));
+                }
+            });
+        });
+    }
+    root.VG_INIT_ELASTIC_GALLERY = initElasticGalleries;
+
     function bootFrontHelpers() {
         initChatQuizzes();
         initGoalTracking();
+        initElasticGalleries();
     }
 
     if (typeof document !== 'undefined') {
@@ -666,7 +702,8 @@
             VG_REACH_GOAL: root.VG_REACH_GOAL,
             VG_OPEN_MESSENGER: root.VG_OPEN_MESSENGER,
             VG_INIT_CHAT_QUIZ: root.VG_INIT_CHAT_QUIZ,
-            VG_INIT_GOAL_TRACKING: root.VG_INIT_GOAL_TRACKING
+            VG_INIT_GOAL_TRACKING: root.VG_INIT_GOAL_TRACKING,
+            VG_INIT_ELASTIC_GALLERY: root.VG_INIT_ELASTIC_GALLERY
         };
     }
 })();

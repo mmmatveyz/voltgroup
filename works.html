@@ -63,7 +63,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="./static/css/style.css?v=4.9">
+    <link rel="stylesheet" href="./static/css/style.css?v=5.0">
 
     <!-- Управление cookies и отложенная инициализация Яндекс.Метрики (152-ФЗ) -->
     <script src="./static/js/cookies.js" defer></script>
@@ -102,14 +102,111 @@
         }
         .gallery-item:hover::after { opacity: 1; }
 
-        .gallery-img {
+        /* Фильтр категорий портфолио */
+        .portfolio-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 28px;
+        }
+        .portfolio-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 999px;
+            border: 1px solid var(--border-light);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-muted);
+            font-family: var(--font-heading);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .portfolio-filter-btn:hover {
+            border-color: rgba(0, 229, 255, 0.4);
+            color: var(--text-main);
+        }
+        .portfolio-filter-btn.is-active {
+            background: var(--primary-install);
+            border-color: var(--primary-install);
+            color: #050914;
+        }
+        .portfolio-filter-btn[data-filter="commercial"].is-active {
+            background: var(--primary-eng);
+            border-color: var(--primary-eng);
+            color: #fff;
+        }
+        .portfolio-filter-count {
+            font-size: 0.72rem;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .portfolio-filter-btn.is-active .portfolio-filter-count {
+            background: rgba(5, 9, 20, 0.22);
+        }
+
+        /* Медиа-контейнер карточки с авто-перелистыванием */
+        .gallery-media {
+            position: relative;
             width: 100%;
             height: 220px;
-            object-fit: cover;
             background: #090d16;
-            display: block;
+            overflow: hidden;
             border-bottom: 1px solid var(--border-light);
         }
+        .gallery-media img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 0.55s ease, transform 0.6s ease;
+        }
+        .gallery-media img.is-current {
+            opacity: 1;
+        }
+        .gallery-item:hover .gallery-media img.is-current {
+            transform: scale(1.03);
+        }
+        .gallery-slide-count {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 3;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #f8fafc;
+            background: rgba(5, 9, 20, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 999px;
+            padding: 3px 9px;
+            backdrop-filter: blur(6px);
+        }
+        .gallery-slide-dots {
+            position: absolute;
+            left: 12px;
+            right: 12px;
+            bottom: 10px;
+            z-index: 3;
+            display: flex;
+            gap: 5px;
+        }
+        .gallery-slide-dot {
+            flex: 1;
+            height: 3px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.3);
+            transition: background 0.3s ease;
+        }
+        .gallery-slide-dot.is-current {
+            background: var(--primary-install);
+        }
+
         .gallery-content {
             padding: 22px;
         }
@@ -139,8 +236,13 @@
             font-size: 0.75rem;
             font-weight: 600;
         }
+        .badge.badge-eng {
+            background: rgba(123, 97, 255, 0.12);
+            border-color: rgba(123, 97, 255, 0.32);
+            color: #c4b5fd;
+        }
 
-        /* Lightbox просмотрщик */
+        /* Lightbox просмотрщик кейса со всеми фото */
         .lightbox {
             display: none;
             position: fixed;
@@ -158,16 +260,18 @@
             background: var(--bg-card);
             border: 1px solid var(--border-light);
             border-radius: var(--radius-lg);
-            max-width: 900px;
+            max-width: 980px;
             width: 100%;
-            max-height: 90vh;
+            max-height: 92vh;
             overflow-y: auto;
             position: relative;
             box-shadow: 0 25px 60px rgba(0,0,0,0.7);
+            padding: 28px;
         }
         .lightbox-close {
-            position: absolute;
-            top: 15px; right: 20px;
+            position: sticky;
+            top: 0;
+            float: right;
             font-size: 1.8rem;
             color: var(--text-main);
             cursor: pointer;
@@ -187,26 +291,169 @@
             color: #050914;
             transform: rotate(90deg);
         }
-        .lightbox-img {
-            width: 100%;
-            max-height: 60vh;
-            object-fit: contain;
-            background: #02040a;
-            display: block;
-            border-bottom: 1px solid var(--border-light);
-        }
-        .lightbox-info { padding: 25px; }
+        .lightbox-info { padding: 0 0 18px; }
         .lightbox-info h3 {
             font-family: var(--font-heading);
-            font-size: 1.2rem;
-            margin-bottom: 12px;
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            padding-right: 48px;
             color: var(--text-main);
         }
         .lightbox-info p {
-            margin-bottom: 18px;
+            margin-bottom: 14px;
             color: var(--text-muted);
             line-height: 1.6;
         }
+        .lightbox-hint {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+        .lightbox-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 12px;
+        }
+        .lightbox-grid.is-single {
+            grid-template-columns: 1fr;
+        }
+        .lightbox-thumb {
+            position: relative;
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            overflow: hidden;
+            background: #02040a;
+            cursor: zoom-in;
+            padding: 0;
+            display: block;
+            width: 100%;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+        .lightbox-thumb:hover {
+            border-color: rgba(0, 229, 255, 0.55);
+            transform: translateY(-2px);
+        }
+        .lightbox-thumb img {
+            width: 100%;
+            height: 210px;
+            object-fit: cover;
+            display: block;
+        }
+        .lightbox-grid.is-single .lightbox-thumb img {
+            height: auto;
+            max-height: 62vh;
+            object-fit: contain;
+        }
+        .lightbox-zoom-pill {
+            position: absolute;
+            right: 8px;
+            bottom: 8px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #f8fafc;
+            background: rgba(5, 9, 20, 0.76);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 999px;
+            padding: 3px 9px;
+        }
+
+        /* Полноэкранный просмотр с зумом */
+        .zoom-viewer {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 2500;
+            background: rgba(2, 4, 10, 0.97);
+            flex-direction: column;
+        }
+        .zoom-viewer.active {
+            display: flex;
+        }
+        .zoom-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(5, 9, 20, 0.9);
+            flex-wrap: wrap;
+        }
+        .zoom-counter {
+            font-family: var(--font-heading);
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        .zoom-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .zoom-btn {
+            height: 36px;
+            min-width: 36px;
+            padding: 0 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.06);
+            color: #f8fafc;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease;
+        }
+        .zoom-btn:hover {
+            background: rgba(0, 229, 255, 0.16);
+            border-color: rgba(0, 229, 255, 0.5);
+        }
+        .zoom-stage {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+        }
+        .zoom-stage.is-dragging {
+            cursor: grabbing;
+        }
+        .zoom-stage img {
+            max-width: 92vw;
+            max-height: 80vh;
+            object-fit: contain;
+            transform-origin: center center;
+            transition: transform 0.18s ease-out;
+            pointer-events: none;
+        }
+        .zoom-stage.is-dragging img {
+            transition: none;
+        }
+        .zoom-nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 5;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(5, 9, 20, 0.72);
+            color: #fff;
+            font-size: 1.4rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .zoom-nav-btn:hover {
+            border-color: var(--primary-install);
+            color: var(--primary-install);
+        }
+        .zoom-nav-prev { left: 16px; }
+        .zoom-nav-next { right: 16px; }
 
         /* CTA блок после портфолио */
         .portfolio-cta-section {
@@ -322,6 +569,20 @@
 
     <section class="section" style="padding-top: 10px;">
         <div class="container">
+            <div class="portfolio-filters" id="portfolio-filters" role="tablist" aria-label="Фильтр объектов">
+                <button type="button" class="portfolio-filter-btn is-active" data-filter="all" role="tab" aria-selected="true">
+                    <span>Все работы</span>
+                    <span class="portfolio-filter-count" id="count-all">0</span>
+                </button>
+                <button type="button" class="portfolio-filter-btn" data-filter="commercial" role="tab" aria-selected="false">
+                    <span>Для бизнеса</span>
+                    <span class="portfolio-filter-count" id="count-commercial">0</span>
+                </button>
+                <button type="button" class="portfolio-filter-btn" data-filter="install" role="tab" aria-selected="false">
+                    <span>Квартиры и дома</span>
+                    <span class="portfolio-filter-count" id="count-install">0</span>
+                </button>
+            </div>
             <div id="gallery-skeleton" class="gallery-grid" aria-hidden="true">
                 <div class="skeleton skeleton-card"></div>
                 <div class="skeleton skeleton-card"></div>
@@ -349,7 +610,7 @@
                     <a href="./estimate.html" class="btn btn-volt">
                         Рассчитать в калькуляторе
                     </a>
-                    <a href="./contacts/#leadForm" class="btn btn-primary">
+                    <a href="./contacts/#contact" class="btn btn-primary">
                         Вызвать инженера на замер
                     </a>
                 </div>
@@ -358,15 +619,33 @@
     </section>
 </main>
 
-<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Просмотр фотографии объекта">
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Просмотр объекта и всех фотографий">
     <div class="lightbox-content">
         <button class="lightbox-close" id="lightbox-close" aria-label="Закрыть" type="button">&times;</button>
-        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="Фотография объекта" class="lightbox-img" id="lightbox-img" loading="lazy">
         <div class="lightbox-info">
             <h3 id="lightbox-title"></h3>
             <p id="lightbox-desc"></p>
             <div id="lightbox-badges" class="gallery-badges"></div>
         </div>
+        <div class="lightbox-hint" id="lightbox-hint">Нажмите на любое фото, чтобы открыть его во весь экран и приблизить</div>
+        <div class="lightbox-grid" id="lightbox-grid"></div>
+    </div>
+</div>
+
+<div id="zoom-viewer" class="zoom-viewer" role="dialog" aria-modal="true" aria-label="Приближение фотографии">
+    <div class="zoom-toolbar">
+        <span class="zoom-counter" id="zoom-counter">1 / 1</span>
+        <div class="zoom-controls">
+            <button type="button" class="zoom-btn" id="zoom-out" aria-label="Уменьшить">−</button>
+            <button type="button" class="zoom-btn" id="zoom-reset" aria-label="Сбросить масштаб">100%</button>
+            <button type="button" class="zoom-btn" id="zoom-in" aria-label="Увеличить">+</button>
+            <button type="button" class="zoom-btn" id="zoom-close" aria-label="Закрыть просмотр">&times;</button>
+        </div>
+    </div>
+    <div class="zoom-stage" id="zoom-stage">
+        <button type="button" class="zoom-nav-btn zoom-nav-prev" id="zoom-prev" aria-label="Предыдущее фото">&#8249;</button>
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="Увеличенная фотография" id="zoom-img">
+        <button type="button" class="zoom-nav-btn zoom-nav-next" id="zoom-next" aria-label="Следующее фото">&#8250;</button>
     </div>
 </div>
 
@@ -376,7 +655,7 @@
             <div>
                 <h4>VoltGroup</h4>
                 <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 15px;">
-                    Энергия решений.<br>Электрика и автоматизация в СПб и ЛО.
+                    Энергия решений.<br>Электромонтаж для бизнеса и жилья в СПб и ЛО.
                 </p>
                 <div style="display: flex; gap: 15px; font-size: 0.9rem;">
                     <a href="https://vk.com/voltgroup_spb" target="_blank" rel="noopener noreferrer" style="color: var(--primary-install); font-weight: 600;">VK</a>
@@ -437,45 +716,103 @@
         if (navOverlay) navOverlay.addEventListener('click', closeMobileMenu);
     }
 
-    // 2. Безопасная загрузка и рендеринг данных галереи
+    // 2. Безопасная загрузка, фильтры, авто-слайдшоу и зум портфолио
     const loadingText = document.getElementById('loading-text');
     const gallery = document.getElementById('gallery');
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let allPortfolioItems = [];
+    let currentFilter = 'all';
+    let slideshowTimers = [];
 
-    fetch('./gallery/gallery-config.json')
-        .then(r => {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-    })
-        .then(data => {
-        const skeleton = document.getElementById('gallery-skeleton');
-        if (skeleton) skeleton.remove();
-        loadingText.style.display = 'none';
-        gallery.style.display = 'grid';
+    function clearSlideshows() {
+        slideshowTimers.forEach(t => clearInterval(t));
+        slideshowTimers = [];
+    }
 
-        if (!data || data.length === 0) {
-            gallery.textContent = '';
+    function getItemPhotos(item) {
+        if (item && Array.isArray(item.images) && item.images.length > 0) {
+            return item.images.filter(Boolean);
+        }
+        return item && item.image ? [item.image] : [];
+    }
+
+    function renderGallery() {
+        clearSlideshows();
+        const filtered = currentFilter === 'all'
+            ? allPortfolioItems
+            : allPortfolioItems.filter(it => (it.category || 'install') === currentFilter);
+
+        gallery.textContent = '';
+
+        if (!filtered.length) {
             const emptyP = document.createElement('p');
             emptyP.style.cssText = 'text-align:center; color:var(--text-muted); grid-column: 1/-1; padding: 60px;';
-            emptyP.textContent = 'Портфолио пока пустое';
+            emptyP.textContent = 'В этой категории пока нет работ';
             gallery.appendChild(emptyP);
             return;
         }
 
-        gallery.textContent = ''; // Безопасная очистка
-
-        data.forEach((item, index) => {
+        filtered.forEach((item, index) => {
+            const photos = getItemPhotos(item);
             const itemDiv = document.createElement('div');
             itemDiv.className = 'gallery-item fade-in visible';
             itemDiv.dataset.index = index;
-            itemDiv.style.transitionDelay = (index * 0.05) + 's';
+            itemDiv.style.transitionDelay = (index * 0.04) + 's';
 
-            const imgEl = document.createElement('img');
-            imgEl.className = 'gallery-img';
-            imgEl.alt = item.title || 'Фото выполненного объекта';
-            imgEl.loading = 'lazy';
-            imgEl.decoding = 'async';
-            if (item.image) {
-                imgEl.src = encodeURI(item.image);
+            const mediaDiv = document.createElement('div');
+            mediaDiv.className = 'gallery-media';
+
+            const imgEls = [];
+            photos.forEach((src, pIdx) => {
+                const imgEl = document.createElement('img');
+                imgEl.alt = (item.title || 'Фото выполненного объекта') + (photos.length > 1 ? ` — фото ${pIdx + 1}` : '');
+                imgEl.loading = pIdx === 0 ? 'lazy' : 'eager';
+                imgEl.decoding = 'async';
+                imgEl.src = encodeURI(src);
+                if (pIdx === 0) imgEl.classList.add('is-current');
+                mediaDiv.appendChild(imgEl);
+                imgEls.push(imgEl);
+            });
+
+            if (photos.length > 1) {
+                const countBadge = document.createElement('span');
+                countBadge.className = 'gallery-slide-count';
+                countBadge.textContent = `1 / ${photos.length}`;
+                mediaDiv.appendChild(countBadge);
+
+                const dotsWrap = document.createElement('div');
+                dotsWrap.className = 'gallery-slide-dots';
+                const dotEls = photos.map((_, pIdx) => {
+                    const dot = document.createElement('span');
+                    dot.className = 'gallery-slide-dot' + (pIdx === 0 ? ' is-current' : '');
+                    dotsWrap.appendChild(dot);
+                    return dot;
+                });
+                mediaDiv.appendChild(dotsWrap);
+
+                let activeIdx = 0;
+                let paused = false;
+                const setSlide = (nextIdx) => {
+                    activeIdx = nextIdx;
+                    imgEls.forEach((el, i) => el.classList.toggle('is-current', i === activeIdx));
+                    dotEls.forEach((el, i) => el.classList.toggle('is-current', i === activeIdx));
+                    countBadge.textContent = `${activeIdx + 1} / ${photos.length}`;
+                };
+
+                itemDiv.addEventListener('mouseenter', () => { paused = true; });
+                itemDiv.addEventListener('mouseleave', () => { paused = false; });
+
+                if (!prefersReducedMotion) {
+                    const startDelay = setTimeout(() => {
+                        const timer = setInterval(() => {
+                            if (!paused) {
+                                setSlide((activeIdx + 1) % photos.length);
+                            }
+                        }, 3600);
+                        slideshowTimers.push(timer);
+                    }, (index % 5) * 650);
+                    slideshowTimers.push(startDelay);
+                }
             }
 
             const contentDiv = document.createElement('div');
@@ -490,6 +827,13 @@
             const badgesDiv = document.createElement('div');
             badgesDiv.className = 'gallery-badges';
 
+            if (item.category === 'commercial') {
+                const catBadge = document.createElement('span');
+                catBadge.className = 'badge badge-eng';
+                catBadge.textContent = 'Для бизнеса';
+                badgesDiv.appendChild(catBadge);
+            }
+
             (item.badges || []).forEach(b => {
                 const badgeSpan = document.createElement('span');
                 badgeSpan.className = 'badge';
@@ -501,24 +845,60 @@
             contentDiv.appendChild(descP);
             contentDiv.appendChild(badgesDiv);
 
-            itemDiv.appendChild(imgEl);
+            itemDiv.appendChild(mediaDiv);
             itemDiv.appendChild(contentDiv);
 
             itemDiv.addEventListener('click', () => {
-                openLightbox(item.image, item.title, item.description, item.badges || []);
+                openLightbox(item);
             });
 
             gallery.appendChild(itemDiv);
         });
 
-        // Анимация плавного появления элементов
         setTimeout(() => {
-            document.querySelectorAll('.gallery-item').forEach((el, index) => {
+            document.querySelectorAll('.gallery-item').forEach(el => {
                 el.style.opacity = '1';
                 el.style.transform = 'translateY(0)';
             });
-        }, 50);
-    })
+        }, 40);
+    }
+
+    document.querySelectorAll('.portfolio-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentFilter = btn.dataset.filter || 'all';
+            document.querySelectorAll('.portfolio-filter-btn').forEach(b => {
+                const isAct = b === btn;
+                b.classList.toggle('is-active', isAct);
+                b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+            });
+            renderGallery();
+        });
+    });
+
+    fetch('./gallery/gallery-config.json', { cache: 'no-cache' })
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(data => {
+            const skeleton = document.getElementById('gallery-skeleton');
+            if (skeleton) skeleton.remove();
+            loadingText.style.display = 'none';
+            gallery.style.display = 'grid';
+
+            allPortfolioItems = Array.isArray(data) ? data : [];
+            const cAll = allPortfolioItems.length;
+            const cComm = allPortfolioItems.filter(it => it.category === 'commercial').length;
+            const cInst = allPortfolioItems.filter(it => (it.category || 'install') === 'install').length;
+            const elAll = document.getElementById('count-all');
+            const elComm = document.getElementById('count-commercial');
+            const elInst = document.getElementById('count-install');
+            if (elAll) elAll.textContent = cAll;
+            if (elComm) elComm.textContent = cComm;
+            if (elInst) elInst.textContent = cInst;
+
+            renderGallery();
+        })
         .catch(err => {
         console.error('Gallery error:', err);
         const skeleton = document.getElementById('gallery-skeleton');
@@ -548,24 +928,62 @@
         loadingText.style.display = 'block';
     });
 
-    // 3. Безопасные функции управления Lightbox
-    function openLightbox(img, title, desc, badges) {
+    // 3. Lightbox кейса (все фото сразу) + полноэкранный зум
+    let zoomPhotos = [];
+    let zoomIndex = 0;
+    let zoomScale = 1;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
+    function openLightbox(item) {
         const lightbox = document.getElementById('lightbox');
-        const lightboxImg = document.getElementById('lightbox-img');
         const lightboxTitle = document.getElementById('lightbox-title');
         const lightboxDesc = document.getElementById('lightbox-desc');
         const lightboxBadges = document.getElementById('lightbox-badges');
+        const lightboxGrid = document.getElementById('lightbox-grid');
+        const photos = getItemPhotos(item);
 
-        lightboxImg.src = img ? encodeURI(img) : '';
-        lightboxTitle.textContent = title || '';
-        lightboxDesc.textContent = desc || '';
+        lightboxTitle.textContent = item.title || '';
+        lightboxDesc.textContent = item.description || '';
 
-        lightboxBadges.textContent = ''; // Очистка
-        (badges || []).forEach(b => {
+        lightboxBadges.textContent = '';
+        if (item.category === 'commercial') {
+            const catBadge = document.createElement('span');
+            catBadge.className = 'badge badge-eng';
+            catBadge.textContent = 'Для бизнеса';
+            lightboxBadges.appendChild(catBadge);
+        }
+        (item.badges || []).forEach(b => {
             const badgeSpan = document.createElement('span');
             badgeSpan.className = 'badge';
             badgeSpan.textContent = b;
             lightboxBadges.appendChild(badgeSpan);
+        });
+
+        lightboxGrid.textContent = '';
+        lightboxGrid.classList.toggle('is-single', photos.length === 1);
+        photos.forEach((src, pIdx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'lightbox-thumb';
+            btn.setAttribute('aria-label', `Приблизить фото ${pIdx + 1}`);
+
+            const img = document.createElement('img');
+            img.src = encodeURI(src);
+            img.alt = (item.title || 'Фото объекта') + ` — ${pIdx + 1}`;
+            img.loading = 'eager';
+
+            const pill = document.createElement('span');
+            pill.className = 'lightbox-zoom-pill';
+            pill.textContent = 'Увеличить +';
+
+            btn.appendChild(img);
+            btn.appendChild(pill);
+            btn.addEventListener('click', () => openZoomViewer(photos, pIdx, item.title || ''));
+            lightboxGrid.appendChild(btn);
         });
 
         lightbox.classList.add('active');
@@ -575,29 +993,144 @@
     function closeLightbox() {
         const lightbox = document.getElementById('lightbox');
         lightbox.classList.remove('active');
-        document.body.style.overflow = '';
-
-        setTimeout(() => {
-            document.getElementById('lightbox-img').src = '';
-        }, 300);
+        if (!document.getElementById('zoom-viewer').classList.contains('active')) {
+            document.body.style.overflow = '';
+        }
     }
 
-    // 4. Обработчики закрытия Lightbox
+    function applyZoomTransform() {
+        const zoomImg = document.getElementById('zoom-img');
+        const zoomReset = document.getElementById('zoom-reset');
+        if (zoomScale <= 1) {
+            panX = 0;
+            panY = 0;
+        }
+        zoomImg.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+        if (zoomReset) zoomReset.textContent = Math.round(zoomScale * 100) + '%';
+    }
+
+    function setZoomPhoto(idx) {
+        if (!zoomPhotos.length) return;
+        zoomIndex = (idx + zoomPhotos.length) % zoomPhotos.length;
+        const zoomImg = document.getElementById('zoom-img');
+        const counter = document.getElementById('zoom-counter');
+        const prevBtn = document.getElementById('zoom-prev');
+        const nextBtn = document.getElementById('zoom-next');
+        zoomScale = 1;
+        panX = 0;
+        panY = 0;
+        zoomImg.src = encodeURI(zoomPhotos[zoomIndex]);
+        counter.textContent = `${zoomIndex + 1} / ${zoomPhotos.length}`;
+        const showNav = zoomPhotos.length > 1;
+        prevBtn.style.display = showNav ? 'flex' : 'none';
+        nextBtn.style.display = showNav ? 'flex' : 'none';
+        applyZoomTransform();
+    }
+
+    function openZoomViewer(photos, startIdx, title) {
+        zoomPhotos = photos;
+        const viewer = document.getElementById('zoom-viewer');
+        document.getElementById('zoom-img').alt = title || 'Увеличенное фото';
+        setZoomPhoto(startIdx || 0);
+        viewer.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeZoomViewer() {
+        const viewer = document.getElementById('zoom-viewer');
+        viewer.classList.remove('active');
+        if (!document.getElementById('lightbox').classList.contains('active')) {
+            document.body.style.overflow = '';
+        }
+    }
+
+    // 4. Обработчики Lightbox и Zoom
     const lightboxClose = document.getElementById('lightbox-close');
     const lightboxEl = document.getElementById('lightbox');
-
     if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
     if (lightboxEl) {
         lightboxEl.addEventListener('click', (e) => {
-            if (e.target.id === 'lightbox') {
-                closeLightbox();
-            }
+            if (e.target.id === 'lightbox') closeLightbox();
+        });
+    }
+
+    const zoomStage = document.getElementById('zoom-stage');
+    document.getElementById('zoom-close')?.addEventListener('click', closeZoomViewer);
+    document.getElementById('zoom-in')?.addEventListener('click', () => {
+        zoomScale = Math.min(4, +(zoomScale + 0.5).toFixed(2));
+        applyZoomTransform();
+    });
+    document.getElementById('zoom-out')?.addEventListener('click', () => {
+        zoomScale = Math.max(1, +(zoomScale - 0.5).toFixed(2));
+        applyZoomTransform();
+    });
+    document.getElementById('zoom-reset')?.addEventListener('click', () => {
+        zoomScale = 1;
+        panX = 0;
+        panY = 0;
+        applyZoomTransform();
+    });
+    document.getElementById('zoom-prev')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setZoomPhoto(zoomIndex - 1);
+    });
+    document.getElementById('zoom-next')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setZoomPhoto(zoomIndex + 1);
+    });
+
+    if (zoomStage) {
+        zoomStage.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const delta = e.deltaY < 0 ? 0.25 : -0.25;
+            zoomScale = Math.min(4, Math.max(1, +(zoomScale + delta).toFixed(2)));
+            applyZoomTransform();
+        }, { passive: false });
+
+        zoomStage.addEventListener('dblclick', () => {
+            zoomScale = zoomScale > 1 ? 1 : 2.25;
+            applyZoomTransform();
+        });
+
+        zoomStage.addEventListener('pointerdown', (e) => {
+            if (zoomScale <= 1 || e.target.closest('button')) return;
+            isDragging = true;
+            dragStartX = e.clientX - panX;
+            dragStartY = e.clientY - panY;
+            zoomStage.classList.add('is-dragging');
+            zoomStage.setPointerCapture(e.pointerId);
+        });
+        zoomStage.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            panX = e.clientX - dragStartX;
+            panY = e.clientY - dragStartY;
+            applyZoomTransform();
+        });
+        zoomStage.addEventListener('pointerup', () => {
+            isDragging = false;
+            zoomStage.classList.remove('is-dragging');
+        });
+        zoomStage.addEventListener('pointercancel', () => {
+            isDragging = false;
+            zoomStage.classList.remove('is-dragging');
         });
     }
 
     document.addEventListener('keydown', (e) => {
+        const zoomActive = document.getElementById('zoom-viewer').classList.contains('active');
         if (e.key === 'Escape') {
-            closeLightbox();
+            if (zoomActive) closeZoomViewer();
+            else closeLightbox();
+        } else if (zoomActive && e.key === 'ArrowLeft') {
+            setZoomPhoto(zoomIndex - 1);
+        } else if (zoomActive && e.key === 'ArrowRight') {
+            setZoomPhoto(zoomIndex + 1);
+        } else if (zoomActive && (e.key === '+' || e.key === '=')) {
+            zoomScale = Math.min(4, +(zoomScale + 0.5).toFixed(2));
+            applyZoomTransform();
+        } else if (zoomActive && e.key === '-') {
+            zoomScale = Math.max(1, +(zoomScale - 0.5).toFixed(2));
+            applyZoomTransform();
         }
     });
 
