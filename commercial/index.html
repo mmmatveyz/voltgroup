@@ -176,28 +176,41 @@
         </div>
     </section>
 
-    <section class="section container fade-in" id="prices">
-        <div class="section-header" style="display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
-            <div>
-                <h2 class="section-title" style="text-align: left; margin-bottom: 8px;">Прайс-лист для <span style="color: var(--primary-eng);">бизнеса</span></h2>
-                <p style="color: var(--text-muted); font-size: 0.95rem;">Актуальные расценки на коммерческий электромонтаж. Итоговая смета фиксируется после осмотра помещения или по плану.</p>
+    <section class="section" id="prices">
+        <div class="container">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <span class="bento-tag tag-purple fade-in">Расценки для бизнеса</span>
+                <h2 class="fade-in" style="margin-bottom: 12px;">Прайс-лист для <span style="color: var(--primary-eng);">бизнеса</span></h2>
+                <p class="fade-in" style="color: var(--text-muted); max-width: 650px; margin: 0 auto; font-size: 0.95rem;">
+                    Актуальные расценки на коммерческий электромонтаж. Итоговая смета фиксируется после осмотра помещения или по плану.
+                </p>
             </div>
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <button type="button" id="expandAllPrices" class="btn btn-outline" style="padding: 8px 14px; font-size: 0.85rem;">Развернуть все</button>
-                <button type="button" id="collapseAllPrices" class="btn btn-outline" style="padding: 8px 14px; font-size: 0.85rem;">Свернуть все</button>
-                <a href="../estimate.html?section=commercial" class="btn btn-primary" style="padding: 8px 16px; font-size: 0.85rem;">Открыть калькулятор</a>
+
+            <div class="price-controls-bar fade-in">
+                <div class="price-controls-actions">
+                    <button type="button" class="price-ctrl-btn" id="expandAllPrices">Развернуть все</button>
+                    <button type="button" class="price-ctrl-btn" id="collapseAllPrices">Свернуть все</button>
+                </div>
+                <a href="../estimate.html?section=commercial" class="price-ctrl-btn highlight">
+                    <span>Рассчитать в онлайн-калькуляторе</span>
+                </a>
             </div>
-        </div>
-        <div id="commercial-prices">
-            <div class="skeleton-card" style="height: 70px; margin-bottom: 12px;"></div>
-            <div class="skeleton-card" style="height: 70px; margin-bottom: 12px;"></div>
-            <div class="skeleton-card" style="height: 70px;"></div>
+
+            <div id="commercial-prices" class="fade-in">
+                <div class="skeleton-list" aria-hidden="true">
+                    <div class="skeleton skeleton-row"></div>
+                    <div class="skeleton skeleton-row"></div>
+                    <div class="skeleton skeleton-row"></div>
+                    <div class="skeleton skeleton-row"></div>
+                </div>
+                <p class="sr-only">Загрузка прайс-листа…</p>
+            </div>
         </div>
     </section>
 
-    <section id="contact" class="section container fade-in">
-        <div class="contact-box" style="border-color: rgba(123, 97, 255, 0.28);">
-            <div class="contact-grid">
+    <section id="contact" class="section contact-section">
+        <div class="container">
+            <div class="card fade-in contact-grid-card" style="border-color: rgba(123, 97, 255, 0.28);">
                 <div>
                     <span class="badge-status" style="color: var(--primary-eng); border-color: rgba(123, 97, 255, 0.3);">
                         <span class="dot" style="background: var(--primary-eng); box-shadow: 0 0 10px var(--primary-eng);"></span> Расчёт коммерческого объекта
@@ -326,24 +339,59 @@
             container.textContent = '';
 
             if (data.commercial && Array.isArray(data.commercial.categories)) {
-                data.commercial.categories.forEach((cat, idx) => {
+                const categoryIcons = {
+                    'Трассы': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+                    'Силовые': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+                    'Освещение': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>',
+                    'Щиты': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+                };
+
+                data.commercial.categories.forEach(cat => {
                     const details = document.createElement('details');
                     details.className = 'price-accordion';
-                    if (idx === 0) details.open = true;
 
                     const summary = document.createElement('summary');
-                    summary.className = 'price-accordion-header';
+                    summary.className = 'price-accordion-summary';
 
-                    const titleSpan = document.createElement('span');
-                    titleSpan.textContent = cat.name || 'Категория';
+                    let icon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="7" y1="7" x2="7" y2="17"/><line x1="12" y1="7" x2="12" y2="17"/><line x1="17" y1="7" x2="17" y2="17"/></svg>';
+                    for (const [key, ic] of Object.entries(categoryIcons)) {
+                        if ((cat.name || '').indexOf(key) !== -1) {
+                            icon = ic;
+                            break;
+                        }
+                    }
+
+                    const titleDiv = document.createElement('div');
+                    titleDiv.className = 'price-accordion-title';
+
+                    const iconSpan = document.createElement('span');
+                    iconSpan.className = 'price-accordion-icon-tag';
+                    iconSpan.innerHTML = icon;
+
+                    const nameSpan = document.createElement('span');
+                    nameSpan.textContent = cat.name || 'Категория';
+
+                    titleDiv.appendChild(iconSpan);
+                    titleDiv.appendChild(nameSpan);
+
+                    const metaDiv = document.createElement('div');
+                    metaDiv.className = 'price-accordion-meta';
 
                     const countSpan = document.createElement('span');
-                    countSpan.style.cssText = 'color: var(--text-muted); font-size: 0.85rem; margin-left: auto; margin-right: 12px;';
+                    countSpan.className = 'price-accordion-count';
                     const items = Array.isArray(cat.items) ? cat.items : [];
-                    countSpan.textContent = items.length + ' поз.';
+                    const n = items.length;
+                    countSpan.textContent = n + ' ' + (n === 1 ? 'позиция' : (n >= 2 && n <= 4 ? 'позиции' : 'позиций'));
 
-                    summary.appendChild(titleSpan);
-                    summary.appendChild(countSpan);
+                    const arrowSpan = document.createElement('span');
+                    arrowSpan.className = 'price-accordion-arrow';
+                    arrowSpan.textContent = '▼';
+
+                    metaDiv.appendChild(countSpan);
+                    metaDiv.appendChild(arrowSpan);
+
+                    summary.appendChild(titleDiv);
+                    summary.appendChild(metaDiv);
                     details.appendChild(summary);
 
                     const bodyDiv = document.createElement('div');
@@ -355,7 +403,7 @@
 
                     const thead = document.createElement('thead');
                     const hr = document.createElement('tr');
-                    ['Наименование работ', 'Ед. изм.', 'Цена'].forEach(label => {
+                    ['Услуга', 'Ед.', 'Цена'].forEach(label => {
                         const th = document.createElement('th');
                         th.textContent = label;
                         hr.appendChild(th);
@@ -368,10 +416,7 @@
                         const tr = document.createElement('tr');
 
                         const tdName = document.createElement('td');
-                        const nameStrong = document.createElement('div');
-                        nameStrong.style.fontWeight = '500';
-                        nameStrong.textContent = item.service || item.name || '';
-                        tdName.appendChild(nameStrong);
+                        tdName.textContent = item.service || item.name || '';
                         if (item.desc) {
                             const descDiv = document.createElement('div');
                             descDiv.style.cssText = 'font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;';
@@ -380,13 +425,14 @@
                         }
 
                         const tdUnit = document.createElement('td');
+                        tdUnit.style.color = 'var(--text-muted)';
                         tdUnit.style.whiteSpace = 'nowrap';
                         tdUnit.textContent = item.unit || 'шт.';
 
                         const tdPrice = document.createElement('td');
-                        tdPrice.style.cssText = 'white-space: nowrap; font-weight: 700; color: var(--primary-eng);';
-                        const priceVal = Number(item.price || 0);
-                        tdPrice.textContent = priceVal.toLocaleString('ru-RU') + ' ₽';
+                        tdPrice.className = 'price-value';
+                        tdPrice.style.color = 'var(--primary-eng)';
+                        tdPrice.textContent = Number(item.price || 0).toLocaleString('ru-RU') + ' ₽';
 
                         tr.appendChild(tdName);
                         tr.appendChild(tdUnit);
