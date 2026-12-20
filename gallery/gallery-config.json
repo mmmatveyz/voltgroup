@@ -126,7 +126,7 @@
     ]
   },
   {
-    "image": "./gallery/apartment-wiring-10.webp",
+    "image": "./gallery/balcony-murino-01.webp",
     "title": "Электромонтаж на балконе: проводка, розетки, освещение",
     "description": "Вывод кабеля на балкон, прокладка линий по кирпичу, установка распаячной коробки и подрозетников. Монтаж розеток, выключателя и светильников. Интеграция в интерьер, работа по ПУЭ.",
     "badges": [
@@ -136,7 +136,10 @@
     ],
     "category": "install",
     "images": [
-      "./gallery/apartment-wiring-10.webp"
+      "./gallery/balcony-murino-01.webp",
+      "./gallery/balcony-murino-02.webp",
+      "./gallery/balcony-murino-03.webp",
+      "./gallery/balcony-murino-04.webp"
     ]
   },
   {
@@ -183,7 +186,7 @@
     ]
   },
   {
-    "image": "./gallery/kitchen-relocation-collage.webp",
+    "image": "./gallery/kitchen-relocation-01.webp",
     "title": "Перенос электроточек и силовая линия для плиты",
     "description": "Перенос розеток и выключателей после застройщика под удобное расположение. Аккуратное штробление по уровню. Прокладка выделенной силовой линии с наращиванием кабеля нужного сечения для электроплиты.",
     "badges": [
@@ -193,11 +196,13 @@
     ],
     "category": "install",
     "images": [
-      "./gallery/kitchen-relocation-collage.webp"
+      "./gallery/kitchen-relocation-01.webp",
+      "./gallery/kitchen-relocation-02.webp",
+      "./gallery/kitchen-relocation-03.webp"
     ]
   },
   {
-    "image": "./gallery/concrete-ceiling-light-14.webp",
+    "image": "./gallery/concrete-ceiling-01.webp",
     "title": "Освещение на тросовых подвесах и розетки без штробления",
     "description": "Помещение с монолитным бетонным потолком и стенами под отделку. Открытая прокладка кабеля в гофре на клипсах, монтаж 3 светильников на регулируемых тросовых подвесах, накладные розетки и выключатель. Аккуратная геометрия трасс без разрушения бетона.",
     "badges": [
@@ -208,11 +213,13 @@
     ],
     "category": "commercial",
     "images": [
-      "./gallery/concrete-ceiling-light-14.webp"
+      "./gallery/concrete-ceiling-01.webp",
+      "./gallery/concrete-ceiling-02.webp",
+      "./gallery/concrete-ceiling-03.webp"
     ]
   },
   {
-    "image": "./gallery/cottage-electrics-stabilizers-15.webp",
+    "image": "./gallery/cottage-lembolovo-01.webp",
     "title": "Чистовой электромонтаж и доделки в загородном доме",
     "description": "Комплексные доделки электрики после стороннего мастера в коттедже. Установка стабилизаторов напряжения на каждую фазу, монтаж ~65 розеток и выключателей. Аудит щита от прошлого мастера, прозвонка линий, нанесение понятной маркировки и монтаж навесного шкафа. Высотные работы (7–8 м): установка Wi-Fi антенны на башне с гермовводом и опрессовкой. Монтаж бра с интеграцией компактных датчиков движения (4 шт.), подключение зеркального шкафчика в санузле и терморегулятора тёплого пола.",
     "badges": [
@@ -224,7 +231,16 @@
     ],
     "category": "install",
     "images": [
-      "./gallery/cottage-electrics-stabilizers-15.webp"
+      "./gallery/cottage-lembolovo-01.webp",
+      "./gallery/cottage-lembolovo-02.webp",
+      "./gallery/cottage-lembolovo-03.webp",
+      "./gallery/cottage-lembolovo-04.webp",
+      "./gallery/cottage-lembolovo-05.webp",
+      "./gallery/cottage-lembolovo-06.webp",
+      "./gallery/cottage-lembolovo-07.webp",
+      "./gallery/cottage-lembolovo-08.webp",
+      "./gallery/cottage-lembolovo-09.webp",
+      "./gallery/cottage-lembolovo-10.webp"
     ]
   }
 ]
