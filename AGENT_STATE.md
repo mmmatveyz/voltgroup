@@ -20,7 +20,7 @@
    - Объекты из Google Таблицы перенесены в SQLite (`tools/migrate_sheets_to_sqlite.py`), Google-ключи удалены с прода, настроены Telegram Webhook и ежедневный автобэкап SQLite в Telegram (`03:30`).
 **Статус:** ✅ Завершено, развёрнуто на VPS и отправлено в `main` (2026-12-18).
 **Точка остановки:** Сервер работает в проде на `https://api.voltgroup-spb.ru:8443`, `voltgroup-spb.ru` переключён на новый API; старый сервис Render можно отключать.
-**Следующий шаг:** при переходе на боевые данные нажать «Очистить демо-данные» в Настройках CRM, а также завести идентификаторы JS-целей (`quiz_step_1`, `quiz_step_2`, `quiz_tg`, `quiz_vk`, `quiz_copy`, `estimate_tg`, `estimate_vk`, `estimate_copy`, `direct_chat_click`, `direct_tg_click`, `direct_vk_click`, `phone_click`) в Яндекс.Метрике (`108492681`).
+**Следующий шаг:** при переходе на боевые данные нажать «Очистить демо-данные» в Настройках CRM (13 JS-целей в Яндекс.Метрике `108492681` уже заведены `2026-12-08`).
 > ℹ️ **Справка по метрикам (замер 08.12.2026):** `static/css/style.css` — `4159` строк (`156` `!important`, `18` `@media`), `832` инлайн-стиля по 15 HTML-файлам, `static/js/config.js` — `670` строк, `static/js/estimate.js` — `1546` строк, `index.html` — `1613` строк, `estimate.html` — `597` строк, актуальная версия CSS — `?v=4.8`.
 
 > 🔴 **Статус обхода:** Google Search Console обработал `sitemap.xml` на 100%: **все 11 страниц сайта успешно проиндексированы** (очередь «Обнаружена, не проиндексирована» упала до 0). Единственный неканонический URL `index.html` корректно исключён Google в пользу корневого домена. Яндекс: задержка переобхода связана с инфраструктурными сбоями/атаками на сервисы Яндекса (задача 044 ожидает стабилизации на стороне Яндекса).
@@ -398,6 +398,7 @@
 - В `openMessengerDialog(..., options)` и `initChatQuizzes()` сохранена общая цель `lead_success` и добавлены раздельные цели опросника: `quiz_step_1`, `quiz_step_2`, `quiz_tg`, `quiz_vk`, `quiz_copy`; на запасную ссылку внутри статуса отправки выставлен `data-vg-track="skip"` во избежание двойного срабатывания `direct_chat_click`.
 - В [static/js/estimate.js](static/js/estimate.js) добавлены раздельные цели калькулятора: `estimate_tg`, `estimate_vk` (в `sendEstimateToMaster`) и `estimate_copy` (в `copyEstimateToClipboard`).
 - В [tools/test_cookies.js](tools/test_cookies.js) добавлены модульные тесты экспорта `VG_REACH_GOAL`/`VG_INIT_GOAL_TRACKING`, безопасности без согласия на cookies, двойной отправки `lead_success` + конкретной цели и наличия всех 12 идентификаторов целей в JS.
+- В веб-интерфейсе Яндекс.Метрики (счётчик `108492681`) заведены и проверены все 13 JavaScript-целей (`quiz_step_1`, `quiz_step_2`, `quiz_tg`, `quiz_vk`, `quiz_copy`, `estimate_tg`, `estimate_vk`, `estimate_copy`, `direct_chat_click`, `direct_tg_click`, `direct_vk_click`, `phone_click`, `lead_success`; условие «Совпадает», занято 13 из 200 целей).
 
 **Изменённые файлы:**
 - `static/js/config.js:131-230, 308-670` — `reachGoal`, параметры в `openMessengerDialog`, цели шагов/отправки квиза, `initGoalTracking`.
@@ -408,13 +409,15 @@
 **Проверено:**
 - `node tools/test_cookies.js` → `Итог тестов cookies: Пройдено: 60, Ошибок: 0, Всего: 60`.
 - `python tools/check.py` → `ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ УСПЕШНО! (Пройдено: 66, Ошибок: 0)`.
+- `https://metrika.yandex.ru` (счётчик `108492681`) → все 13 JS-целей (ID Метрики `726902891`..`726920036`) отображаются в списке целей; исходные 6 автоцелей сохранены.
 
 **Замеры:** Python-скрипт подсчёта строк (2026-12-08) → `static/js/config.js 670 lines`, `static/js/estimate.js 1546 lines`, `tools/test_cookies.js 169 lines`.
 
-**Где остановился:** Все автотесты и `check.py` пройдены, изменения опубликованы в `origin/main`.
+**Где остановился:** Все автотесты и `check.py` пройдены, код опубликован в `origin/main` (`94a7f41`), цели в Яндекс.Метрике настроены (запись в `AGENT_STATE.md` обновлена локально).
 
 **Что осталось:**
-1. Завести JavaScript-цели (`quiz_step_1`, `quiz_step_2`, `quiz_tg`, `quiz_vk`, `quiz_copy`, `estimate_tg`, `estimate_vk`, `estimate_copy`, `direct_chat_click`, `direct_tg_click`, `direct_vk_click`, `phone_click`) в личном кабинете Яндекс.Метрики (`108492681`).
+1. При необходимости закоммитить и запушить обновление журнала `AGENT_STATE.md` (либо включить в следующий коммит).
+2. Отслеживать конверсии по целям в отчёте «Конверсии» Яндекс.Метрики по мере накопления трафика.
 
 ### 2026-12-08 — Замена форм заявок на мини-опросник с прямым переходом в Telegram и VK (v=4.8)
 
