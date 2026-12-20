@@ -4599,10 +4599,18 @@ body::before {
 
 .hero.hero-elastic .hero-scroll-cue {
     position: static;
+    left: auto;
+    bottom: auto;
     transform: none;
     grid-column: 1 / -1;
     justify-self: center;
     margin-top: 8px;
+    animation: elasticScrollBob 2.4s ease-in-out infinite;
+}
+
+@keyframes elasticScrollBob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(5px); }
 }
 
 @media (max-width: 1024px) {

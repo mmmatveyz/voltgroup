@@ -8,7 +8,7 @@
       "Дизайн-свет",
       "Высотные работы"
     ],
-    "category": "install",
+    "category": "commercial",
     "images": [
       "./gallery/design-light-01.webp"
     ]
@@ -36,7 +36,7 @@
       "Дизайн-проект",
       "Точный монтаж"
     ],
-    "category": "install",
+    "category": "commercial",
     "images": [
       "./gallery/dining-light-03.webp"
     ]
@@ -64,7 +64,7 @@
       "Скрытая проводка",
       "Точная геометрия"
     ],
-    "category": "install",
+    "category": "commercial",
     "images": [
       "./gallery/staircase-light-05.webp"
     ]
