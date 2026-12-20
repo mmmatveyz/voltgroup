@@ -645,11 +645,38 @@
 
     /**
      * Инициализация эластичной галереи в Hero (.elastic-gallery)
+     * При наличии data-category подгружает случайные работы из gallery-config.json (статичные карточки остаются как fallback)
      */
     function initElasticGalleries() {
         if (typeof document === 'undefined') return;
         const galleries = document.querySelectorAll('.elastic-gallery');
         if (!galleries.length) return;
+
+        function shortText(str, maxLen) {
+            const clean = String(str || '').trim();
+            if (clean.length <= maxLen) return clean;
+            const cut = clean.slice(0, maxLen).replace(/\s+\S*$/, '');
+            return (cut || clean.slice(0, maxLen)) + '…';
+        }
+
+        function shuffle(arr) {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const tmp = a[i];
+                a[i] = a[j];
+                a[j] = tmp;
+            }
+            return a;
+        }
+
+        function normalizeGallerySrc(src, galleryUrl) {
+            if (!src) return '';
+            if (galleryUrl.indexOf('../') === 0 && src.indexOf('./') === 0) {
+                return '../' + src.slice(2);
+            }
+            return src;
+        }
 
         galleries.forEach((gallery) => {
             if (gallery.dataset.elasticInit === '1') return;
@@ -674,6 +701,52 @@
                     item.addEventListener('mouseenter', () => setActive(idx));
                 }
             });
+
+            // Случайная ротация карточек из gallery-config.json по категории
+            const category = gallery.getAttribute('data-category') || '';
+            const galleryUrl = gallery.getAttribute('data-gallery-url') || '../gallery/gallery-config.json';
+            if (category && typeof fetch === 'function') {
+                fetch(galleryUrl, { cache: 'no-cache' })
+                    .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+                    .then((data) => {
+                        if (!Array.isArray(data)) return;
+                        const pool = data.filter((it) => (it.category || 'install') === category);
+                        if (pool.length < items.length) return;
+
+                        const picked = shuffle(pool).slice(0, items.length);
+                        picked.forEach((entry, idx) => {
+                            const el = items[idx];
+                            const photos = (Array.isArray(entry.images) && entry.images.length)
+                                ? entry.images.filter(Boolean)
+                                : (entry.image ? [entry.image] : []);
+                            if (!photos.length) return;
+
+                            const chosenSrc = photos[Math.floor(Math.random() * photos.length)];
+                            const img = el.querySelector('img');
+                            if (img) {
+                                img.src = encodeURI(normalizeGallerySrc(chosenSrc, galleryUrl));
+                                img.alt = entry.title || 'Выполненный объект VoltGroup';
+                            }
+
+                            const tagEl = el.querySelector('.elastic-tag');
+                            if (tagEl) {
+                                const firstBadge = Array.isArray(entry.badges) && entry.badges[0] ? entry.badges[0] : '';
+                                tagEl.textContent = firstBadge || (category === 'commercial' ? 'Для бизнеса' : 'Квартиры и дома');
+                            }
+
+                            const titleEl = el.querySelector('.elastic-title');
+                            if (titleEl) {
+                                titleEl.textContent = shortText(entry.title || '', 42);
+                            }
+
+                            const metaEl = el.querySelector('.elastic-meta');
+                            if (metaEl) {
+                                metaEl.textContent = shortText(entry.description || '', 58);
+                            }
+                        });
+                    })
+                    .catch(() => {});
+            }
         });
     }
     root.VG_INIT_ELASTIC_GALLERY = initElasticGalleries;
