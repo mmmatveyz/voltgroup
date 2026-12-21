@@ -360,6 +360,7 @@
                                     <div class="kestrel-kpi-cell">
                                         <div class="kestrel-kpi-label">Выполнено</div>
                                         <div class="kestrel-kpi-val" id="stat-done">0 ₽</div>
+                                        <div id="stat-plan" style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;"></div>
                                     </div>
                                     <div class="kestrel-kpi-cell">
                                         <div class="kestrel-kpi-label">Оплачено</div>
@@ -1583,8 +1584,10 @@
             document.getElementById('obj-stage-badge').textContent = `${obj.stage || 'В работе'} · ${objProgress}%`;
 
             let tasksDoneSum = 0;
+            let tasksPlanSum = 0;
             (obj.tasks || []).forEach(t => {
-                tasksDoneSum += (t.done || 0) * t.price;
+                tasksDoneSum += (Number(t.done) || 0) * (Number(t.price) || 0);
+                tasksPlanSum += (Number(t.plan) || 0) * (Number(t.price) || 0);
             });
             const totalDoneSum = (obj.tasks && obj.tasks.length > 0)
                 ? tasksDoneSum
@@ -1600,9 +1603,22 @@
             const debt = totalDoneSum - totalPaid;
 
             document.getElementById('stat-done').textContent = totalDoneSum.toLocaleString('ru-RU') + ' ₽';
+            const planEl = document.getElementById('stat-plan');
+            if (planEl) {
+                planEl.textContent = tasksPlanSum > 0
+                    ? `Смета: ${tasksPlanSum.toLocaleString('ru-RU')} ₽`
+                    : '';
+            }
             document.getElementById('stat-paid').textContent = totalPaid.toLocaleString('ru-RU') + ' ₽';
             document.getElementById('stat-debt').textContent = debt.toLocaleString('ru-RU') + ' ₽';
-            document.getElementById('stat-debt').style.color = debt > 0 ? 'var(--volt-yellow)' : 'var(--accent-emerald)';
+            const debtEl = document.getElementById('stat-debt');
+            if (debt > 0) {
+                debtEl.style.color = 'var(--volt-yellow)';
+            } else if (totalDoneSum === 0 && totalPaid === 0) {
+                debtEl.style.color = 'var(--text-muted)';
+            } else {
+                debtEl.style.color = 'var(--accent-emerald)';
+            }
 
             document.getElementById('tasks-count').textContent = obj.tasks.length;
 
@@ -1663,6 +1679,7 @@
             host.innerHTML = list.map(o => {
                 let prog = Number(o.progress) || 0;
                 let doneSum = Number(o.totalSum) || 0;
+                let planSum = 0;
                 if (Array.isArray(o.tasks) && o.tasks.length > 0) {
                     let pSum = 0;
                     let dSum = 0;
@@ -1671,6 +1688,7 @@
                         dSum += (Number(t.price) || 0) * (Number(t.done) || 0);
                     });
                     if (pSum > 0) prog = Math.min(100, Math.round((dSum / pSum) * 100));
+                    planSum = pSum;
                     doneSum = dSum;
                 }
                 let paid = 0;
@@ -1680,6 +1698,18 @@
                     paid = Number(o.paidSum) || 0;
                 }
                 const debt = doneSum - paid;
+                let statusText = 'Оплачено';
+                let statusColor = 'var(--accent-emerald)';
+                if (debt > 0) {
+                    statusText = 'Долг ' + debt.toLocaleString('ru-RU') + ' ₽';
+                    statusColor = 'var(--warning)';
+                } else if (doneSum === 0 && paid === 0) {
+                    statusText = planSum > 0 ? ('Смета ' + planSum.toLocaleString('ru-RU') + ' ₽') : 'Нет начислений';
+                    statusColor = 'var(--text-muted)';
+                } else if (doneSum === 0 && paid > 0) {
+                    statusText = 'Аванс ' + paid.toLocaleString('ru-RU') + ' ₽';
+                    statusColor = 'var(--primary-install)';
+                }
                 const isAct = o.id === currentObjId;
                 const barCls = prog >= 90 ? 'green' : prog >= 40 ? '' : 'amber';
                 return `
@@ -1691,7 +1721,7 @@
                         <div class="mini-bar"><div class="mini-bar-fill ${barCls}" style="width:${prog}%;"></div></div>
                         <div class="rail-obj-meta">
                             <span>${escapeHtml(o.stage || 'В работе')}</span>
-                            <span style="color:${debt > 0 ? 'var(--warning)' : 'var(--accent-emerald)'};">${debt > 0 ? ('Долг ' + debt.toLocaleString('ru-RU') + ' ₽') : 'Оплачено'}</span>
+                            <span style="color:${statusColor};">${statusText}</span>
                         </div>
                     </button>`;
             }).join('');
@@ -1705,51 +1735,6 @@
             if (label) label.textContent = updated;
             recalcShiftTotal();
             renderObjectsRail(db);
-        }
-
-        function renderObjectsRail(db) {
-            const host = document.getElementById('objects-rail-list');
-            if (!host) return;
-            const list = (db && Array.isArray(db.objects)) ? db.objects : [];
-            if (list.length === 0) {
-                host.innerHTML = `<div style="font-size:0.78rem; color:var(--text-muted); padding:10px 0;">Объектов пока нет. Нажмите «+ Новый».</div>`;
-                return;
-            }
-            host.innerHTML = list.map(o => {
-                let prog = Number(o.progress) || 0;
-                let doneSum = Number(o.totalSum) || 0;
-                if (Array.isArray(o.tasks) && o.tasks.length > 0) {
-                    let pSum = 0;
-                    let dSum = 0;
-                    o.tasks.forEach(t => {
-                        pSum += (Number(t.price) || 0) * (Number(t.plan) || 0);
-                        dSum += (Number(t.price) || 0) * (Number(t.done) || 0);
-                    });
-                    if (pSum > 0) prog = Math.min(100, Math.round((dSum / pSum) * 100));
-                    doneSum = dSum;
-                }
-                let paid = 0;
-                if (Array.isArray(o.payments) && o.payments.length > 0) {
-                    o.payments.forEach(p => { paid += Number(p.sum) || 0; });
-                } else {
-                    paid = Number(o.paidSum) || 0;
-                }
-                const debt = doneSum - paid;
-                const isAct = o.id === currentObjId;
-                const barCls = prog >= 90 ? 'green' : prog >= 40 ? '' : 'amber';
-                return `
-                    <button type="button" class="rail-obj-item ${isAct ? 'active' : ''}" onclick="switchObject('${escapeHtml(o.id)}'); document.getElementById('object-selector').value='${escapeHtml(o.id)}';">
-                        <div class="rail-obj-top">
-                            <span class="rail-obj-name">${escapeHtml(o.name)}</span>
-                            <span style="font-size:0.72rem; font-weight:600; color:var(--text-main);">${prog}%</span>
-                        </div>
-                        <div class="mini-bar"><div class="mini-bar-fill ${barCls}" style="width:${prog}%;"></div></div>
-                        <div class="rail-obj-meta">
-                            <span>${escapeHtml(o.stage || 'В работе')}</span>
-                            <span style="color:${debt > 0 ? 'var(--warning)' : 'var(--accent-emerald)'};">${debt > 0 ? ('Долг ' + debt.toLocaleString('ru-RU') + ' ₽') : 'Оплачено'}</span>
-                        </div>
-                    </button>`;
-            }).join('');
         }
 
         function recalcShiftTotal() {
