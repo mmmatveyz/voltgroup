@@ -1192,7 +1192,13 @@
         if (elCl) elCl.textContent = stats.closedAmount.toLocaleString('ru-RU') + ' ₽';
         if (elDb) {
             elDb.textContent = stats.objectsSummary.totalDebt.toLocaleString('ru-RU') + ' ₽';
-            elDb.style.color = stats.objectsSummary.totalDebt > 0 ? 'var(--warning)' : 'var(--accent-emerald)';
+            if (stats.objectsSummary.totalDebt > 0) {
+                elDb.style.color = 'var(--warning)';
+            } else if (stats.objectsSummary.totalDone === 0 && stats.objectsSummary.totalPaid === 0) {
+                elDb.style.color = 'var(--text-muted)';
+            } else {
+                elDb.style.color = 'var(--accent-emerald)';
+            }
         }
 
         // Микро-дельта по последним двум дням
@@ -1214,109 +1220,143 @@
             if (elDL) elDL.textContent = '';
         }
 
-        // 1. Многолинейный SVG-график «Динамика» (Trends в стиле Kestrel) или Таблица
+        // 1. Понятный обзор: «Деньги по объектам» + календарные столбцы по дням (или Таблица)
         const trendsHost = document.getElementById('dash-trends-chart');
         if (trendsHost) {
             const days = stats.days;
-            if (days.length === 0) {
-                trendsHost.innerHTML = `<div style="padding:46px 16px; text-align:center; color:var(--text-muted); font-size:0.82rem;">Нет записей за выбранный период. Нажмите «+ День», чтобы добавить касания.</div>`;
-            } else if (state.trendViewMode === 'table') {
-                trendsHost.innerHTML = `
-                    <div class="table-wrap">
-                        <table class="crm-table" style="min-width:440px;">
-                            <thead>
-                                <tr><th>Дата</th><th>Касания</th><th>Заявки</th><th>Закрыто (шт.)</th><th>Закрыто (₽)</th></tr>
-                            </thead>
-                            <tbody>
-                                ${days.slice().reverse().map(d => `
-                                    <tr>
-                                        <td><b>${esc(formatShortDate(d.date))}</b></td>
-                                        <td>${d.touches}</td>
-                                        <td>${d.leads}</td>
-                                        <td>${d.closedCount || 0}</td>
-                                        <td style="color:var(--accent-emerald);">${(d.closedAmount || 0).toLocaleString('ru-RU')} ₽</td>
-                                    </tr>`).join('')}
-                            </tbody>
-                        </table>
-                    </div>`;
+            if (state.trendViewMode === 'table') {
+                if (days.length === 0) {
+                    trendsHost.innerHTML = `<div style="padding:46px 16px; text-align:center; color:var(--text-muted); font-size:0.82rem;">Нет записей за выбранный период. Нажмите «+ День», чтобы добавить касания.</div>`;
+                } else {
+                    trendsHost.innerHTML = `
+                        <div class="table-wrap">
+                            <table class="crm-table" style="min-width:440px;">
+                                <thead>
+                                    <tr><th>Дата</th><th>Касания</th><th>Заявки</th><th>Закрыто (шт.)</th><th>Закрыто (₽)</th></tr>
+                                </thead>
+                                <tbody>
+                                    ${days.slice().reverse().map(d => `
+                                        <tr>
+                                            <td><b>${esc(formatShortDate(d.date))}</b></td>
+                                            <td>${d.touches}</td>
+                                            <td>${d.leads}</td>
+                                            <td>${d.closedCount || 0}</td>
+                                            <td style="color:var(--accent-emerald);">${(d.closedAmount || 0).toLocaleString('ru-RU')} ₽</td>
+                                        </tr>`).join('')}
+                                </tbody>
+                            </table>
+                        </div>`;
+                }
             } else {
-                const W = 720;
-                const H = 220;
-                const padL = 40;
-                const padR = 64;
-                const padTop = 18;
-                const padBot = 30;
-                const plotW = W - padL - padR;
-                const plotH = H - padTop - padBot;
-
-                const maxT = Math.max(1, ...days.map(d => d.touches));
-                const maxL = Math.max(1, ...days.map(d => Math.max(d.leads, d.closedCount || 0)));
-
-                const getX = i => days.length === 1 ? (padL + plotW / 2) : (padL + (i / (days.length - 1)) * plotW);
-                const buildPath = (arr, maxV) => {
-                    if (arr.length === 1) {
-                        const y = padTop + plotH - (arr[0] / maxV) * plotH;
-                        return `M ${padL.toFixed(1)} ${y.toFixed(1)} L ${(W - padR).toFixed(1)} ${y.toFixed(1)}`;
+                // А. Расчёт денег по объектам (Смета -> Выполнено -> Оплачено -> К доплате)
+                const objs = (db && Array.isArray(db.objects)) ? db.objects : [];
+                let totalPlan = 0;
+                objs.forEach(o => {
+                    if (Array.isArray(o.tasks) && o.tasks.length > 0) {
+                        o.tasks.forEach(t => {
+                            totalPlan += (Number(t.price) || 0) * (Number(t.plan) || 0);
+                        });
+                    } else {
+                        totalPlan += Number(o.totalSum) || 0;
                     }
-                    return arr.map((v, i) => {
-                        const x = getX(i);
-                        const y = padTop + plotH - (v / maxV) * plotH;
-                        return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
-                    }).join(' ');
+                });
+                const totalDone = stats.objectsSummary.totalDone || 0;
+                const totalPaid = stats.objectsSummary.totalPaid || 0;
+                const totalDebt = Math.max(0, totalDone - totalPaid);
+                const moneyBase = Math.max(1, totalPlan, totalDone, totalPaid, totalDebt);
+                const moneyRows = [
+                    { label: 'Смета (план)', val: totalPlan, color: '#4F8BFF', pct: totalPlan > 0 ? '100%' : '0%' },
+                    { label: 'Выполнено', val: totalDone, color: '#00E5FF', pct: totalPlan > 0 ? Math.round((totalDone / totalPlan) * 100) + '%' : '—' },
+                    { label: 'Оплачено', val: totalPaid, color: '#10B981', pct: totalPlan > 0 ? Math.round((totalPaid / totalPlan) * 100) + '%' : '—' },
+                    { label: 'К доплате', val: totalDebt, color: totalDebt > 0 ? '#F5A623' : '#64748B', pct: totalDone > 0 ? Math.round((totalDebt / totalDone) * 100) + '%' : '—' }
+                ];
+
+                const moneyBarsHtml = `
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px 18px; padding:12px 14px; border-radius:10px; background:rgba(148,163,184,0.04); border:1px solid rgba(148,163,184,0.1); margin-bottom:16px;">
+                        ${moneyRows.map(r => {
+                            const w = r.val > 0 ? Math.max(3, Math.round((r.val / moneyBase) * 100)) : 0;
+                            return `
+                                <div>
+                                    <div style="display:flex; justify-content:space-between; align-items:baseline; font-size:0.74rem; margin-bottom:5px; gap:8px;">
+                                        <span style="color:var(--text-muted);">${r.label}</span>
+                                        <span style="font-weight:700; color:var(--text-main); white-space:nowrap;">${r.val.toLocaleString('ru-RU')} ₽ <span style="color:var(--text-subtle); font-weight:500;">${r.pct}</span></span>
+                                    </div>
+                                    <div style="height:6px; border-radius:999px; background:rgba(148,163,184,0.12); overflow:hidden;">
+                                        <div style="height:100%; width:${w}%; border-radius:999px; background:${r.color}; transition:width 0.35s ease;"></div>
+                                    </div>
+                                </div>`;
+                        }).join('')}
+                    </div>`;
+
+                // Б. Честная календарная шкала за выбранный период (7 / 14 / 30 дней)
+                const dayMap = new Map();
+                days.forEach(d => dayMap.set(d.date, d));
+
+                const toIso = dt => {
+                    const y = dt.getFullYear();
+                    const m = String(dt.getMonth() + 1).padStart(2, '0');
+                    const day = String(dt.getDate()).padStart(2, '0');
+                    return `${y}-${m}-${day}`;
                 };
 
-                const gridLevels = [0, 0.25, 0.5, 0.75, 1];
-                const gridSvg = gridLevels.map(lv => {
-                    const y = padTop + plotH - lv * plotH;
-                    const labelVal = Math.round(lv * maxT);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                let span = state.periodDays === 'all' ? 14 : (Number(state.periodDays) || 14);
+                if (state.periodDays === 'all' && days.length > 0) {
+                    const first = new Date(days[0].date + 'T00:00:00');
+                    const diffDays = Math.ceil((today - first) / 86400000) + 1;
+                    span = Math.min(30, Math.max(7, diffDays));
+                }
+
+                const calDays = [];
+                for (let offset = span - 1; offset >= 0; offset--) {
+                    const dt = new Date(today);
+                    dt.setDate(today.getDate() - offset);
+                    const key = toIso(dt);
+                    const found = dayMap.get(key);
+                    calDays.push(found || { date: key, touches: 0, leads: 0, closedCount: 0, closedAmount: 0 });
+                }
+
+                const maxBar = Math.max(1, ...calDays.map(d => Math.max(d.touches || 0, d.leads || 0, d.closedCount || 0)));
+                const labelStep = calDays.length <= 10 ? 1 : calDays.length <= 18 ? 2 : 5;
+                const barH = 104;
+
+                const barsHtml = calDays.map((d, i) => {
+                    const t = d.touches || 0;
+                    const l = d.leads || 0;
+                    const c = d.closedCount || 0;
+                    const hasAny = t > 0 || l > 0 || c > 0;
+                    const topVal = Math.max(t, l, c);
+                    const dateShort = esc(formatShortDate(d.date));
+                    const showDate = (i % labelStep === 0) || (i === calDays.length - 1);
+                    const tip = `${formatShortDate(d.date)}: касаний ${t} · заявок ${l} · закрыто ${c}`;
+
+                    const col = (val, color) => {
+                        const h = val > 0 ? Math.max(10, Math.round((val / maxBar) * barH)) : 2;
+                        return `<div style="width:${calDays.length > 20 ? 4 : 7}px; height:${h}px; border-radius:3px 3px 1px 1px; background:${val > 0 ? color : 'rgba(148,163,184,0.16)'};"></div>`;
+                    };
+
                     return `
-                        <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 4" />
-                        <text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="var(--text-subtle)" font-size="10">${labelVal}</text>`;
-                }).join('');
-
-                const touchesArr = days.map(d => d.touches);
-                const leadsArr = days.map(d => d.leads);
-                const closedArr = days.map(d => d.closedCount || 0);
-
-                const pT = buildPath(touchesArr, maxT);
-                const pL = buildPath(leadsArr, maxL);
-                const pC = buildPath(closedArr, maxL);
-
-                const lastIdx = days.length - 1;
-                const endX = days.length === 1 ? (W - padR) : getX(lastIdx);
-                const endYT = padTop + plotH - (touchesArr[lastIdx] / maxT) * plotH;
-                const endYL = padTop + plotH - (leadsArr[lastIdx] / maxL) * plotH;
-                const endYC = padTop + plotH - (closedArr[lastIdx] / maxL) * plotH;
-
-                const areaPath = `${pT} L ${endX.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${(days.length === 1 ? padL : getX(0)).toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
-
-                const labelStep = Math.max(1, Math.ceil(days.length / 7));
-                const xLabels = days.map((d, i) => {
-                    if (i % labelStep !== 0 && i !== lastIdx) return '';
-                    return `<text x="${getX(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--text-subtle)" font-size="10">${esc(formatShortDate(d.date))}</text>`;
+                        <div title="${esc(tip)}" style="flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; cursor:default;">
+                            <div style="font-size:10px; font-weight:700; color:${hasAny ? 'var(--text-main)' : 'transparent'}; line-height:1; height:12px;">${hasAny ? topVal : '0'}</div>
+                            <div style="height:${barH}px; display:flex; align-items:flex-end; justify-content:center; gap:2px; width:100%; border-bottom:1px solid rgba(148,163,184,0.14); padding-bottom:2px;">
+                                ${col(t, '#4F8BFF')}
+                                ${col(l, '#F5A623')}
+                                ${col(c, '#F472B6')}
+                            </div>
+                            <div style="font-size:9.5px; color:${showDate ? 'var(--text-subtle)' : 'transparent'}; white-space:nowrap; height:14px; line-height:14px;">${showDate ? dateShort : '.'}</div>
+                        </div>`;
                 }).join('');
 
                 trendsHost.innerHTML = `
-                    <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
-                        <defs>
-                            <linearGradient id="kestrelAreaT" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stop-color="#4F8BFF" stop-opacity="0.16" />
-                                <stop offset="100%" stop-color="#4F8BFF" stop-opacity="0.0" />
-                            </linearGradient>
-                        </defs>
-                        ${gridSvg}
-                        <path d="${areaPath}" fill="url(#kestrelAreaT)" />
-                        <path d="${pT}" fill="none" stroke="#4F8BFF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-                        <path d="${pL}" fill="none" stroke="#F5A623" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
-                        <path d="${pC}" fill="none" stroke="#F472B6" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
-                        <circle cx="${endX.toFixed(1)}" cy="${endYT.toFixed(1)}" r="3.5" fill="#4F8BFF" />
-                        <circle cx="${endX.toFixed(1)}" cy="${endYL.toFixed(1)}" r="3.2" fill="#F5A623" />
-                        <circle cx="${endX.toFixed(1)}" cy="${endYC.toFixed(1)}" r="3.2" fill="#F472B6" />
-                        <text x="${(endX + 8).toFixed(1)}" y="${(endYT + 3.5).toFixed(1)}" fill="#60A5FA" font-size="10.5" font-weight="600">${touchesArr[lastIdx]} кас.</text>
-                        <text x="${(endX + 8).toFixed(1)}" y="${(endYL + 3.5).toFixed(1)}" fill="#FCD34D" font-size="10.5" font-weight="600">${leadsArr[lastIdx]} з.</text>
-                        <text x="${(endX + 8).toFixed(1)}" y="${(endYC + 3.5).toFixed(1)}" fill="#F472B6" font-size="10.5" font-weight="600">${closedArr[lastIdx]} зак.</text>
-                        ${xLabels}
-                    </svg>`;
+                    ${moneyBarsHtml}
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Календарь активности (${calDays.length} дн.)</span>
+                        <span style="font-size:0.72rem; color:var(--text-subtle);">Наведите на столбик для деталей</span>
+                    </div>
+                    <div style="display:flex; align-items:flex-end; gap:4px; padding:4px 2px 0;">
+                        ${barsHtml}
+                    </div>`;
             }
         }
 
