@@ -25,7 +25,7 @@
     <script src="../static/js/config.js"></script>
     <script src="../static/js/money.js"></script>
     <script src="../static/js/documents.js?v=2.0"></script>
-    <script src="../static/js/crm-sales.js?v=2.4"></script>
+    <script src="../static/js/crm-sales.js?v=2.5"></script>
 </head>
 <body>
 
@@ -196,13 +196,31 @@
                 <section id="view-dashboard" class="crm-view active">
                     <div class="kestrel-grid">
                         <div class="kestrel-main">
-                            <!-- Единая 6-ячеечная KPI-полоса -->
+                            <!-- Единая 6-ячеечная KPI-полоса (все цифры считаются автоматически) -->
                             <div class="kestrel-kpi-strip">
                                 <div class="kestrel-kpi-cell">
-                                    <div class="kestrel-kpi-label">Касания</div>
+                                    <div class="kestrel-kpi-label">Смета (план)</div>
                                     <div class="kestrel-kpi-row">
-                                        <span class="kestrel-kpi-val" id="dash-total-touches">0</span>
-                                        <span class="kestrel-delta delta-neutral" id="dash-delta-touches"></span>
+                                        <span class="kestrel-kpi-val" id="dash-objects-plan">0 ₽</span>
+                                    </div>
+                                </div>
+                                <div class="kestrel-kpi-cell">
+                                    <div class="kestrel-kpi-label">Выполнено</div>
+                                    <div class="kestrel-kpi-row">
+                                        <span class="kestrel-kpi-val" id="dash-objects-done">0 ₽</span>
+                                        <span class="kestrel-delta delta-neutral" id="dash-delta-done"></span>
+                                    </div>
+                                </div>
+                                <div class="kestrel-kpi-cell">
+                                    <div class="kestrel-kpi-label">Оплачено</div>
+                                    <div class="kestrel-kpi-row">
+                                        <span class="kestrel-kpi-val" id="dash-objects-paid" style="color: var(--accent-emerald);">0 ₽</span>
+                                    </div>
+                                </div>
+                                <div class="kestrel-kpi-cell">
+                                    <div class="kestrel-kpi-label">К доплате</div>
+                                    <div class="kestrel-kpi-row">
+                                        <span class="kestrel-kpi-val" id="dash-objects-debt">0 ₽</span>
                                     </div>
                                 </div>
                                 <div class="kestrel-kpi-cell">
@@ -213,27 +231,9 @@
                                     </div>
                                 </div>
                                 <div class="kestrel-kpi-cell">
-                                    <div class="kestrel-kpi-label">Конверсия</div>
-                                    <div class="kestrel-kpi-row">
-                                        <span class="kestrel-kpi-val" id="dash-conversion">0%</span>
-                                    </div>
-                                </div>
-                                <div class="kestrel-kpi-cell">
                                     <div class="kestrel-kpi-label">В воронке</div>
                                     <div class="kestrel-kpi-row">
                                         <span class="kestrel-kpi-val" id="dash-pipeline-sum">0 ₽</span>
-                                    </div>
-                                </div>
-                                <div class="kestrel-kpi-cell">
-                                    <div class="kestrel-kpi-label">Закрыто</div>
-                                    <div class="kestrel-kpi-row">
-                                        <span class="kestrel-kpi-val" id="dash-closed-sum">0 ₽</span>
-                                    </div>
-                                </div>
-                                <div class="kestrel-kpi-cell">
-                                    <div class="kestrel-kpi-label">К доплате</div>
-                                    <div class="kestrel-kpi-row">
-                                        <span class="kestrel-kpi-val" id="dash-objects-debt">0 ₽</span>
                                     </div>
                                 </div>
                             </div>

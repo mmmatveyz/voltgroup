@@ -1176,48 +1176,62 @@
     function renderDashboard(db) {
         const stats = computeDashboardStats(db, state.periodDays);
 
-        const elT = document.getElementById('dash-total-touches');
+        const elPlan = document.getElementById('dash-objects-plan');
+        const elDone = document.getElementById('dash-objects-done');
+        const elPaid = document.getElementById('dash-objects-paid');
+        const elDeltaDone = document.getElementById('dash-delta-done');
         const elL = document.getElementById('dash-total-leads');
-        const elC = document.getElementById('dash-conversion');
         const elP = document.getElementById('dash-pipeline-sum');
-        const elCl = document.getElementById('dash-closed-sum');
         const elDb = document.getElementById('dash-objects-debt');
-        const elDT = document.getElementById('dash-delta-touches');
         const elDL = document.getElementById('dash-delta-leads');
 
-        if (elT) elT.textContent = stats.totalTouches.toLocaleString('ru-RU');
+        // Считаем плановую сумму смет по всем объектам автоматически
+        const objsAll = (db && Array.isArray(db.objects)) ? db.objects : [];
+        let kpiPlanSum = 0;
+        objsAll.forEach(o => {
+            if (Array.isArray(o.tasks) && o.tasks.length > 0) {
+                o.tasks.forEach(t => { kpiPlanSum += (Number(t.price) || 0) * (Number(t.plan) || 0); });
+            } else {
+                kpiPlanSum += Number(o.totalSum) || 0;
+            }
+        });
+        const kpiDoneSum = stats.objectsSummary.totalDone || 0;
+        const kpiPaidSum = stats.objectsSummary.totalPaid || 0;
+        const kpiDebtSum = Math.max(0, kpiDoneSum - kpiPaidSum);
+        const kpiDonePct = kpiPlanSum > 0 ? Math.round((kpiDoneSum / kpiPlanSum) * 100) : 0;
+
+        if (elPlan) elPlan.textContent = kpiPlanSum.toLocaleString('ru-RU') + ' ₽';
+        if (elDone) elDone.textContent = kpiDoneSum.toLocaleString('ru-RU') + ' ₽';
+        if (elDeltaDone) {
+            elDeltaDone.className = 'kestrel-delta delta-neutral';
+            elDeltaDone.textContent = kpiPlanSum > 0 ? `${kpiDonePct}%` : '';
+        }
+        if (elPaid) {
+            elPaid.textContent = kpiPaidSum.toLocaleString('ru-RU') + ' ₽';
+            elPaid.style.color = kpiPaidSum > 0 ? 'var(--accent-emerald)' : 'var(--text-muted)';
+        }
         if (elL) elL.textContent = stats.totalLeads.toLocaleString('ru-RU');
-        if (elC) elC.textContent = stats.conversion.toFixed(1).replace('.', ',') + '%';
         if (elP) elP.textContent = stats.pipelineAmount.toLocaleString('ru-RU') + ' ₽';
-        if (elCl) elCl.textContent = stats.closedAmount.toLocaleString('ru-RU') + ' ₽';
         if (elDb) {
-            elDb.textContent = stats.objectsSummary.totalDebt.toLocaleString('ru-RU') + ' ₽';
-            if (stats.objectsSummary.totalDebt > 0) {
+            elDb.textContent = kpiDebtSum.toLocaleString('ru-RU') + ' ₽';
+            if (kpiDebtSum > 0) {
                 elDb.style.color = 'var(--warning)';
-            } else if (stats.objectsSummary.totalDone === 0 && stats.objectsSummary.totalPaid === 0) {
+            } else if (kpiDoneSum === 0 && kpiPaidSum === 0) {
                 elDb.style.color = 'var(--text-muted)';
             } else {
                 elDb.style.color = 'var(--accent-emerald)';
             }
         }
 
-        // Микро-дельта по последним двум дням
-        if (stats.days.length >= 2) {
+        // Микро-дельта по заявкам за последние два дня
+        if (stats.days.length >= 2 && elDL) {
             const last = stats.days[stats.days.length - 1];
             const prev = stats.days[stats.days.length - 2];
-            if (elDT) {
-                const diff = last.touches - prev.touches;
-                elDT.className = 'kestrel-delta ' + (diff > 0 ? 'delta-up' : diff < 0 ? 'delta-down' : 'delta-neutral');
-                elDT.textContent = diff > 0 ? `↑ +${diff}` : diff < 0 ? `↓ ${diff}` : '—';
-            }
-            if (elDL) {
-                const diff = last.leads - prev.leads;
-                elDL.className = 'kestrel-delta ' + (diff > 0 ? 'delta-up' : diff < 0 ? 'delta-down' : 'delta-neutral');
-                elDL.textContent = diff > 0 ? `↑ +${diff}` : diff < 0 ? `↓ ${diff}` : '—';
-            }
-        } else {
-            if (elDT) elDT.textContent = '';
-            if (elDL) elDL.textContent = '';
+            const diff = last.leads - prev.leads;
+            elDL.className = 'kestrel-delta ' + (diff > 0 ? 'delta-up' : diff < 0 ? 'delta-down' : 'delta-neutral');
+            elDL.textContent = diff > 0 ? `↑ +${diff}` : diff < 0 ? `↓ ${diff}` : '—';
+        } else if (elDL) {
+            elDL.textContent = '';
         }
 
         // 1. Понятный обзор: «Деньги по объектам» + календарные столбцы по дням (или Таблица)
@@ -1475,8 +1489,8 @@
                 </div>
                 <div class="rail-rows" style="margin-bottom:8px;">
                     <div class="rail-row"><span class="rail-row-label">Выполнено</span><span class="rail-row-val">${os.totalDone.toLocaleString('ru-RU')} ₽</span></div>
-                    <div class="rail-row"><span class="rail-row-label">Оплачено</span><span class="rail-row-val" style="color:var(--accent-emerald);">${os.totalPaid.toLocaleString('ru-RU')} ₽</span></div>
-                    <div class="rail-row"><span class="rail-row-label">К доплате</span><span class="rail-row-val" style="color:${os.totalDebt > 0 ? 'var(--warning)' : 'var(--accent-emerald)'};">${os.totalDebt.toLocaleString('ru-RU')} ₽</span></div>
+                    <div class="rail-row"><span class="rail-row-label">Оплачено</span><span class="rail-row-val" style="color:${os.totalPaid > 0 ? 'var(--accent-emerald)' : 'var(--text-muted)'};">${os.totalPaid.toLocaleString('ru-RU')} ₽</span></div>
+                    <div class="rail-row"><span class="rail-row-label">К доплате</span><span class="rail-row-val" style="color:${os.totalDebt > 0 ? 'var(--warning)' : (os.totalDone === 0 && os.totalPaid === 0 ? 'var(--text-muted)' : 'var(--accent-emerald)')};">${os.totalDebt.toLocaleString('ru-RU')} ₽</span></div>
                 </div>
                 ${previewObjs.length > 0 ? `<div style="border-top:1px solid var(--border-light); padding-top:8px;">
                     ${previewObjs.map(o => `<button type="button" class="rail-obj-item" onclick="VG_CRM_SALES.openObjectFromOverview('${esc(o.id)}')">
@@ -1487,27 +1501,36 @@
                 <button type="button" class="btn btn-outline btn-sm" style="width:100%; margin-top:8px;" onclick="VG_CRM_SALES.switchView('objects')">Открыть все объекты</button>`;
         }
 
-        // 4. Правая колонка, виджет 2: «Активность · 7Д» (в стиле карточки X.com со скрина)
+        // 4. Правая колонка, виджет 2: «Заявки · 7Д» (считается автоматически из реальных заявок)
         const actWidget = document.getElementById('rail-activity-widget');
         if (actWidget) {
-            const d7 = stats.last7Days || [];
-            const sum7 = d7.reduce((s, d) => s + d.touches, 0);
-            const max7 = Math.max(1, ...d7.map(d => d.touches));
+            const dealsAll = (db && Array.isArray(db.deals)) ? db.deals : [];
+            const leadsByDate = {};
+            dealsAll.forEach(d => {
+                const key = String(d.createdAt || d.date || '').slice(0, 10);
+                if (key) leadsByDate[key] = (leadsByDate[key] || 0) + 1;
+            });
+            const d7 = (stats.last7Days || []).map(d => ({
+                date: d.date,
+                leads: leadsByDate[d.date] || 0
+            }));
+            const sum7 = d7.reduce((s, d) => s + d.leads, 0);
+            const max7 = Math.max(1, ...d7.map(d => d.leads));
             const bars = d7.map((d, idx) => {
-                const h = d.touches > 0 ? Math.max(6, (d.touches / max7) * 54) : 4;
+                const h = d.leads > 0 ? Math.max(8, (d.leads / max7) * 52) : 4;
                 const x = idx * 36 + 6;
                 const y = 60 - h;
-                const fill = idx === d7.length - 1 ? '#4F8BFF' : 'rgba(79, 139, 255, 0.55)';
-                return `<rect x="${x}" y="${y.toFixed(1)}" width="22" height="${h.toFixed(1)}" rx="4" fill="${fill}" />
+                const fill = d.leads > 0 ? (idx === d7.length - 1 ? '#F5A623' : 'rgba(245, 166, 35, 0.72)') : 'rgba(148, 163, 184, 0.18)';
+                return `<rect x="${x}" y="${y.toFixed(1)}" width="22" height="${h.toFixed(1)}" rx="4" fill="${fill}"><title>${esc(formatShortDate(d.date))}: ${d.leads} заяв.</title></rect>
                         <text x="${x + 11}" y="74" text-anchor="middle" fill="var(--text-subtle)" font-size="9">${esc(d.date.slice(-2))}</text>`;
             }).join('');
             const topCh = stats.channels.slice(0, 3);
             actWidget.innerHTML = `
                 <div class="rail-head">
-                    <span class="rail-title">Активность</span>
+                    <span class="rail-title">Заявки</span>
                     <span class="rail-pill">7Д</span>
                 </div>
-                <div class="rail-sub-label">Касания за 7 дней</div>
+                <div class="rail-sub-label">Поступило за 7 дней</div>
                 <div class="rail-big-num" style="margin-bottom:10px;">${sum7.toLocaleString('ru-RU')}</div>
                 <svg viewBox="0 0 256 80" style="width:100%; height:auto; display:block; margin-bottom:10px;">${bars}</svg>
                 <div class="rail-rows" style="margin-bottom:10px;">
