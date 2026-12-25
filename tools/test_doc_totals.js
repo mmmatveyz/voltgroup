@@ -108,7 +108,7 @@ const htmlChecks = [
     { name: 'config.js подключен', pattern: /<script src="static\/js\/config\.js"><\/script>/ },
     { name: 'money.js подключен', pattern: /<script src="static\/js\/money\.js"><\/script>/ },
     { name: 'estimate.js подключен', pattern: /<script src="static\/js\/estimate\.js"><\/script>/ },
-    { name: 'documents.js подключен', pattern: /<script src="static\/js\/documents\.js"><\/script>/ }
+    { name: 'documents.js подключен', pattern: /<script src="static\/js\/documents\.js(\?v=[^"]+)?"><\/script>/ }
 ];
 
 htmlChecks.forEach(c => {
