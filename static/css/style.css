@@ -4667,4 +4667,139 @@ body::before {
     }
 }
 
+/* ==========================================================================
+   КОММЕРЧЕСКИЙ РАЗДЕЛ (/commercial/) — РАЗНЫЙ ВИЗУАЛЬНЫЙ РИТМ СЕКЦИЙ (v=5.3)
+   ========================================================================== */
+
+/* 1. Сетка объектов 2x2 с тонкими hairline-разделителями (без «коробок») */
+.comm-ledger {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    margin-top: 32px;
+}
+
+.comm-ledger-cell {
+    padding: 32px 32px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: background-color 0.25s ease;
+}
+
+.comm-ledger-cell:nth-child(odd) {
+    border-right: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.comm-ledger-cell:nth-child(1),
+.comm-ledger-cell:nth-child(2) {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .comm-ledger-cell:hover {
+        background: rgba(123, 97, 255, 0.045);
+    }
+}
+
+.comm-ledger-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.comm-ledger-num {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--primary-eng);
+    opacity: 0.72;
+    line-height: 1;
+}
+
+.comm-ledger-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 6px;
+}
+
+.comm-ledger-tag {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #c4b5fd;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(123, 97, 255, 0.1);
+    border: 1px solid rgba(123, 97, 255, 0.24);
+}
+
+/* 2. Открытые условия работы для ООО и ИП — без карточных рамок */
+.comm-terms {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+    margin-top: 32px;
+}
+
+.comm-term {
+    padding-left: 20px;
+    border-left: 2px solid rgba(123, 97, 255, 0.55);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.comm-term-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(123, 97, 255, 0.12);
+    color: #c4b5fd;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 2px;
+}
+
+/* 3. Выделение пакета «Хит для бизнеса» среди тарифов */
+.comm-pkg-hit {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(123, 97, 255, 0.13) 0%, rgba(123, 97, 255, 0.04) 100%);
+    border: 1px solid rgba(123, 97, 255, 0.55);
+}
+
+.comm-pkg-hit::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--primary-eng) 0%, var(--volt-yellow) 100%);
+}
+
+@media (max-width: 768px) {
+    .comm-ledger {
+        grid-template-columns: 1fr;
+    }
+    .comm-ledger-cell:nth-child(odd) {
+        border-right: none;
+    }
+    .comm-ledger-cell:not(:last-child) {
+        border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .comm-ledger-cell {
+        padding: 24px 8px;
+    }
+    .comm-terms {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+}
+
 

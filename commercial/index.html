@@ -89,7 +89,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="../static/css/style.css?v=5.2">
+    <link rel="stylesheet" href="../static/css/style.css?v=5.3">
 
     <!-- Управление cookies и отложенная инициализация Яндекс.Метрики (152-ФЗ) -->
     <script src="../static/js/cookies.js" defer></script>
@@ -216,40 +216,77 @@
     <section class="section container fade-in" style="padding-top: 20px;">
         <h2 class="section-title">С какими <span style="color: var(--primary-eng);">объектами</span> работаем</h2>
         <p class="section-subtitle">Берём помещения от 30 м² перед открытием, переездом или модернизацией.</p>
-        <div class="features-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-top: 28px;">
-            <div class="feature-card" style="padding: 24px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius-lg);">
-                <h3 style="margin-bottom: 10px; font-size: 1.15rem;">Офисы и коворкинги</h3>
-                <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.55;">Рабочие места, розеточные группы в кабель-каналах и стенах, светильники «Армстронг» и линейный свет, слаботочные линии UTP.</p>
+        <div class="comm-ledger">
+            <div class="comm-ledger-cell">
+                <div class="comm-ledger-top">
+                    <h3 style="font-size: 1.2rem; margin: 0;">Офисы и коворкинги</h3>
+                    <span class="comm-ledger-num">01</span>
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.6; margin: 0;">Рабочие места, розеточные группы в кабель-каналах и стенах, светильники «Армстронг» и линейный свет, слаботочные линии UTP.</p>
+                <div class="comm-ledger-tags">
+                    <span class="comm-ledger-tag">Армстронг</span>
+                    <span class="comm-ledger-tag">UTP / розетки</span>
+                </div>
             </div>
-            <div class="feature-card" style="padding: 24px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius-lg);">
-                <h3 style="margin-bottom: 10px; font-size: 1.15rem;">Склады, ангары и цеха</h3>
-                <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.55;">Кабельные лотки, открытая прокладка, промышленные прожекторы и купольный свет, работа на высоте от 3,5&nbsp;м, розетки CEE 380&nbsp;В.</p>
+            <div class="comm-ledger-cell">
+                <div class="comm-ledger-top">
+                    <h3 style="font-size: 1.2rem; margin: 0;">Склады, ангары и цеха</h3>
+                    <span class="comm-ledger-num">02</span>
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.6; margin: 0;">Кабельные лотки, открытая прокладка, промышленные прожекторы и купольный свет, работа на высоте от 3,5&nbsp;м, розетки CEE 380&nbsp;В.</p>
+                <div class="comm-ledger-tags">
+                    <span class="comm-ledger-tag">Лотки</span>
+                    <span class="comm-ledger-tag">CEE 380 В</span>
+                </div>
             </div>
-            <div class="feature-card" style="padding: 24px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius-lg);">
-                <h3 style="margin-bottom: 10px; font-size: 1.15rem;">СТО и автосервисы</h3>
-                <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.55;">Усиленные линии 380&nbsp;В под подъёмники, компрессоры и шиномонтаж, влагозащищённые посты IP44/IP67, яркое освещение рабочих зон.</p>
+            <div class="comm-ledger-cell">
+                <div class="comm-ledger-top">
+                    <h3 style="font-size: 1.2rem; margin: 0;">СТО и автосервисы</h3>
+                    <span class="comm-ledger-num">03</span>
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.6; margin: 0;">Усиленные линии 380&nbsp;В под подъёмники, компрессоры и шиномонтаж, влагозащищённые посты IP44/IP67, яркое освещение рабочих зон.</p>
+                <div class="comm-ledger-tags">
+                    <span class="comm-ledger-tag">IP44 / IP67</span>
+                    <span class="comm-ledger-tag">Подъёмники</span>
+                </div>
             </div>
-            <div class="feature-card" style="padding: 24px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius-lg);">
-                <h3 style="margin-bottom: 10px; font-size: 1.15rem;">Кафе, магазины и салоны</h3>
-                <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.55;">Подключение печей, вытяжек и холодильного оборудования, трековое и акцентное освещение, балансировка фаз без выбивания автоматов.</p>
+            <div class="comm-ledger-cell">
+                <div class="comm-ledger-top">
+                    <h3 style="font-size: 1.2rem; margin: 0;">Кафе, магазины и салоны</h3>
+                    <span class="comm-ledger-num">04</span>
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.6; margin: 0;">Подключение печей, вытяжек и холодильного оборудования, трековое и акцентное освещение, балансировка фаз без выбивания автоматов.</p>
+                <div class="comm-ledger-tags">
+                    <span class="comm-ledger-tag">Трек-свет</span>
+                    <span class="comm-ledger-tag">Баланс фаз</span>
+                </div>
             </div>
         </div>
     </section>
 
     <section class="section container fade-in">
         <h2 class="section-title">Условия работы для <span style="color: var(--primary-eng);">ООО и ИП</span></h2>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: 28px;">
-            <div style="padding: 24px; background: rgba(123, 97, 255, 0.05); border: 1px solid rgba(123, 97, 255, 0.22); border-radius: var(--radius-lg);">
-                <h3 style="margin-bottom: 8px; font-size: 1.08rem;">Договор, смета, закрывающие документы</h3>
-                <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.55;">Стоимость и состав работ фиксируем в смете и договоре до старта. После сдачи выдаём полный комплект закрывающих документов.</p>
+        <div class="comm-terms">
+            <div class="comm-term">
+                <span class="comm-term-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </span>
+                <h3 style="margin: 0; font-size: 1.1rem;">Договор, смета, закрывающие документы</h3>
+                <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.6; margin: 0;">Стоимость и состав работ фиксируем в смете и договоре до старта. После сдачи выдаём полный комплект закрывающих документов.</p>
             </div>
-            <div style="padding: 24px; background: rgba(123, 97, 255, 0.05); border: 1px solid rgba(123, 97, 255, 0.22); border-radius: var(--radius-lg);">
-                <h3 style="margin-bottom: 8px; font-size: 1.08rem;">Соблюдение сроков открытия</h3>
-                <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.55;">Понимаем цену каждого дня аренды. По согласованию работаем вечером и в выходные, чтобы не останавливать работу действующего объекта.</p>
+            <div class="comm-term">
+                <span class="comm-term-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </span>
+                <h3 style="margin: 0; font-size: 1.1rem;">Соблюдение сроков открытия</h3>
+                <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.6; margin: 0;">Понимаем цену каждого дня аренды. По согласованию работаем вечером и в выходные, чтобы не останавливать работу действующего объекта.</p>
             </div>
-            <div style="padding: 24px; background: rgba(123, 97, 255, 0.05); border: 1px solid rgba(123, 97, 255, 0.22); border-radius: var(--radius-lg);">
-                <h3 style="margin-bottom: 8px; font-size: 1.08rem;">Схемы, маркировка и порядок в щитах</h3>
-                <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.55;">Подписываем линии, готовим однолинейную схему для УК или арендодателя, устраняем замечания и предписания по электробезопасности.</p>
+            <div class="comm-term">
+                <span class="comm-term-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                </span>
+                <h3 style="margin: 0; font-size: 1.1rem;">Схемы, маркировка и порядок в щитах</h3>
+                <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.6; margin: 0;">Подписываем линии, готовим однолинейную схему для УК или арендодателя, устраняем замечания и предписания по электробезопасности.</p>
             </div>
         </div>
     </section>
@@ -275,7 +312,7 @@
                 <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.55; margin-bottom: 18px; flex: 1;">Подъёмник, компрессор, печь или вытяжка: прокладка линии 380&nbsp;В, силовая розетка CEE 16/32&nbsp;А, защита в щите, маркировка, проверка фазировки и пробный пуск.<br><strong style="color: var(--text-main); display: inline-block; margin-top: 8px;">Срок: 1–2 дня.</strong></p>
                 <a href="#contact" class="btn btn-outline" style="width: 100%; justify-content: center; border-color: rgba(123, 97, 255, 0.45); color: var(--text-main);">Рассчитать линию</a>
             </div>
-            <div class="feature-card" style="display: flex; flex-direction: column; padding: 26px; background: rgba(123, 97, 255, 0.07); border: 1px solid rgba(123, 97, 255, 0.45); border-radius: var(--radius-lg);">
+            <div class="feature-card comm-pkg-hit" style="display: flex; flex-direction: column; padding: 26px; border-radius: var(--radius-lg);">
                 <span style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary-eng); margin-bottom: 8px;">Хит для бизнеса</span>
                 <h3 style="font-size: 1.2rem; margin-bottom: 8px;">Запуск помещения под ключ</h3>
                 <div style="font-family: var(--font-heading); font-size: 1.45rem; font-weight: 800; color: var(--volt-yellow); margin-bottom: 14px;">от 90&nbsp;000&nbsp;₽</div>
