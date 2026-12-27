@@ -250,3 +250,5 @@ python -m http.server 8080
 
 ---
 © 2026 VoltGroup. Все права защищены.
+
+Иконки интерфейса: [Solar Icons](https://icons.d2studio.dev/) by **480 Design** (лицензия [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).

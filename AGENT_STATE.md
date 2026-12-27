@@ -163,6 +163,18 @@
 
 ## 6. Журнал сессий
 
+### 2026-12-27 — Унификация всех UI-иконок сайта и CRM на Solar Line Duotone (`icons.d2studio.dev`)
+
+**Что сделано:**
+- Все **123 inline `<svg>`** UI-иконки на 13 HTML-страницах (`index.html`, `estimate.html`, `works.html`, `cookies.html`, `offer.html`, `privacy.html`, `404.html`, `install/`, `commercial/`, `contacts/`, `elektromontazh-murino/`, `elektromontazh-bugry/`, `crm/`) переведены на единый стиль **Solar Line Duotone** (`currentColor`, `opacity=".5"` для второго слоя, без npm/сборки/CDN).
+- Интерактивный векторный дисплей реле напряжения Welrok (`#welrok-v-display`) на главной оставлен без изменений.
+- В [README.md](README.md) добавлена атрибуция `Solar Icons by 480 Design (CC BY 4.0)`.
+
+**Как проверено:**
+- `python tools/check.py` → 74/74 проверок PASS.
+
+**Где остановился:** изменения закоммичены и отправлены в `main`.
+
 ### 2026-12-25 — Разведение визуального ритма 3 секций на `/commercial/` (`style.css?v=5.3`)
 
 **Что сделано:**
