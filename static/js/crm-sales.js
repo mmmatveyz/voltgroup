@@ -8,9 +8,9 @@
 
     const STAGES = [
         { id: 'new', title: 'Новая', dotClass: 'stage-dot-new' },
-        { id: 'work', title: 'В работе', dotClass: 'stage-dot-work' },
-        { id: 'proposal', title: 'Предложение', dotClass: 'stage-dot-proposal' },
-        { id: 'closed', title: 'Закрыта', dotClass: 'stage-dot-closed' }
+        { id: 'work', title: 'Замер / расчёт', dotClass: 'stage-dot-work' },
+        { id: 'proposal', title: 'Смета у клиента', dotClass: 'stage-dot-proposal' },
+        { id: 'closed', title: 'Согласовано', dotClass: 'stage-dot-closed' }
     ];
 
     const CHANNELS = [
@@ -662,9 +662,9 @@
     };
 
     const VIEW_TITLES = {
-        dashboard: ['Обзор', 'Сводка по каналам, воронке и объектам'],
-        pipeline: ['Воронка', 'Канбан сделок и ближайшие контакты'],
-        deals: ['Все заявки', 'Реестр обращений с фильтрацией'],
+        dashboard: ['Обзор', 'Сводка по заявкам, сметам и объектам'],
+        pipeline: ['Заявки', 'От первого звонка до согласования и объекта'],
+        deals: ['Заявки', 'Реестр обращений с фильтрацией'],
         contacts: ['Партнёры B2B', 'Справочник партнёров, условия и приведённые клиенты'],
         objects: ['Объекты и смены', 'Трекинг работ на объекте, расчёт смены и оплаты'],
         export: ['Экспорт / Бэкап', 'Выгрузка CSV в Excel и JSON-бэкап базы'],
@@ -717,6 +717,10 @@
     }
 
     function switchView(viewId) {
+        if (viewId === 'deals') {
+            viewId = 'pipeline';
+            state.dealsViewMode = 'table';
+        }
         if (!VIEW_TITLES[viewId]) viewId = 'pipeline';
         state.activeView = viewId;
 
@@ -737,14 +741,76 @@
         if (shiftBar) shiftBar.classList.toggle('visible', viewId === 'objects');
         document.body.classList.toggle('has-shift-bar', viewId === 'objects');
 
+        syncDealsViewModeUi();
         renderAllSalesViews();
+    }
+
+    function syncDealsViewModeUi() {
+        const mode = state.dealsViewMode === 'table' ? 'table' : 'board';
+        const boardWrap = document.getElementById('deals-mode-board');
+        const tableWrap = document.getElementById('deals-mode-table');
+        if (boardWrap) boardWrap.style.display = mode === 'board' ? '' : 'none';
+        if (tableWrap) tableWrap.style.display = mode === 'table' ? '' : 'none';
+        document.querySelectorAll('[data-deals-mode]').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-deals-mode') === mode);
+        });
+    }
+
+    function setDealsViewMode(mode) {
+        state.dealsViewMode = mode === 'table' ? 'table' : 'board';
+        syncDealsViewModeUi();
+        renderAllSalesViews();
+    }
+
+    function resetDealsFilters() {
+        const qEl = document.getElementById('filter-deals-search');
+        const stEl = document.getElementById('filter-deals-stage');
+        const chEl = document.getElementById('filter-deals-channel');
+        if (qEl) qEl.value = '';
+        if (stEl) stEl.value = 'all';
+        if (chEl) chEl.value = 'all';
+        renderDealsTable(getHostDb());
+    }
+
+    function setPartnerSegmentFilter(seg) {
+        state.partnerSegmentFilter = seg || 'all';
+        document.querySelectorAll('[data-partner-segment]').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-partner-segment') === state.partnerSegmentFilter);
+        });
+        renderContactsView(getHostDb());
+    }
+
+    function advanceDealStage(dealId) {
+        const db = getHostDb();
+        const deal = (db.deals || []).find(d => d.id === dealId);
+        if (!deal) return;
+        const idx = STAGES.findIndex(s => s.id === deal.stage);
+        if (idx < 0 || idx >= STAGES.length - 1) return;
+        const nextStage = STAGES[idx + 1].id;
+        deal.stage = nextStage;
+        if (nextStage === 'closed') deal.nextDone = true;
+        const linkedBefore = (db.objects || []).find(o => o.sourceDealId === deal.id);
+        const shouldSyncObj = Boolean(linkedBefore) || nextStage === 'closed';
+        if (shouldSyncObj) {
+            syncObjectFromDeal(db, deal);
+        }
+        persistHostDb(db);
+        if (shouldSyncObj && typeof root.initApp === 'function') {
+            root.initApp();
+        } else {
+            renderAllSalesViews();
+        }
+        showToast('Этап: ' + STAGES[idx + 1].title);
     }
 
     function renderAllSalesViews() {
         const db = getHostDb();
         updateSidebarBadges(db);
-        if (state.activeView === 'pipeline') renderPipeline(db);
-        if (state.activeView === 'deals') renderDealsTable(db);
+        if (state.activeView === 'pipeline') {
+            syncDealsViewModeUi();
+            renderPipeline(db);
+            renderDealsTable(db);
+        }
         if (state.activeView === 'contacts') renderContactsView(db);
         if (state.activeView === 'dashboard') renderDashboard(db);
     }
@@ -799,7 +865,8 @@
         if (chSel) chSel.value = channel || 'all';
         const stSel = document.getElementById('filter-deals-stage');
         if (stSel) stSel.value = 'all';
-        switchView('deals');
+        state.dealsViewMode = 'table';
+        switchView('pipeline');
     }
 
     function openObjectFromOverview(objId) {
@@ -935,11 +1002,19 @@
                         ? `<span style="color:var(--accent-emerald); font-size:0.74rem; font-weight:600; margin-left:6px;">✓ Выплачено ${selComm.toLocaleString('ru-RU')} ₽</span>`
                         : `<span style="color:var(--warning); font-size:0.74rem; font-weight:600; margin-left:6px;">💸 К выплате ${selComm.toLocaleString('ru-RU')} ₽</span>`)
                     : '';
+                const telDigits = String(sel.phone || '').replace(/[^\d+]/g, '');
+                const tgHandle = String(sel.telegram || '').trim().replace(/^@/, '');
+                const quickContactBtns = [
+                    telDigits ? `<a class="btn btn-outline btn-sm" href="tel:${esc(telDigits)}">Позвонить</a>` : '',
+                    tgHandle ? `<a class="btn btn-outline btn-sm" href="https://t.me/${esc(tgHandle)}" target="_blank" rel="noopener">Telegram</a>` : ''
+                ].filter(Boolean).join('');
+                const curStageIdx = STAGES.findIndex(s => s.id === sel.stage);
+                const nextStageObj = (curStageIdx >= 0 && curStageIdx < STAGES.length - 1) ? STAGES[curStageIdx + 1] : null;
                 detailEl.innerHTML = `
                     <div class="detail-panel-head">
                         <div>
-                            <div style="font-family:var(--font-heading); font-size:0.95rem; font-weight:700; color:var(--text-strong);">Карточка · ${esc(sel.title)}</div>
-                            <div style="font-size:0.77rem; color:var(--text-muted); margin-top:3px;">${esc(sel.channel)} · Этап: <b>${esc(stageObj.title)}</b>${linkedObj ? ' · <span style="color:var(--accent-emerald);">🔗 Есть объект</span>' : ''}</div>
+                            <div style="font-family:var(--font-heading); font-size:0.95rem; font-weight:700; color:var(--text-strong);">${esc(sel.title)}</div>
+                            <div style="font-size:0.77rem; color:var(--text-muted); margin-top:3px;">${esc(sel.channel)} · Этап: <b>${esc(stageObj.title)}</b>${linkedObj ? ' · <span style="color:var(--accent-emerald);">Есть объект</span>' : ''}</div>
                         </div>
                         <span class="badge ${due.cls}">${esc(due.text)}</span>
                     </div>
@@ -947,7 +1022,7 @@
                     <div class="detail-info-grid">
                         <div class="detail-info-cell"><span>Контакт и связь</span><b>${esc(sel.contactName || '—')}</b> · ${esc(sel.telegram || sel.phone || '—')}</div>
                         <div class="detail-info-cell"><span>Бюджет</span><b>${(Number(sel.amount) || 0).toLocaleString('ru-RU')} ₽</b></div>
-                        <div class="detail-info-cell"><span>Источник / Партнёр</span>${sel.referredByPartnerName ? `🤝 <b>${esc(sel.referredByPartnerName)}</b>${commStatusHtml}` : 'Прямой клиент'}</div>
+                        <div class="detail-info-cell"><span>Источник / Партнёр</span>${sel.referredByPartnerName ? `<b>${esc(sel.referredByPartnerName)}</b>${commStatusHtml}` : 'Прямой клиент'}</div>
                         <div class="detail-info-cell"><span>Канал</span>${esc(sel.channel)}</div>
                     </div>
                     <div class="detail-next-box">
@@ -956,6 +1031,8 @@
                             <div style="font-size:0.84rem; font-weight:600; color:var(--text-strong); margin-top:2px;">${esc(sel.nextAction || 'Не задан')} (${esc(formatShortDate(sel.nextDate) || '—')})</div>
                         </div>
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            ${quickContactBtns}
+                            ${nextStageObj ? `<button type="button" class="btn btn-primary btn-sm" onclick="VG_CRM_SALES.advanceDealStage('${esc(sel.id)}')">→ ${esc(nextStageObj.title)}</button>` : ''}
                             ${showCommActions && !sel.partnerCommissionPaid ? `<button type="button" class="btn btn-volt btn-sm" onclick="VG_CRM_SALES.markDealCommissionPaid('${esc(sel.id)}')">✓ Выплачено</button>` : ''}
                             <button type="button" class="btn btn-outline btn-sm" onclick="VG_CRM_SALES.openDealModal('${esc(sel.id)}')">Изменить</button>
                             <button type="button" class="btn btn-emerald btn-sm" onclick="VG_CRM_SALES.convertDealToObject('${esc(sel.id)}')">${objBtnLabel}</button>
@@ -1043,6 +1120,12 @@
             return true;
         });
 
+        const resetBtn = document.getElementById('btn-deals-reset');
+        const hasFilters = Boolean(q || stFilter !== 'all' || chFilter !== 'all');
+        if (resetBtn) resetBtn.style.display = hasFilters ? 'inline-flex' : 'none';
+        const matchCountEl = document.getElementById('deals-match-count');
+        if (matchCountEl) matchCountEl.textContent = filtered.length + ' из ' + (db.deals || []).length;
+
         const totalBudget = filtered.reduce((s, d) => s + (Number(d.amount) || 0), 0);
         const linkedCount = filtered.filter(d => allObjects.some(o => o.sourceDealId === d.id)).length;
         const closedSum = filtered.filter(d => d.stage === 'closed').reduce((s, d) => s + (Number(d.amount) || 0), 0);
@@ -1104,6 +1187,16 @@
         if (!tbody) return;
 
         const partners = Array.isArray(db.partners) ? db.partners : [];
+        const pQuery = (document.getElementById('filter-partners-search')?.value || '').trim().toLowerCase();
+        const pSeg = state.partnerSegmentFilter || 'all';
+        const visiblePartners = partners.filter(p => {
+            if (pSeg !== 'all' && (p.segment || 'Кухни') !== pSeg) return false;
+            if (pQuery) {
+                const hay = `${p.name || ''} ${p.contactName || ''} ${p.telegram || ''} ${p.phone || ''} ${p.segment || ''}`.toLowerCase();
+                if (!hay.includes(pQuery)) return false;
+            }
+            return true;
+        });
         const activeCount = partners.filter(p => (p.status || 'active') === 'active').length;
         const totalSummary = computePartnerPayoutSummary(db);
 
@@ -1125,6 +1218,10 @@
             tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:26px; color:var(--text-muted);">Пока нет партнёров. Нажмите «+ Партнёр» — они хранятся только здесь и не попадают в воронку заявок.</td></tr>`;
             return;
         }
+        if (visiblePartners.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px; color:var(--text-muted);">По этому фильтру партнёры не найдены</td></tr>`;
+            return;
+        }
 
         const STATUS_MAP = {
             active: { text: 'Активен', cls: 'badge-done' },
@@ -1132,7 +1229,7 @@
             paused: { text: 'Пауза', cls: 'badge-neutral' }
         };
 
-        tbody.innerHTML = partners.map(p => {
+        tbody.innerHTML = visiblePartners.map(p => {
             const st = STATUS_MAP[p.status] || STATUS_MAP.active;
             const ps = computePartnerPayoutSummary(db, p.id);
             const refHtml = ps.leadsCount > 0
@@ -2238,6 +2335,10 @@
         setOverviewTab,
         toggleTrendMode,
         setPipelineFilter,
+        setDealsViewMode,
+        resetDealsFilters,
+        setPartnerSegmentFilter,
+        advanceDealStage,
         filterByChannel,
         openObjectFromOverview,
         setChartMetric(metric) {

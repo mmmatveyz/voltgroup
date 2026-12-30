@@ -2045,3 +2045,213 @@ body.has-shift-bar {
         font-size: 1.08rem;
     }
 }
+
+/* ============================================================
+   Mo CRM Bento v2.2 — остальные разделы и UX-улучшения
+   ============================================================ */
+.mo-tint-rose {
+    background: linear-gradient(155deg, rgba(244, 63, 94, 0.09), rgba(15, 23, 42, 0.55));
+    border-color: rgba(244, 63, 94, 0.20);
+}
+
+[data-theme="light"] .mo-tint-rose {
+    background: linear-gradient(155deg, #FFF1F2, #FFFFFF);
+    border-color: rgba(244, 63, 94, 0.20);
+}
+
+.bento-kpi-grid {
+    display: grid;
+    gap: 12px;
+}
+
+.bento-kpi-grid.cols-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.bento-kpi-grid.cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.bento-kpi-grid .mo-mini-card {
+    gap: 6px;
+    padding: 14px 16px;
+}
+
+.bento-panel {
+    border-radius: 20px;
+}
+
+.card.bento-panel,
+.rail-card.bento-panel {
+    border-radius: 20px;
+}
+
+.card.card-flush.bento-panel {
+    padding: 0;
+    overflow: hidden;
+}
+
+/* Панель переключения Доска / Таблица и фильтры */
+.deals-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.view-mode-switch {
+    display: inline-flex;
+    align-items: center;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+}
+
+.view-mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.77rem;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.view-mode-btn:hover {
+    color: var(--text-strong);
+}
+
+.view-mode-btn.active {
+    background: var(--bg-card);
+    color: var(--text-strong);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+}
+
+/* Объекты и смены: без дублирования переключателя на десктопе */
+@media (min-width: 961px) {
+    .obj-mobile-select {
+        display: none;
+    }
+    .rail-card-sticky {
+        position: sticky;
+        top: 72px;
+    }
+}
+
+/* Выпадающее меню «⋯ Ещё» в карточке объекта */
+.obj-more-menu {
+    position: relative;
+    display: inline-block;
+}
+
+.obj-more-menu > summary {
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+}
+
+.obj-more-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.obj-more-dropdown {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 6px);
+    min-width: 196px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.obj-more-item {
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: transparent;
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 8px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.obj-more-item:hover {
+    background: var(--bg-hover);
+    color: var(--text-strong);
+}
+
+.obj-more-item.danger {
+    color: #F87171;
+}
+
+.obj-more-item.danger:hover {
+    background: rgba(248, 113, 113, 0.12);
+    color: #EF4444;
+}
+
+.obj-more-sep {
+    height: 1px;
+    background: var(--border-light);
+    margin: 4px 6px;
+}
+
+/* Тулбар фильтра задач */
+.tasks-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+/* Экспорт Bento-карточки */
+.export-bento-card {
+    padding: 20px;
+    gap: 10px;
+    border-radius: 20px;
+}
+
+.export-bento-card .btn {
+    align-self: flex-start;
+    margin-top: 4px;
+}
+
+@media (max-width: 1100px) {
+    .bento-kpi-grid.cols-5 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .bento-kpi-grid.cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .bento-kpi-grid.cols-5,
+    .bento-kpi-grid.cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .obj-more-dropdown {
+        left: auto;
+        right: 0;
+    }
+}
