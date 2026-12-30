@@ -1177,10 +1177,19 @@
         const stats = computeDashboardStats(db, state.periodDays);
 
         const elPlan = document.getElementById('dash-objects-plan');
+        const elHeroPct = document.getElementById('dash-hero-pct');
+        const elHeroBar = document.getElementById('dash-hero-bar-fill');
+        const elHeroSpark = document.getElementById('dash-hero-spark');
         const elDone = document.getElementById('dash-objects-done');
         const elPaid = document.getElementById('dash-objects-paid');
+        const elPaidPct = document.getElementById('dash-paid-pct');
         const elDeltaDone = document.getElementById('dash-delta-done');
+        const elBarDone = document.getElementById('dash-bar-done');
+        const elBarPaid = document.getElementById('dash-bar-paid');
+        const elBarDebt = document.getElementById('dash-bar-debt');
+        const elDebtHint = document.getElementById('dash-debt-hint');
         const elL = document.getElementById('dash-total-leads');
+        const elLeadsSpark = document.getElementById('dash-leads-spark');
         const elP = document.getElementById('dash-pipeline-sum');
         const elDb = document.getElementById('dash-objects-debt');
         const elDL = document.getElementById('dash-delta-leads');
@@ -1198,18 +1207,27 @@
         const kpiDoneSum = stats.objectsSummary.totalDone || 0;
         const kpiPaidSum = stats.objectsSummary.totalPaid || 0;
         const kpiDebtSum = Math.max(0, kpiDoneSum - kpiPaidSum);
-        const kpiDonePct = kpiPlanSum > 0 ? Math.round((kpiDoneSum / kpiPlanSum) * 100) : 0;
+        const kpiDonePct = kpiPlanSum > 0 ? Math.min(100, Math.round((kpiDoneSum / kpiPlanSum) * 100)) : 0;
+        const kpiPaidPct = kpiPlanSum > 0 ? Math.min(100, Math.round((kpiPaidSum / kpiPlanSum) * 100)) : 0;
+        const kpiDebtPct = kpiDoneSum > 0 ? Math.min(100, Math.round((kpiDebtSum / kpiDoneSum) * 100)) : 0;
 
         if (elPlan) elPlan.textContent = kpiPlanSum.toLocaleString('ru-RU') + ' ₽';
+        if (elHeroPct) elHeroPct.textContent = `${kpiDonePct}% готово`;
+        if (elHeroBar) elHeroBar.style.width = `${kpiDonePct}%`;
         if (elDone) elDone.textContent = kpiDoneSum.toLocaleString('ru-RU') + ' ₽';
         if (elDeltaDone) {
             elDeltaDone.className = 'kestrel-delta delta-neutral';
             elDeltaDone.textContent = kpiPlanSum > 0 ? `${kpiDonePct}%` : '';
         }
+        if (elBarDone) elBarDone.style.width = `${kpiDonePct}%`;
         if (elPaid) {
             elPaid.textContent = kpiPaidSum.toLocaleString('ru-RU') + ' ₽';
-            elPaid.style.color = kpiPaidSum > 0 ? 'var(--accent-emerald)' : 'var(--text-muted)';
+            elPaid.style.color = kpiPaidSum > 0 ? 'var(--accent-emerald)' : 'var(--text-main)';
         }
+        if (elPaidPct) elPaidPct.textContent = `${kpiPaidPct}%`;
+        if (elBarPaid) elBarPaid.style.width = `${kpiPaidPct}%`;
+        if (elBarDebt) elBarDebt.style.width = `${kpiDebtPct}%`;
+        if (elDebtHint) elDebtHint.textContent = kpiDebtSum > 0 ? `${kpiDebtPct}% долга` : (kpiDoneSum === 0 && kpiPaidSum === 0 ? 'нет' : 'закрыт');
         if (elL) elL.textContent = stats.totalLeads.toLocaleString('ru-RU');
         if (elP) elP.textContent = stats.pipelineAmount.toLocaleString('ru-RU') + ' ₽';
         if (elDb) {
@@ -1221,6 +1239,45 @@
             } else {
                 elDb.style.color = 'var(--accent-emerald)';
             }
+        }
+
+        // Живой спарклайн в главной карточке «Смета в работе» (по суммам задач/объектов)
+        if (elHeroSpark) {
+            const deals7 = (stats.last7Days || []).map(d => d.date);
+            const vals = objsAll.length > 0
+                ? objsAll.slice(0, 6).map(o => {
+                    if (Array.isArray(o.tasks) && o.tasks.length > 0) {
+                        return o.tasks.reduce((s, t) => s + (Number(t.price) || 0) * (Number(t.plan) || 0), 0);
+                    }
+                    return Number(o.totalSum) || 0;
+                })
+                : deals7.map(() => 0);
+            const maxV = Math.max(1, ...vals);
+            if (vals.length > 0) {
+                const bars = vals.map((v, idx) => {
+                    const h = v > 0 ? Math.max(6, Math.round((v / maxV) * 30)) : 4;
+                    const op = (0.35 + (idx / Math.max(1, vals.length - 1)) * 0.65).toFixed(2);
+                    return `<span style="flex:1; max-width:26px; height:${h}px; border-radius:6px 6px 3px 3px; background:linear-gradient(180deg, #00E5FF, #4F8BFF); opacity:${op};"></span>`;
+                }).join('');
+                elHeroSpark.innerHTML = `<div style="display:flex; align-items:flex-end; gap:6px; width:100%; height:32px;">${bars}</div>`;
+            }
+        }
+
+        // Микро-столбики заявок за последние 7 дней внутри мини-карточки «Заявки»
+        if (elLeadsSpark) {
+            const dealsAllTmp = (db && Array.isArray(db.deals)) ? db.deals : [];
+            const cntMap = {};
+            dealsAllTmp.forEach(d => {
+                const k = String(d.createdAt || d.date || '').slice(0, 10);
+                if (k) cntMap[k] = (cntMap[k] || 0) + 1;
+            });
+            const seq = (stats.last7Days || []).map(d => cntMap[d.date] || 0);
+            const mSeq = Math.max(1, ...seq);
+            elLeadsSpark.innerHTML = seq.map((v, idx) => {
+                const h = v > 0 ? Math.max(6, Math.round((v / mSeq) * 18)) : 3;
+                const bg = v > 0 ? (idx === seq.length - 1 ? '#8B5CF6' : 'rgba(139,92,246,0.72)') : 'rgba(148,163,184,0.22)';
+                return `<span style="flex:1; height:${h}px; border-radius:3px; background:${bg};"></span>`;
+            }).join('');
         }
 
         // Микро-дельта по заявкам за последние два дня

@@ -1833,3 +1833,215 @@ body.has-shift-bar {
         display: none;
     }
 }
+
+/* ==========================================================================
+   MO CRM BENTO REDESIGN — ВКЛАДКА «ОБЗОР» (v=2.1, DARK & LIGHT THEMES)
+   ========================================================================== */
+
+.mo-bento-top {
+    display: grid;
+    grid-template-columns: minmax(250px, 1.08fr) minmax(0, 1.5fr);
+    gap: 14px;
+}
+
+.mo-hero-card {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px 22px 18px;
+    border-radius: 20px;
+    background: linear-gradient(155deg, rgba(79, 139, 255, 0.14) 0%, rgba(15, 23, 42, 0.72) 55%, rgba(0, 229, 255, 0.08) 100%);
+    border: 1px solid rgba(79, 139, 255, 0.24);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    min-height: 204px;
+}
+
+[data-theme="light"] .mo-hero-card {
+    background: linear-gradient(155deg, #EEF4FF 0%, #FFFFFF 55%, #E6FBF8 100%);
+    border: 1px solid rgba(59, 130, 246, 0.16);
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+}
+
+.mo-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mo-card-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.01em;
+}
+
+.mo-pill {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(0, 229, 255, 0.14);
+    color: #38BDF8;
+    white-space: nowrap;
+}
+
+[data-theme="light"] .mo-pill {
+    background: rgba(14, 165, 233, 0.14);
+    color: #0284C7;
+}
+
+.mo-hero-val {
+    font-family: var(--font-heading);
+    font-size: clamp(1.7rem, 2.5vw, 2.25rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text-main);
+    line-height: 1.1;
+    margin-top: 10px;
+}
+
+.mo-hero-sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+}
+
+.mo-hero-sub strong {
+    color: var(--text-main);
+    font-weight: 700;
+}
+
+.mo-hero-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16);
+    overflow: hidden;
+    margin-top: 14px;
+}
+
+.mo-hero-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #4F8BFF 0%, #00E5FF 100%);
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mo-hero-spark {
+    margin-top: 10px;
+    height: 36px;
+    display: flex;
+    align-items: flex-end;
+}
+
+.mo-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.mo-mini-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 15px 16px;
+    border-radius: 18px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    background: var(--bg-card);
+    min-height: 96px;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.mo-mini-card:hover {
+    transform: translateY(-1px);
+    border-color: rgba(148, 163, 184, 0.3);
+}
+
+/* Мягкие пастельные тонировки для светлой темы и деликатные тинты для тёмной */
+.mo-tint-cyan    { background: linear-gradient(155deg, rgba(0, 229, 255, 0.08), rgba(15, 23, 42, 0.55)); border-color: rgba(0, 229, 255, 0.18); }
+.mo-tint-emerald { background: linear-gradient(155deg, rgba(16, 185, 129, 0.09), rgba(15, 23, 42, 0.55)); border-color: rgba(16, 185, 129, 0.18); }
+.mo-tint-amber   { background: linear-gradient(155deg, rgba(245, 166, 35, 0.09), rgba(15, 23, 42, 0.55)); border-color: rgba(245, 166, 35, 0.18); }
+.mo-tint-violet  { background: linear-gradient(155deg, rgba(139, 92, 246, 0.10), rgba(15, 23, 42, 0.55)); border-color: rgba(139, 92, 246, 0.20); }
+
+[data-theme="light"] .mo-tint-cyan    { background: linear-gradient(155deg, #ECFEFF, #FFFFFF); border-color: rgba(6, 182, 212, 0.18); }
+[data-theme="light"] .mo-tint-emerald { background: linear-gradient(155deg, #ECFDF5, #FFFFFF); border-color: rgba(16, 185, 129, 0.18); }
+[data-theme="light"] .mo-tint-amber   { background: linear-gradient(155deg, #FFFBEB, #FFFFFF); border-color: rgba(245, 158, 11, 0.20); }
+[data-theme="light"] .mo-tint-violet  { background: linear-gradient(155deg, #F5F3FF, #FFFFFF); border-color: rgba(139, 92, 246, 0.18); }
+
+.mo-mini-val {
+    font-family: var(--font-heading);
+    font-size: 1.28rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text-main);
+    margin: 8px 0 8px;
+    line-height: 1.15;
+}
+
+.mo-mini-hint {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-subtle);
+}
+
+.mo-mini-bar {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16);
+    overflow: hidden;
+}
+
+.mo-mini-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mo-mini-bar-fill.cyan    { background: linear-gradient(90deg, #06B6D4, #00E5FF); }
+.mo-mini-bar-fill.emerald { background: linear-gradient(90deg, #10B981, #34D399); }
+.mo-mini-bar-fill.amber   { background: linear-gradient(90deg, #F59E0B, #FBBF24); }
+
+.mo-mini-spark {
+    height: 18px;
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+}
+
+/* Более мягкие и современные скругления карточек Обзора и правого рельса */
+#view-dashboard .card,
+#view-dashboard .rail-card {
+    border-radius: 20px;
+}
+
+#view-dashboard .rail-card {
+    padding: 18px;
+}
+
+#view-dashboard .card {
+    padding: 18px 20px;
+}
+
+@media (max-width: 1100px) {
+    .mo-bento-top {
+        grid-template-columns: 1fr;
+    }
+    .mo-hero-card {
+        min-height: 170px;
+    }
+}
+
+@media (max-width: 560px) {
+    .mo-mini-grid {
+        gap: 10px;
+    }
+    .mo-mini-card {
+        padding: 13px;
+        border-radius: 16px;
+    }
+    .mo-mini-val {
+        font-size: 1.08rem;
+    }
+}
