@@ -185,6 +185,22 @@
         });
     }
 
+    function toggleClientType() {
+        const isB2b = Boolean(document.getElementById('client-type-b2b')?.checked);
+        const b2bFields = document.getElementById('b2b-fields');
+        if (b2bFields) b2bFields.style.display = isB2b ? 'grid' : 'none';
+        const label = document.getElementById('client-name-label');
+        const input = document.getElementById('client-name');
+        if (label) label.textContent = isB2b ? 'Наименование ООО / ИП' : 'Имя заказчика';
+        if (input) input.placeholder = isB2b ? 'ООО «Пример» / ИП Иванов И.И.' : 'Иванов И.И.';
+    }
+
+    function toggleMasterBuysHint() {
+        const checked = Boolean(document.getElementById('master-buys-materials')?.checked);
+        const warn = document.getElementById('master-buys-warning');
+        if (warn) warn.style.display = checked ? 'block' : 'none';
+    }
+
     /**
      * Инициализация калькулятора
      */
@@ -212,6 +228,8 @@
             initPhoneMask(phoneInput);
         }
 
+        toggleClientType();
+        toggleMasterBuysHint();
         updateCategoryOptions();
         updateDraftList();
         calculateTotals();
@@ -637,12 +655,17 @@
 
         return {
             version: 2,
+            clientType: document.getElementById('client-type-b2b')?.checked ? 'b2b' : 'person',
             clientName: document.getElementById('client-name')?.value || '',
             clientPhone: document.getElementById('client-phone')?.value || '',
             clientAddress: document.getElementById('client-address')?.value || '',
+            clientInn: document.getElementById('client-inn')?.value || '',
+            clientKppOgrn: document.getElementById('client-kpp-ogrn')?.value || '',
+            clientLegalAddress: document.getElementById('client-legal-address')?.value || '',
+            clientRep: document.getElementById('client-rep')?.value || '',
             date: document.getElementById('estimate-date')?.value || '',
             invoiceNum: document.getElementById('invoice-number')?.value || '',
-            masterBuys: document.getElementById('master-buys-materials')?.checked,
+            masterBuys: Boolean(document.getElementById('master-buys-materials')?.checked),
             discount: document.getElementById('discount-input')?.value || '',
             servicesState: window.servicesState,
             namedServicesState: namedServicesState,
@@ -765,12 +788,21 @@
         const data = JSON.parse(localStorage.getItem(`vg_draft_${name}`));
         if (!data) return;
 
+        const isB2b = data.clientType === 'b2b';
+        if (document.getElementById('client-type-b2b')) document.getElementById('client-type-b2b').checked = isB2b;
+        if (document.getElementById('client-type-person')) document.getElementById('client-type-person').checked = !isB2b;
+        if (document.getElementById('client-inn')) document.getElementById('client-inn').value = data.clientInn || '';
+        if (document.getElementById('client-kpp-ogrn')) document.getElementById('client-kpp-ogrn').value = data.clientKppOgrn || '';
+        if (document.getElementById('client-legal-address')) document.getElementById('client-legal-address').value = data.clientLegalAddress || '';
+        if (document.getElementById('client-rep')) document.getElementById('client-rep').value = data.clientRep || '';
+        toggleClientType();
         if (document.getElementById('client-name')) document.getElementById('client-name').value = data.clientName || '';
         if (document.getElementById('client-phone')) document.getElementById('client-phone').value = data.clientPhone || '';
         if (document.getElementById('client-address')) document.getElementById('client-address').value = data.clientAddress || '';
         if (document.getElementById('estimate-date')) document.getElementById('estimate-date').value = data.date || '';
         if (document.getElementById('invoice-number')) document.getElementById('invoice-number').value = data.invoiceNum || '';
-        if (document.getElementById('master-buys-materials')) document.getElementById('master-buys-materials').checked = data.masterBuys !== false;
+        if (document.getElementById('master-buys-materials')) document.getElementById('master-buys-materials').checked = data.masterBuys === true;
+        toggleMasterBuysHint();
         if (document.getElementById('discount-input')) document.getElementById('discount-input').value = data.discount || '';
 
         // Восстановление услуг с защитой от изменения номеров строк в прайсе
@@ -844,12 +876,20 @@
     function clearForm() {
         if (!confirm('Очистить все поля?')) return;
         window.servicesState = {};
+        if (document.getElementById('client-type-person')) document.getElementById('client-type-person').checked = true;
+        if (document.getElementById('client-type-b2b')) document.getElementById('client-type-b2b').checked = false;
+        if (document.getElementById('client-inn')) document.getElementById('client-inn').value = '';
+        if (document.getElementById('client-kpp-ogrn')) document.getElementById('client-kpp-ogrn').value = '';
+        if (document.getElementById('client-legal-address')) document.getElementById('client-legal-address').value = '';
+        if (document.getElementById('client-rep')) document.getElementById('client-rep').value = '';
+        toggleClientType();
         if (document.getElementById('client-name')) document.getElementById('client-name').value = '';
         if (document.getElementById('client-phone')) document.getElementById('client-phone').value = '';
         if (document.getElementById('client-address')) document.getElementById('client-address').value = '';
         if (document.getElementById('estimate-date')) document.getElementById('estimate-date').valueAsDate = new Date();
         if (document.getElementById('invoice-number')) document.getElementById('invoice-number').value = '';
-        if (document.getElementById('master-buys-materials')) document.getElementById('master-buys-materials').checked = true;
+        if (document.getElementById('master-buys-materials')) document.getElementById('master-buys-materials').checked = false;
+        toggleMasterBuysHint();
         if (document.getElementById('discount-input')) document.getElementById('discount-input').value = '';
         document.querySelectorAll('.custom-work-row').forEach(r => r.remove());
         const matBody = document.getElementById('materials-body');
@@ -884,12 +924,21 @@
         reader.onload = function (e) {
             try {
                 const data = JSON.parse(e.target.result);
+                const isB2b = data.clientType === 'b2b';
+                if (document.getElementById('client-type-b2b')) document.getElementById('client-type-b2b').checked = isB2b;
+                if (document.getElementById('client-type-person')) document.getElementById('client-type-person').checked = !isB2b;
+                if (document.getElementById('client-inn')) document.getElementById('client-inn').value = data.clientInn || '';
+                if (document.getElementById('client-kpp-ogrn')) document.getElementById('client-kpp-ogrn').value = data.clientKppOgrn || '';
+                if (document.getElementById('client-legal-address')) document.getElementById('client-legal-address').value = data.clientLegalAddress || '';
+                if (document.getElementById('client-rep')) document.getElementById('client-rep').value = data.clientRep || '';
+                toggleClientType();
                 if (document.getElementById('client-name')) document.getElementById('client-name').value = data.clientName || '';
                 if (document.getElementById('client-phone')) document.getElementById('client-phone').value = data.clientPhone || '';
                 if (document.getElementById('client-address')) document.getElementById('client-address').value = data.clientAddress || '';
                 if (document.getElementById('estimate-date')) document.getElementById('estimate-date').value = data.date || '';
                 if (document.getElementById('invoice-number')) document.getElementById('invoice-number').value = data.invoiceNum || '';
-                if (document.getElementById('master-buys-materials')) document.getElementById('master-buys-materials').checked = data.masterBuys !== false;
+                if (document.getElementById('master-buys-materials')) document.getElementById('master-buys-materials').checked = data.masterBuys === true;
+                toggleMasterBuysHint();
                 if (document.getElementById('discount-input')) document.getElementById('discount-input').value = data.discount || '';
                 // Восстановление услуг с защитой от изменения номеров строк в прайсе
                 restoreServicesState(data);
@@ -1075,7 +1124,7 @@
         const invoiceNum = (document.getElementById('invoice-number')?.value || '').trim();
         const dateRaw = document.getElementById('estimate-date')?.value;
         const date = dateRaw ? new Date(dateRaw).toLocaleDateString('ru-RU') : '';
-        const masterBuys = document.getElementById('master-buys-materials')?.checked ?? true;
+        const masterBuys = document.getElementById('master-buys-materials')?.checked ?? false;
 
         let lines = [];
         if (clientAddr) lines.push(`Адрес: ${clientAddr}`);
@@ -1632,6 +1681,8 @@
     window.toggleOnlySelected = toggleOnlySelected;
     window.updateSelectedBadge = updateSelectedBadge;
     window.loadPrices = loadPrices;
+    window.toggleClientType = toggleClientType;
+    window.toggleMasterBuysHint = toggleMasterBuysHint;
     window.initApp = initApp;
     window.updateCategoryOptions = updateCategoryOptions;
     window.switchSection = switchSection;

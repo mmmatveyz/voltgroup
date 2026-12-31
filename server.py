@@ -107,6 +107,8 @@ CHAT_ID = os.environ.get('CHAT_ID')
 SHEET_URL = os.environ.get('SHEET_URL')
 TELEGRAM_SECRET_TOKEN = os.environ.get('TELEGRAM_SECRET_TOKEN')
 DB_BACKEND = os.environ.get('DB_BACKEND', 'sqlite').strip().lower()
+if DB_BACKEND == 'sheets':
+    app.logger.warning("ВНИМАНИЕ (152-ФЗ): включён DB_BACKEND=sheets (внешний зарубежный сервис Google Sheets). Для хранения ПДн рекомендуется DB_BACKEND=sqlite.")
 
 try:
     volt_db.init_db()
@@ -177,6 +179,8 @@ def answer_callback(callback_query_id, text=None):
 # 4.0. ЗАГРУЗКА ФОТООТЧЁТОВ В CLOUDINARY (задача 012, пункт № 9 AUDIT.md)
 # ----------------------------------------------------
 CLOUDINARY_URL = os.environ.get('CLOUDINARY_URL')
+if CLOUDINARY_URL:
+    app.logger.warning("ВНИМАНИЕ (152-ФЗ): задан CLOUDINARY_URL (внешний зарубежный сервис). Не загружайте фотографии с персональными данными клиентов.")
 
 def parse_cloudinary_url(raw_url=None):
     """

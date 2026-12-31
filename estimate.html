@@ -334,13 +334,29 @@
         </div>
 
         <div class="card" style="margin-bottom: 25px;">
+            <div class="client-type-toggle" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px;">
+                <span class="form-label" style="margin: 0; font-weight: 700;">Тип заказчика:</span>
+                <label class="client-type-option" style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.9rem; color: var(--text-main);">
+                    <input type="radio" name="client-type" id="client-type-person" value="person" checked onchange="toggleClientType()"> Физлицо
+                </label>
+                <label class="client-type-option" style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.9rem; color: var(--text-main);">
+                    <input type="radio" name="client-type" id="client-type-b2b" value="b2b" onchange="toggleClientType()"> ООО / ИП
+                </label>
+            </div>
             <div class="client-info">
-                <div class="form-group"><label class="form-label" for="client-name">Имя заказчика</label><input type="text" id="client-name" class="form-input" placeholder="Иванов И.И." maxlength="100"></div>
-                <div class="form-group"><label class="form-label" for="client-phone">Телефон для связи</label><input type="tel" id="client-phone" class="form-input" placeholder="+7 (___) ___-__-__" autocomplete="tel"></div>
-                <div class="form-group"><label class="form-label" for="client-address">Адрес объекта</label><input type="text" id="client-address" class="form-input" placeholder="СПб, ул. Ленина..." maxlength="200"></div>
+                <div class="form-group"><label class="form-label" for="client-name" id="client-name-label">Имя заказчика</label><input type="text" id="client-name" class="form-input ym-disable-track" placeholder="Иванов И.И." maxlength="120"></div>
+                <div class="form-group"><label class="form-label" for="client-phone">Телефон для связи</label><input type="tel" id="client-phone" class="form-input ym-disable-track" placeholder="+7 (___) ___-__-__" autocomplete="tel"></div>
+                <div class="form-group"><label class="form-label" for="client-address">Адрес объекта</label><input type="text" id="client-address" class="form-input ym-disable-track" placeholder="СПб, ул. Ленина..." maxlength="200"></div>
                 <div class="form-group"><label class="form-label" for="estimate-date">Дата</label><input type="date" id="estimate-date" class="form-input"></div>
                 <div class="form-group"><label class="form-label" for="invoice-number">№ Сметы / КП</label><input type="text" id="invoice-number" class="form-input" placeholder="Напр. КП-01" maxlength="50"></div>
             </div>
+            <div id="b2b-fields" class="client-info" style="display: none; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-light);">
+                <div class="form-group"><label class="form-label" for="client-inn">ИНН</label><input type="text" id="client-inn" class="form-input ym-disable-track" placeholder="7801234567 / 12 цифр" maxlength="12"></div>
+                <div class="form-group"><label class="form-label" for="client-kpp-ogrn">КПП / ОГРН (ОГРНИП)</label><input type="text" id="client-kpp-ogrn" class="form-input ym-disable-track" placeholder="КПП 780101001 / ОГРН..." maxlength="40"></div>
+                <div class="form-group"><label class="form-label" for="client-legal-address">Юридический адрес</label><input type="text" id="client-legal-address" class="form-input ym-disable-track" placeholder="г. Санкт-Петербург, ..." maxlength="200"></div>
+                <div class="form-group"><label class="form-label" for="client-rep">Представитель / основание</label><input type="text" id="client-rep" class="form-input ym-disable-track" placeholder="Ген. директор Иванов И.И., Устав" maxlength="160"></div>
+            </div>
+            <p style="margin: 10px 0 0; font-size: 0.78rem; color: var(--text-muted); line-height: 1.4;">Данные черновика сохраняются локально в вашем браузере (<code>localStorage</code>) и не передаются на сервер сайта. <a href="./privacy.html" style="color: var(--primary-install); text-decoration: underline;">Политика конфиденциальности</a>.</p>
         </div>
 
         <div class="card" style="padding: 18px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 25px;">
@@ -425,9 +441,12 @@
             </div>
         </div>
 
-        <div class="purchase-toggle">
-            <input type="checkbox" id="master-buys-materials" checked onchange="calculateTotals()">
-            <label for="master-buys-materials">Материалы закупает Мастер (входят в итоговую сумму сметы)</label>
+        <div class="purchase-toggle" style="flex-wrap: wrap;">
+            <input type="checkbox" id="master-buys-materials" onchange="calculateTotals(); toggleMasterBuysHint();">
+            <label for="master-buys-materials">Расходные материалы включены в единую цену работ (иждивением Подрядчика)</label>
+            <div id="master-buys-warning" style="display: none; width: 100%; margin-top: 8px; padding: 8px 12px; font-size: 0.8rem; line-height: 1.45; color: #fde68a; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 8px;">
+                Внимание (НПД): сумма включается в единую цену работ и облагается налогом 4%/6% в пределах лимита 2,4&nbsp;млн&nbsp;₽/год. Для закупки кабеля и щитов безопаснее прямая оплата поставщику заказчиком.
+            </div>
         </div>
 
         <div class="card" style="padding: 0; overflow: hidden; margin-bottom: 30px;">
@@ -455,7 +474,7 @@
             <div class="summary-total"><span>К ОПЛАТЕ:</span><span id="grand-total">0 ₽</span></div>
             <div style="margin-top: 18px; text-align: center; font-size: 0.9rem; color: var(--text-muted);">
                 Это предварительная оценка. Точная стоимость фиксируется в договоре после осмотра объекта.<br>
-                <a href="./contacts/" style="color: var(--primary-install); text-decoration: underline; font-weight: 600;">Выезд на замер (бесплатно при заключении договора) →</a>
+                <a href="./contacts/" style="color: var(--primary-install); text-decoration: underline; font-weight: 600;">Выезд на замер: 0 ₽ при заключении договора, отдельно без монтажа — 3 000 ₽ →</a>
             </div>
         </div>
 
@@ -550,7 +569,7 @@
 <script src="static/js/config.js"></script>
 <script src="static/js/money.js"></script>
 <script src="static/js/estimate.js"></script>
-<script src="static/js/documents.js?v=2.2"></script>
+<script src="static/js/documents.js?v=2.3"></script>
 <script>
     // Мобильное меню с темным оверлеем
     const mobileToggle = document.querySelector('.mobile-toggle');

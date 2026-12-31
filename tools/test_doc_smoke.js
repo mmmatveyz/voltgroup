@@ -212,12 +212,55 @@ console.log('\n2. Проверка генераторов (материалы о
     env.window.generateContract();
     const contractHtml = (env.getCapturedHtml() || '').replace(/\u00a0|\u202f/g, ' ');
     assert(contractHtml.includes('90 000') || contractHtml.includes('90000'), 'Договор содержит цену договора 90 000 руб.');
-    assert(contractHtml.includes('обеспечивает Заказчик'), 'Договор указывает, что материалы обеспечивает Заказчик');
+    assert(contractHtml.includes('приобретаются Заказчиком самостоятельно'), 'Договор указывает, что материалы приобретаются Заказчиком самостоятельно');
+    assert(contractHtml.includes('не выступает агентом или поверенным'), 'Договор исключает перепродажу и агентирование');
+    assert(contractHtml.includes('п. 4 ст. 753 ГК РФ'), 'Договор содержит условие о молчаливой приёмке');
+    assert(!contractHtml.includes('Бытовой подряд'), 'Договор не содержит ссылку на бытовой подряд');
 
     // Проверяем Акт
     env.window.generateAct();
     const actHtml = (env.getCapturedHtml() || '').replace(/\u00a0|\u202f/g, ' ');
     assert(actHtml.includes('90 000') || actHtml.includes('90000'), 'Акт содержит итого к оплате 90 000 руб.');
+    assert(actHtml.includes('НДС не облагается (ч. 8 ст. 2 ФЗ № 422-ФЗ)'), 'Акт содержит строку про освобождение от НДС по 422-ФЗ');
+}
+
+// -------------------------------------------------------------
+// ТЕСТ 2.1: Проверка B2B-режима (ООО / ИП)
+// -------------------------------------------------------------
+console.log('\n2.1. Проверка B2B-режима (ООО / ИП):');
+{
+    const env = createDocumentsEnvironment({ masterBuys: false, clientName: 'ООО «Тест»' });
+    env.window.generateContract({
+        clientName: 'ООО «Тест»',
+        clientAddr: 'г. Санкт-Петербург, ул. Тестовая, 1',
+        clientType: 'b2b',
+        clientInn: '7801234567',
+        clientKppOgrn: 'КПП 780101001 / ОГРН 1237800000001',
+        clientLegalAddress: 'г. Санкт-Петербург, пр. Науки, 10',
+        clientRep: 'Генерального директора Петрова П.П.',
+        works: [{ name: 'Монтаж щита', unit: 'шт.', qty: 1, price: 50000 }],
+        materials: [],
+        masterBuys: false
+    });
+    const contractHtml = (env.getCapturedHtml() || '').replace(/\u00a0|\u202f/g, ' ');
+    assert(contractHtml.includes('7801234567'), 'B2B Договор содержит ИНН Заказчика');
+    assert(contractHtml.includes('не состоял в трудовых отношениях'), 'B2B Договор содержит заверение по п. 8 ч. 2 ст. 6 422-ФЗ');
+    assert(contractHtml.includes('в течение 3 (трёх) рабочих дней'), 'B2B Договор содержит обязанность уведомить об утрате НПД');
+    assert(contractHtml.includes('не позднее 9-го числа'), 'B2B Договор содержит срок выдачи чека при безналичной оплате');
+    assert(contractHtml.includes('М.П. (при наличии)'), 'B2B Договор содержит М.П. (при наличии) для Заказчика');
+
+    env.window.generateAct({
+        clientName: 'ООО «Тест»',
+        clientAddr: 'г. Санкт-Петербург, ул. Тестовая, 1',
+        clientType: 'b2b',
+        clientInn: '7801234567',
+        works: [{ name: 'Монтаж щита', unit: 'шт.', qty: 1, price: 50000 }],
+        materials: [],
+        masterBuys: false
+    });
+    const actHtml = (env.getCapturedHtml() || '').replace(/\u00a0|\u202f/g, ' ');
+    assert(actHtml.includes('НДС не облагается (ч. 8 ст. 2 ФЗ № 422-ФЗ)'), 'B2B Акт содержит строку НДС не облагается');
+    assert(actHtml.includes('7801234567'), 'B2B Акт содержит ИНН Заказчика');
 }
 
 // -------------------------------------------------------------

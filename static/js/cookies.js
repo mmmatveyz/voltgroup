@@ -84,14 +84,36 @@
     }
 
     /**
+     * Определение корректного базового относительного пути к корню сайта
+     */
+    function getRootPrefix() {
+        const path = window.location.pathname || '';
+        if (
+            path.includes('/install/') ||
+            path.includes('/commercial/') ||
+            path.includes('/engineering/') ||
+            path.includes('/contacts/') ||
+            path.includes('/client/') ||
+            path.includes('/elektromontazh-murino/') ||
+            path.includes('/elektromontazh-bugry/')
+        ) {
+            return '../';
+        }
+        return './';
+    }
+
+    /**
      * Определение корректной относительной ссылки на cookies.html
      */
     function getPolicyUrl() {
-        const path = window.location.pathname || '';
-        if (path.includes('/install/') || path.includes('/commercial/') || path.includes('/engineering/') || path.includes('/contacts/') || path.includes('/client/')) {
-            return '../cookies.html';
-        }
-        return './cookies.html';
+        return getRootPrefix() + 'cookies.html';
+    }
+
+    /**
+     * Определение корректной относительной ссылки на privacy.html
+     */
+    function getPrivacyUrl() {
+        return getRootPrefix() + 'privacy.html';
     }
 
     /**
@@ -146,6 +168,7 @@
         }
 
         const policyUrl = getPolicyUrl();
+        const privacyUrl = getPrivacyUrl();
         const banner = document.createElement('div');
         banner.id = 'vg-cookie-banner';
         banner.className = 'cookie-banner';
@@ -155,7 +178,7 @@
         banner.innerHTML = `
             <div class="cookie-banner-content">
                 <div class="cookie-banner-text">
-                    <span>Мы используем файлы cookie и Яндекс.Метрику для правильной работы сайта и аналитики. Подробнее — в <a href="${policyUrl}" class="cookie-banner-link">Политике cookies</a>.</span>
+                    <span>Мы используем файлы cookie и Яндекс.Метрику для правильной работы сайта и аналитики. Подробнее — в <a href="${policyUrl}" class="cookie-banner-link">Политике cookies</a> и <a href="${privacyUrl}" class="cookie-banner-link">Политике конфиденциальности</a>.</span>
                 </div>
                 <div class="cookie-banner-actions">
                     <button type="button" id="vg-cookie-accept-all" class="btn btn-primary cookie-btn">Принять все</button>
