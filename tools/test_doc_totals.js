@@ -83,7 +83,7 @@ const checks = [
     { name: 'Договор п. 2.2 содержит worksFinal и скидку', pattern: /стоимость подлежащих выполнению электромонтажных работ: <strong>\$\{ctx\.totals\.worksFinal\.toLocaleString\('ru-RU'\)\} руб\./ },
     { name: 'Договор п. 2.3 содержит порядок оплаты', pattern: /Оплата стоимости материалов в размере/ },
     { name: 'Акт содержит общую стоимость по договору grandTotal', pattern: /ОБЩАЯ СТОИМОСТЬ ПО ДОГОВОРУ/ },
-    { name: 'Акт содержит расшифровку остатка за работы', pattern: /Остаток к перечислению за выполненные работы/ },
+    { name: 'Акт содержит оговорку о вычете ранее внесённых авансов', pattern: /Оплата производится за вычетом ранее внесённых авансовых платежей/ },
     { name: 'Спецификация содержит ОБЩАЯ ЦЕНА ПО ДОГОВОРУ grandTotal', pattern: /ОБЩАЯ ЦЕНА ПО ДОГОВОРУ: \$\{ctx\.totals\.grandTotal\.toLocaleString\('ru-RU'\)\} руб\./ },
     { name: 'Печатная смета разделяет стоимость до скидки и скидку', pattern: /Стоимость работ без скидки:/ },
     { name: 'КП разделяет стоимость до скидки и скидку', pattern: /Стоимость электромонтажных работ без скидки:/ },
@@ -107,7 +107,7 @@ console.log('\n=== ПРОВЕРКА ПОДКЛЮЧЕНИЯ СКРИПТОВ В e
 const htmlChecks = [
     { name: 'config.js подключен', pattern: /<script src="static\/js\/config\.js"><\/script>/ },
     { name: 'money.js подключен', pattern: /<script src="static\/js\/money\.js"><\/script>/ },
-    { name: 'estimate.js подключен', pattern: /<script src="static\/js\/estimate\.js"><\/script>/ },
+    { name: 'estimate.js подключен', pattern: /<script src="static\/js\/estimate\.js(\?v=[^"]+)?"><\/script>/ },
     { name: 'documents.js подключен', pattern: /<script src="static\/js\/documents\.js(\?v=[^"]+)?"><\/script>/ }
 ];
 

@@ -789,8 +789,8 @@
         <div class="total-line">В т.ч. расходные материалы в составе работ (иждивением Подрядчика, ст. 704 ГК РФ): <strong>${ctx.totals.materialsTotal.toLocaleString('ru-RU')} ₽</strong></div>
         <div class="total-line" style="font-size: 8.5pt; color: #333;">НДС не облагается (ч. 8 ст. 2 ФЗ № 422-ФЗ)</div>
         <div class="grand-total" style="display:block; text-align:right;">
-            ОБЩАЯ СТОИМОСТЬ ПО ДОГОВОРУ: <strong>${ctx.totals.grandTotal.toLocaleString('ru-RU')} руб. (${toWords(ctx.totals.grandTotal)})</strong>.<br>
-            <span style="font-size: 9.5pt; font-weight: normal;">Остаток к перечислению за выполненные работы: <strong>${ctx.totals.worksFinal.toLocaleString('ru-RU')} руб. (${toWords(ctx.totals.worksFinal)})</strong>.</span>
+            ОБЩАЯ СТОИМОСТЬ ПО ДОГОВОРУ (К ОПЛАТЕ): <strong>${ctx.totals.grandTotal.toLocaleString('ru-RU')} руб. (${toWords(ctx.totals.grandTotal)})</strong>.<br>
+            <span style="font-size: 8.5pt; font-weight: normal; color: #333;">Оплата производится за вычетом ранее внесённых авансовых платежей (при наличии).</span>
         </div>` : `
         <div class="total-line" style="font-size: 8.5pt; color: #333;">НДС не облагается (ч. 8 ст. 2 ФЗ № 422-ФЗ)</div>
         <div class="grand-total" style="display:block; text-align:right;">
