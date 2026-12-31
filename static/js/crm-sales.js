@@ -1394,19 +1394,18 @@
             const days = stats.days;
             if (state.trendViewMode === 'table') {
                 if (days.length === 0) {
-                    trendsHost.innerHTML = `<div style="padding:46px 16px; text-align:center; color:var(--text-muted); font-size:0.82rem;">Нет записей за выбранный период. Нажмите «+ День», чтобы добавить касания.</div>`;
+                    trendsHost.innerHTML = `<div style="padding:46px 16px; text-align:center; color:var(--text-muted); font-size:0.82rem;">За выбранный период заявок пока нет. Добавьте первую кнопкой «+ Заявка».</div>`;
                 } else {
                     trendsHost.innerHTML = `
                         <div class="table-wrap">
                             <table class="crm-table" style="min-width:440px;">
                                 <thead>
-                                    <tr><th>Дата</th><th>Касания</th><th>Заявки</th><th>Закрыто (шт.)</th><th>Закрыто (₽)</th></tr>
+                                    <tr><th>Дата</th><th>Заявки</th><th>Согласовано (шт.)</th><th>Согласовано (₽)</th></tr>
                                 </thead>
                                 <tbody>
                                     ${days.slice().reverse().map(d => `
                                         <tr>
                                             <td><b>${esc(formatShortDate(d.date))}</b></td>
-                                            <td>${d.touches}</td>
                                             <td>${d.leads}</td>
                                             <td>${d.closedCount || 0}</td>
                                             <td style="color:var(--accent-emerald);">${(d.closedAmount || 0).toLocaleString('ru-RU')} ₽</td>
@@ -1485,32 +1484,30 @@
                     calDays.push(found || { date: key, touches: 0, leads: 0, closedCount: 0, closedAmount: 0 });
                 }
 
-                const maxBar = Math.max(1, ...calDays.map(d => Math.max(d.touches || 0, d.leads || 0, d.closedCount || 0)));
+                const maxBar = Math.max(1, ...calDays.map(d => Math.max(d.leads || 0, d.closedCount || 0)));
                 const labelStep = calDays.length <= 10 ? 1 : calDays.length <= 18 ? 2 : 5;
                 const barH = 104;
 
                 const barsHtml = calDays.map((d, i) => {
-                    const t = d.touches || 0;
                     const l = d.leads || 0;
                     const c = d.closedCount || 0;
-                    const hasAny = t > 0 || l > 0 || c > 0;
-                    const topVal = Math.max(t, l, c);
+                    const hasAny = l > 0 || c > 0;
+                    const topVal = Math.max(l, c);
                     const dateShort = esc(formatShortDate(d.date));
                     const showDate = (i % labelStep === 0) || (i === calDays.length - 1);
-                    const tip = `${formatShortDate(d.date)}: касаний ${t} · заявок ${l} · закрыто ${c}`;
+                    const tip = `${formatShortDate(d.date)}: заявок ${l} · согласовано ${c}`;
 
                     const col = (val, color) => {
                         const h = val > 0 ? Math.max(10, Math.round((val / maxBar) * barH)) : 2;
-                        return `<div style="width:${calDays.length > 20 ? 4 : 7}px; height:${h}px; border-radius:3px 3px 1px 1px; background:${val > 0 ? color : 'rgba(148,163,184,0.16)'};"></div>`;
+                        return `<div style="width:${calDays.length > 20 ? 5 : 9}px; height:${h}px; border-radius:3px 3px 1px 1px; background:${val > 0 ? color : 'rgba(148,163,184,0.16)'};"></div>`;
                     };
 
                     return `
                         <div title="${esc(tip)}" style="flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; cursor:default;">
                             <div style="font-size:10px; font-weight:700; color:${hasAny ? 'var(--text-main)' : 'transparent'}; line-height:1; height:12px;">${hasAny ? topVal : '0'}</div>
-                            <div style="height:${barH}px; display:flex; align-items:flex-end; justify-content:center; gap:2px; width:100%; border-bottom:1px solid rgba(148,163,184,0.14); padding-bottom:2px;">
-                                ${col(t, '#4F8BFF')}
+                            <div style="height:${barH}px; display:flex; align-items:flex-end; justify-content:center; gap:3px; width:100%; border-bottom:1px solid rgba(148,163,184,0.14); padding-bottom:2px;">
                                 ${col(l, '#F5A623')}
-                                ${col(c, '#F472B6')}
+                                ${col(c, '#10B981')}
                             </div>
                             <div style="font-size:9.5px; color:${showDate ? 'var(--text-subtle)' : 'transparent'}; white-space:nowrap; height:14px; line-height:14px;">${showDate ? dateShort : '.'}</div>
                         </div>`;
@@ -1518,9 +1515,12 @@
 
                 trendsHost.innerHTML = `
                     ${moneyBarsHtml}
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Календарь активности (${calDays.length} дн.)</span>
-                        <span style="font-size:0.72rem; color:var(--text-subtle);">Наведите на столбик для деталей</span>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                        <span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Календарь заявок (${calDays.length} дн.)</span>
+                        <span style="display:inline-flex; gap:12px; font-size:0.72rem; color:var(--text-subtle);">
+                            <span><span class="legend-dot" style="background:#F5A623; display:inline-block; margin-right:5px;"></span>Заявки</span>
+                            <span><span class="legend-dot" style="background:#10B981; display:inline-block; margin-right:5px;"></span>Согласовано</span>
+                        </span>
                     </div>
                     <div style="display:flex; align-items:flex-end; gap:4px; padding:4px 2px 0;">
                         ${barsHtml}
@@ -1532,47 +1532,45 @@
         const bottomHost = document.getElementById('dash-bottom-table');
         if (bottomHost) {
             if (state.overviewTab === 'days') {
-                if (stats.days.length === 0) {
-                    bottomHost.innerHTML = `<div style="padding:22px; text-align:center; color:var(--text-muted); font-size:0.82rem;">Нет данных по дням</div>`;
+                const activeDays = stats.days.filter(d => (d.leads || 0) > 0 || (d.closedCount || 0) > 0 || (d.closedAmount || 0) > 0);
+                if (activeDays.length === 0) {
+                    bottomHost.innerHTML = `<div style="padding:22px; text-align:center; color:var(--text-muted); font-size:0.82rem;">За выбранный период заявок нет</div>`;
                 } else {
                     bottomHost.innerHTML = `
                         <div class="table-wrap">
                             <table class="crm-table">
-                                <thead><tr><th>Дата</th><th>Касания</th><th>Заявки</th><th>Конверсия</th><th>Закрыто (₽)</th></tr></thead>
+                                <thead><tr><th>Дата</th><th>Заявки</th><th>Согласовано (шт.)</th><th>Согласовано (₽)</th></tr></thead>
                                 <tbody>
-                                    ${stats.days.slice().reverse().map(d => {
-                                        const c = d.touches > 0 ? ((d.leads / d.touches) * 100) : 0;
-                                        return `
+                                    ${activeDays.slice().reverse().map(d => `
                                             <tr>
                                                 <td><b style="color:var(--text-strong);">${esc(formatShortDate(d.date))}</b></td>
-                                                <td>${d.touches.toLocaleString('ru-RU')}</td>
                                                 <td><b>${d.leads}</b></td>
-                                                <td><span class="badge ${c >= 10 ? 'badge-done' : c >= 5 ? 'badge-future' : 'badge-neutral'}">${c.toFixed(1).replace('.', ',')}%</span></td>
-                                                <td>${(d.closedAmount || 0).toLocaleString('ru-RU')} ₽</td>
-                                            </tr>`;
-                                    }).join('')}
+                                                <td>${d.closedCount || 0}</td>
+                                                <td style="color:var(--accent-emerald);">${(d.closedAmount || 0).toLocaleString('ru-RU')} ₽</td>
+                                            </tr>`).join('')}
                                 </tbody>
                             </table>
                         </div>`;
                 }
             } else if (state.overviewTab === 'channels') {
-                if (stats.channels.length === 0) {
-                    bottomHost.innerHTML = `<div style="padding:22px; text-align:center; color:var(--text-muted); font-size:0.82rem;">Нет записей по каналам</div>`;
+                const totalChLeads = Math.max(1, stats.channels.reduce((s, c) => s + (c.leads || 0), 0));
+                const leadChannels = stats.channels.filter(c => (c.leads || 0) > 0);
+                if (leadChannels.length === 0) {
+                    bottomHost.innerHTML = `<div style="padding:22px; text-align:center; color:var(--text-muted); font-size:0.82rem;">Заявок по каналам пока нет</div>`;
                 } else {
                     bottomHost.innerHTML = `
                         <div class="table-wrap">
                             <table class="crm-table">
-                                <thead><tr><th>Источник</th><th>Касания</th><th>Заявки</th><th>Закрыто (₽)</th><th>Конверсия</th></tr></thead>
+                                <thead><tr><th>Источник</th><th>Заявки</th><th>Доля</th><th>Согласовано (₽)</th></tr></thead>
                                 <tbody>
-                                    ${stats.channels.map(c => {
-                                        const pillCls = c.conv >= 10 ? 'badge-done' : c.conv >= 5 ? 'badge-future' : 'badge-today';
+                                    ${leadChannels.map(c => {
+                                        const pct = Math.round(((c.leads || 0) / totalChLeads) * 100);
                                         return `
                                             <tr>
                                                 <td><span class="legend-dot" style="background:${c.color}; display:inline-block; margin-right:8px;"></span><b style="color:var(--text-strong);">${esc(c.label)}</b></td>
-                                                <td>${c.touches.toLocaleString('ru-RU')}</td>
                                                 <td><b>${c.leads}</b></td>
-                                                <td>${c.closedAmount.toLocaleString('ru-RU')} ₽</td>
-                                                <td><span class="badge ${pillCls}">${c.conv.toFixed(1).replace('.', ',')}%</span></td>
+                                                <td><span class="badge badge-future">${pct}%</span></td>
+                                                <td style="color:var(--accent-emerald);">${c.closedAmount.toLocaleString('ru-RU')} ₽</td>
                                             </tr>`;
                                     }).join('')}
                                 </tbody>
@@ -1678,22 +1676,26 @@
                 return `<rect x="${x}" y="${y.toFixed(1)}" width="22" height="${h.toFixed(1)}" rx="4" fill="${fill}"><title>${esc(formatShortDate(d.date))}: ${d.leads} заяв.</title></rect>
                         <text x="${x + 11}" y="74" text-anchor="middle" fill="var(--text-subtle)" font-size="9">${esc(d.date.slice(-2))}</text>`;
             }).join('');
-            const topCh = stats.channels.slice(0, 3);
+            const totalLeadAll = Math.max(1, stats.channels.reduce((s, c) => s + (c.leads || 0), 0));
+            const topCh = stats.channels.filter(c => (c.leads || 0) > 0).slice(0, 3);
             actWidget.innerHTML = `
                 <div class="rail-head">
                     <span class="rail-title">Заявки</span>
                     <span class="rail-pill">7Д</span>
                 </div>
-                <div class="rail-sub-label">Поступило за 7 дней</div>
+                <div class="rail-sub-label">Поступило за 7 дней (авто)</div>
                 <div class="rail-big-num" style="margin-bottom:10px;">${sum7.toLocaleString('ru-RU')}</div>
                 <svg viewBox="0 0 256 80" style="width:100%; height:auto; display:block; margin-bottom:10px;">${bars}</svg>
                 <div class="rail-rows" style="margin-bottom:10px;">
-                    ${topCh.length > 0 ? topCh.map(c => `<div class="rail-row">
+                    ${topCh.length > 0 ? topCh.map(c => {
+                        const pct = Math.round(((c.leads || 0) / totalLeadAll) * 100);
+                        return `<div class="rail-row">
                         <span class="rail-row-label"><span class="legend-dot" style="background:${c.color}; display:inline-block; margin-right:6px;"></span>${esc(c.id)}</span>
-                        <span class="rail-row-val">${c.leads} з. · <span style="color:var(--accent-emerald);">${c.conv.toFixed(0)}%</span></span>
-                    </div>`).join('') : `<div style="font-size:0.76rem; color:var(--text-muted); padding:4px 0;">Нет касаний за период</div>`}
+                        <span class="rail-row-val">${c.leads} з. · <span style="color:var(--accent-emerald);">${pct}%</span></span>
+                    </div>`;
+                    }).join('') : `<div style="font-size:0.76rem; color:var(--text-muted); padding:4px 0;">Заявок за период пока нет</div>`}
                 </div>
-                <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="VG_CRM_SALES.openDailyMetricModal()">+ Записать день</button>`;
+                <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="VG_CRM_SALES.openDealModal()">+ Новая заявка</button>`;
         }
     }
 
