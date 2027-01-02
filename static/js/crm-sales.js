@@ -1077,7 +1077,7 @@
                     if (newStage === 'closed') deal.nextDone = true;
 
                     const linkedBefore = (db.objects || []).find(o => o.sourceDealId === deal.id);
-                    const shouldSyncObj = Boolean(linkedBefore) || (newStage === 'work' || newStage === 'closed');
+                    const shouldSyncObj = Boolean(linkedBefore) || newStage === 'closed';
                     if (shouldSyncObj) {
                         syncObjectFromDeal(db, deal);
                     }
@@ -1704,7 +1704,7 @@
         if (!db || !deal) return null;
         if (!Array.isArray(db.objects)) db.objects = [];
         let obj = db.objects.find(o => o.sourceDealId === deal.id);
-        const targetStage = deal.stage === 'closed' ? 'Сдача объекта / Акт' : 'Завоз материалов';
+        const targetStage = 'Завоз материалов';
         const phoneVal = deal.phone || deal.telegram || '';
         const amountVal = Number(deal.amount) || 0;
 
@@ -1714,9 +1714,6 @@
             obj.phone = phoneVal;
             if (!Array.isArray(obj.tasks) || obj.tasks.length === 0) {
                 obj.totalSum = amountVal;
-            }
-            if (deal.stage === 'closed' && obj.stage !== 'Сдача объекта / Акт') {
-                obj.stage = 'Сдача объекта / Акт';
             }
         } else {
             obj = {
@@ -1754,7 +1751,8 @@
             computedAmount = Math.max(pSum, dSum);
         }
 
-        const mappedStage = obj.stage === 'Сдача объекта / Акт' ? 'closed' : 'work';
+        // Любой объект в «Объекты и смены» — уже согласованная сделка (не откатываем её в «Замер / расчёт»)
+        const mappedStage = 'closed';
 
         if (deal) {
             deal.title = obj.name || deal.title;
@@ -2290,14 +2288,14 @@
             });
         }
 
-        // Авто-выбор синхронизации с объектом при создании заявки в работе/закрытой
+        // Авто-выбор синхронизации с объектом при создании согласованной заявки
         const syncAutoHandler = () => {
             const idInp = document.getElementById('deal-id-input');
             const syncCb = document.getElementById('deal-sync-object');
             const stageEl = document.getElementById('deal-stage-input');
             if (!idInp || !syncCb || !stageEl) return;
             if (idInp.value.trim() || syncCb.dataset.userTouched) return;
-            syncCb.checked = (stageEl.value === 'work' || stageEl.value === 'closed');
+            syncCb.checked = (stageEl.value === 'closed');
         };
         document.getElementById('deal-stage-input')?.addEventListener('change', syncAutoHandler);
 
